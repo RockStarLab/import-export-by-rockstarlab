@@ -888,6 +888,8 @@ class Init {
 					'fieldPermalink'                    => __( 'Permalink', 'import-export-by-rockstarlab' ),
 					'fieldUserMetaJson'                 => __( 'User Meta (JSON)', 'import-export-by-rockstarlab' ),
 					'fieldWordCount'                    => __( 'Word Count', 'import-export-by-rockstarlab' ),
+					'fieldMissingImages'                => __( 'Missing Images', 'import-export-by-rockstarlab' ),
+					'fieldMissingImageCount'            => __( 'Missing Image Count', 'import-export-by-rockstarlab' ),
 					'fieldParentTitle'                  => __( 'Parent Title', 'import-export-by-rockstarlab' ),
 					'fieldCategoryNames'                => __( 'Category Names', 'import-export-by-rockstarlab' ),
 					'fieldTagNames'                     => __( 'Tag Names', 'import-export-by-rockstarlab' ),

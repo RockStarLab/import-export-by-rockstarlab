@@ -143,6 +143,9 @@ class Post_Exporter extends Abstract_Exporter {
 			'author_roles',
 			'permalink',
 			'word_count',
+			// Images of this site's uploads (content and featured image) whose file is not on the server.
+			'missing_images',
+			'missing_image_count',
 			// Title of the parent page (empty for top-level items).
 			'parent_title',
 			// Readable term lists for spreadsheets ("News, Events"); the taxonomy_* columns keep the portable JSON for imports.
@@ -2148,6 +2151,55 @@ class Post_Exporter extends Abstract_Exporter {
 	}
 
 	/**
+	 * Image addresses of this site's uploads folder, used in the content or as the
+	 * featured image, whose file does not exist on the server.
+	 *
+	 * Images on other domains are not checked: that would need a request per image.
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return string[] Missing image URLs, in order of appearance, without duplicates.
+	 */
+	public static function missing_upload_images( $post ) {
+		$uploads = wp_get_upload_dir();
+		if ( empty( $uploads['baseurl'] ) || empty( $uploads['basedir'] ) ) {
+			return [];
+		}
+		$base_path = (string) wp_parse_url( $uploads['baseurl'], PHP_URL_PATH );
+		$host      = (string) wp_parse_url( $uploads['baseurl'], PHP_URL_HOST );
+		// Full or protocol-relative URL on this host, or a root-relative path (not part of another host's URL).
+		$pattern   = '~(?:(?:https?:)?//' . preg_quote( $host, '~' ) . '(?::\d+)?|(?<![\w.:/-]))' . preg_quote( $base_path, '~' ) . '/([^\s"\'<>()?#,]+?\.(?:jpe?g|png|gif|webp|avif|svg|bmp|ico|tiff?|heic))(?=[\s"\'<>()?#,]|$)~i';
+		$missing   = [];
+		$seen      = [];
+		$check     = static function ( $url, $relative ) use ( $uploads, &$missing, &$seen ) {
+			$relative = rawurldecode( $relative );
+			if ( isset( $seen[ $relative ] ) || false !== strpos( $relative, '..' ) ) {
+				return;
+			}
+			$seen[ $relative ] = true;
+			if ( ! file_exists( trailingslashit( $uploads['basedir'] ) . $relative ) ) {
+				$missing[] = $url;
+			}
+		};
+
+		if ( preg_match_all( $pattern, (string) $post->post_content, $matches, PREG_SET_ORDER ) ) {
+			foreach ( $matches as $m ) {
+				$url = 0 === strpos( $m[0], '//' ) || 0 === strpos( $m[0], 'http' ) ? $m[0] : $uploads['baseurl'] . '/' . $m[1];
+				$check( $url, $m[1] );
+			}
+		}
+
+		$thumb_id = (int) get_post_thumbnail_id( $post );
+		if ( $thumb_id ) {
+			$relative = (string) get_post_meta( $thumb_id, '_wp_attached_file', true );
+			if ( '' !== $relative && ! preg_match( '~^(?:[a-z]+:)?//|^/~i', $relative ) ) {
+				$check( $uploads['baseurl'] . '/' . $relative, $relative );
+			}
+		}
+
+		return $missing;
+	}
+
+	/**
 	 * Turn relative dates such as "6 months ago" into site-time dates.
 	 *
 	 * Absolute dates, numbers and text that strtotime() cannot read are kept.
@@ -2781,6 +2833,15 @@ class Post_Exporter extends Abstract_Exporter {
 			$text               = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ), ENT_QUOTES, 'UTF-8' ) );
 			$data['word_count'] = '' === $text ? 0 : count( preg_split( '/[\s\x{00A0}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY ) );
 		}
+		if ( in_array( 'missing_images', $fields, true ) || in_array( 'missing_image_count', $fields, true ) ) {
+			$missing = self::missing_upload_images( $post );
+			if ( in_array( 'missing_images', $fields, true ) ) {
+				$data['missing_images'] = implode( ', ', $missing );
+			}
+			if ( in_array( 'missing_image_count', $fields, true ) ) {
+				$data['missing_image_count'] = count( $missing );
+			}
+		}
 		if ( isset( $data['post_content'] ) && is_string( $data['post_content'] ) ) {
 			$data['post_content'] = $this->acf_export_string_with_media_shortcode_tokens( $data['post_content'], (int) $post->ID );
 		}
@@ -2910,7 +2971,7 @@ class Post_Exporter extends Abstract_Exporter {
 			// Check if it's a meta field (starts with _ or not in basic/special fields)
 			// Skip if already processed as taxonomy
 			if ( ! in_array( $field, $basic_fields, true ) &&
-				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'parent_title', 'category_names', 'tag_names' ], true ) &&
+				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'parent_title', 'category_names', 'tag_names' ], true ) &&
 				! in_array( $field, [ 'categories', 'tags' ], true ) &&
 				strpos( $field, 'taxonomy_' ) !== 0 &&
 				! taxonomy_exists( $field ) ) {

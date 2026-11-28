@@ -16241,3 +16241,9 @@ msgstr "Ставить первую картинку из содержимого
 
 msgid "Works for new and updated posts. The image must be in the Media Library: turn on Automatically Import Media Files for images from other sites."
 msgstr "Работает для новых и обновлённых записей. Картинка должна быть в медиатеке: для картинок с других сайтов включите автоматический импорт медиафайлов."
+
+msgid "Missing Images"
+msgstr "Отсутствующие изображения"
+
+msgid "Missing Image Count"
+msgstr "Количество отсутствующих изображений"
