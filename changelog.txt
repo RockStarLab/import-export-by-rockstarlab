@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.84 =
+* Fix: post, page and custom post type export filters on dates now accept relative values such as "6 months ago", "7 days ago" or "yesterday", also in "between" ("90 days ago, 30 days ago"). Before, such a value was compared as text and the filter let every post through; scheduled exports with relative dates now pick the right posts on every run.
+
 = 2.2.83 =
 * New: import option "Featured Image From Content" (featured_from_content): a post without a featured image gets the first image of its content that is in the Media Library, for new and updated posts. With a file of post IDs from an export filtered by an empty featured image, it fills the missing featured images of existing posts without changing anything else.
 

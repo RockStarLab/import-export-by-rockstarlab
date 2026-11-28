@@ -2063,6 +2063,9 @@ class Post_Exporter extends Abstract_Exporter {
 	protected function evaluate_product_condition( $field_value, $condition, $test_value, $is_taxonomy = false ) {
 		$field_value = is_bool( $field_value ) ? ( $field_value ? 'yes' : 'no' ) : $field_value;
 		$condition   = strtolower( $condition );
+		if ( is_string( $field_value ) && preg_match( '/^\d{4}-\d{2}-\d{2}/', $field_value ) && is_string( $test_value ) ) {
+			$test_value = self::absolute_date_value( $test_value, $condition );
+		}
 		if ( is_string( $field_value ) && preg_match( '/^\d{4}-\d{2}-\d{2}/', $field_value ) && is_string( $test_value ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $test_value ) ) {
 			$field_value = substr( $field_value, 0, 10 );
 		}
@@ -2142,6 +2145,33 @@ class Post_Exporter extends Abstract_Exporter {
 			default:
 				return true;
 		}
+	}
+
+	/**
+	 * Turn relative dates such as "6 months ago" into site-time dates.
+	 *
+	 * Absolute dates, numbers and text that strtotime() cannot read are kept.
+	 * Equality conditions get Y-m-d so "yesterday" matches the whole day.
+	 *
+	 * @param string $value     Filter value; "between" values are comma separated.
+	 * @param string $condition Filter condition.
+	 * @return string
+	 */
+	public static function absolute_date_value( $value, $condition = '' ) {
+		$format = in_array( $condition, [ 'equals', 'not_equals', 'in', 'not_in' ], true ) ? 'Y-m-d' : 'Y-m-d H:i:s';
+		$parts  = 'between' === $condition ? explode( ',', $value ) : [ $value ];
+
+		foreach ( $parts as $i => $part ) {
+			$part = trim( $part );
+			if ( '' === $part || is_numeric( $part ) || preg_match( '/^\d{4}-\d{2}-\d{2}/', $part ) ) {
+				$parts[ $i ] = $part;
+				continue;
+			}
+			$ts          = strtotime( $part );
+			$parts[ $i ] = false === $ts ? $part : wp_date( $format, $ts );
+		}
+
+		return implode( ',', $parts );
 	}
 
 	/**
