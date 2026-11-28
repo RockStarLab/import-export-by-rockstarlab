@@ -168,7 +168,7 @@ class Workflow_Schemas {
 		$p['ping_status']          = $p['comment_status'];
 		$p['default_type']         = self::string( [ 'comment', 'pingback', 'trackback' ] );
 		$p['media_duplicate_mode'] = self::string( [ 'skip', 'create', 'replace', 'update' ] );
-		$p                        += array_fill_keys( [ 'auto_import_media', 'update_existing', 'import_acf', 'validate_post_exists', 'skip_missing_posts', 'create_missing_posts', 'generate_thumbnails', 'replace_links', 'has_header' ], $b );
+		$p                        += array_fill_keys( [ 'auto_import_media', 'featured_from_content', 'update_existing', 'import_acf', 'validate_post_exists', 'skip_missing_posts', 'create_missing_posts', 'generate_thumbnails', 'replace_links', 'has_header' ], $b );
 		$p['batch_size']           = self::integer( 1, 500 );
 		$p['download_timeout']     = self::integer( 1, 300 );
 		$p['replace_links_rules']  = self::items(

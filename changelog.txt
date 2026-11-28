@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.83 =
+* New: import option "Featured Image From Content" (featured_from_content): a post without a featured image gets the first image of its content that is in the Media Library, for new and updated posts. With a file of post IDs from an export filtered by an empty featured image, it fills the missing featured images of existing posts without changing anything else.
+
 = 2.2.82 =
 * New: import a Google Docs download (File > Download > Web page, .html zipped): the Title paragraph becomes the post title and Subtitle the excerpt, bold, italic and underline are kept as tags, headings move one level down under the post title, links get their real address instead of going through google.com/url, and the images in the ZIP are added to the Media Library with media import on.
 

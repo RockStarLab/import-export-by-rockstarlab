@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.82
+Stable tag: 2.2.83
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.2.83 =
+* New: import option "Featured Image From Content" (featured_from_content): a post without a featured image gets the first image of its content that is in the Media Library, for new and updated posts. With a file of post IDs from an export filtered by an empty featured image, it fills the missing featured images of existing posts without changing anything else.
+
 = 2.2.82 =
 * New: import a Google Docs download (File > Download > Web page, .html zipped): the Title paragraph becomes the post title and Subtitle the excerpt, bold, italic and underline are kept as tags, headings move one level down under the post title, links get their real address instead of going through google.com/url, and the images in the ZIP are added to the Media Library with media import on.
 
@@ -295,8 +298,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.2.79 =
 * New: import a Substack export ZIP: one post per line of posts.csv with the body from posts/<post_id>.html, the subtitle as the excerpt, the publish date, drafts as drafts and the slug from the post address; the subscriber list and statistics files are left out, Substack buttons and subscribe forms are removed from the body, the audience (everyone or paid) is kept in a custom field.
-
-= 2.2.78 =
-* New: import a Blogger export (the Atom file from Back up content): posts and pages only, without the blog settings, template and comments; labels become categories, drafts stay drafts, dates and the blogspot address (source_url) are kept.
 
 Older versions: see changelog.txt in the plugin folder.
