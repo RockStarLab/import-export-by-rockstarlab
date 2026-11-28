@@ -219,6 +219,22 @@ $rsl_ie_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::current_re
 				</td>
 			</tr>
 
+			<!-- Featured image from the content (posts, pages) -->
+			<tr class="rsl-ie-media-import-option" style="display: none;">
+				<th scope="row">
+					<label for="rsl-ie-featured-from-content"><?php esc_html_e( 'Featured Image From Content', 'import-export-by-rockstarlab' ); ?></label>
+				</th>
+				<td>
+					<label>
+						<input type="checkbox" id="rsl-ie-featured-from-content" name="featured_from_content" value="1">
+						<?php esc_html_e( 'Use the first image in the content as the featured image when the post has none', 'import-export-by-rockstarlab' ); ?>
+					</label>
+					<p class="description">
+						<?php esc_html_e( 'Works for new and updated posts. The image must be in the Media Library: turn on Automatically Import Media Files for images from other sites.', 'import-export-by-rockstarlab' ); ?>
+					</p>
+				</td>
+			</tr>
+
 			<!-- Media Duplicate Handling -->
 			<tr class="rsl-ie-media-duplicate-option" style="display: none;">
 				<th scope="row">

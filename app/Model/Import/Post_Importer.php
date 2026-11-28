@@ -155,6 +155,7 @@ class Post_Importer extends Abstract_Importer {
 			'duplicate_check'      => 'Field to check for duplicates: post_title, post_name, ID. With duplicate_mode=update matched by ID or post_name, post_title is not required and only mapped fields change',
 			'auto_import_media'    => 'Download media files from the file (images, files, galleries): true (default), false',
 			'media_duplicate_mode' => 'How to handle duplicate media: skip, create, replace',
+			'featured_from_content' => 'Set the first image in the content (from the Media Library) as the featured image of posts that have none: true, false (default)',
 		];
 	}
 
@@ -1147,10 +1148,44 @@ class Post_Importer extends Abstract_Importer {
 			$this->auto_import_content_media( $post_id, $item['post_content'] );
 		}
 
+		$this->maybe_featured_from_content( (int) $post_id );
 		$this->import_wxr_comments( (int) $post_id, $item );
 		$this->restore_imported_post_modified_dates( (int) $post_id, $item );
 
 		return $post_id;
+	}
+
+	/**
+	 * With the featured_from_content option, give a post without a featured image the first
+	 * image of its content that is in the Media Library (found by the wp-image-<ID> class or by
+	 * its address, also for a resized copy such as photo-300x200.jpg).
+	 *
+	 * @param int $post_id Post ID.
+	 * @return int Attachment ID set, or 0.
+	 */
+	public function maybe_featured_from_content( $post_id ) {
+		if ( ! filter_var( $this->get_option( 'featured_from_content', false ), FILTER_VALIDATE_BOOLEAN ) || ! $post_id || has_post_thumbnail( $post_id ) || ! post_type_supports( get_post_type( $post_id ), 'thumbnail' ) ) {
+			return 0;
+		}
+		$content = (string) get_post_field( 'post_content', $post_id, 'raw' );
+		if ( ! preg_match_all( '~<img\b[^>]*>~i', $content, $tags ) ) {
+			return 0;
+		}
+		foreach ( $tags[0] as $tag ) {
+			$id = preg_match( '~\bwp-image-(\d+)\b~', $tag, $m ) ? (int) $m[1] : 0;
+			if ( ( ! $id || ! wp_attachment_is_image( $id ) ) && preg_match( '~\bsrc=["\']([^"\']+)["\']~i', $tag, $m ) ) {
+				$url = html_entity_decode( $m[1] );
+				$id  = (int) attachment_url_to_postid( $url );
+				if ( ! $id ) {
+					$id = (int) attachment_url_to_postid( preg_replace( '~-\d+x\d+(?=\.[a-z0-9]+(?:[?#].*)?$)~i', '', $url ) );
+				}
+			}
+			if ( $id && wp_attachment_is_image( $id ) ) {
+				set_post_thumbnail( $post_id, $id );
+				return $id;
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -1232,6 +1267,7 @@ class Post_Importer extends Abstract_Importer {
 			$this->auto_import_content_media( $post_id, $item['post_content'] );
 		}
 
+		$this->maybe_featured_from_content( (int) $post_id );
 		$this->import_wxr_comments( (int) $post_id, $item );
 		$this->restore_imported_post_modified_dates( (int) $post_id, $item );
 		if ( ! $fields_changed && empty( $item['post_modified'] ) && empty( $item['post_modified_gmt'] ) ) {

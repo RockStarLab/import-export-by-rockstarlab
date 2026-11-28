@@ -16232,3 +16232,12 @@ msgstr "Зіставте записи коментарів віддаленог�
 #, js-format
 msgid "Remote post #%s"
 msgstr "Запис віддаленого сайту #%s"
+
+msgid "Featured Image From Content"
+msgstr "Зображення запису з вмісту"
+
+msgid "Use the first image in the content as the featured image when the post has none"
+msgstr "Ставити першу картинку з вмісту зображенням запису, якщо в запису його немає"
+
+msgid "Works for new and updated posts. The image must be in the Media Library: turn on Automatically Import Media Files for images from other sites."
+msgstr "Працює для нових і оновлених записів. Картинка має бути в медіатеці: для картинок з інших сайтів увімкніть автоматичний імпорт медіафайлів."

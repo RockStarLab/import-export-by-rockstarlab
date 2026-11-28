@@ -9607,6 +9607,7 @@ const ImportModule = {
 		}
 		setChecked( '[name="download_images"]', options.download_images );
 		setChecked( '#rsl-ie-auto-import-media', options.auto_import_media );
+		setChecked( '#rsl-ie-featured-from-content', options.featured_from_content );
 		setChecked( '#rsl-ie-enable-replace-links', options.replace_links );
 		this.setRowFilters( options.row_filters, options.row_filters_match );
 		if ( options.default_taxonomy ) {
@@ -9882,6 +9883,9 @@ const ImportModule = {
 			),
 			batch_size: parseInt( jQuery( '[name="batch_size"]' ).val() ) || 1,
 			auto_import_media: jQuery( '#rsl-ie-auto-import-media' ).is(
+				':checked'
+			),
+			featured_from_content: jQuery( '#rsl-ie-featured-from-content' ).is(
 				':checked'
 			),
 			media_duplicate_mode:
