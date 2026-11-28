@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.2.85
+
+* New: export columns "Missing Images" (missing_images) and "Missing Image Count" (missing_image_count) for posts, pages and custom post types: images of this site's uploads folder used in the content or as the featured image whose file is not on the server. Filter by Missing Image Count greater than 0 to get only the posts with broken images and the addresses to restore.
+
 ### 2.2.84
 
 * Fix: post, page and custom post type export filters on dates now accept relative values such as "6 months ago", "7 days ago" or "yesterday", also in "between" ("90 days ago, 30 days ago"). Before, such a value was compared as text and the filter let every post through; scheduled exports with relative dates now pick the right posts on every run.
@@ -357,11 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * New: import a Wix blog feed (blog-feed.xml): every item becomes a published post with its date, the slug from its /post/ address, the description as the excerpt, the cover image as the featured image, its categories and the Wix address in the source_url custom field.
 
-### 2.2.80
-
-* New: Squarespace exports (WordPress XML) import clean: Squarespace layout wrappers, inline styles and lazy-loading attributes are removed from posts and pages, lazy-loaded images get their address, captions stay.
-* Fix: importing a WordPress export from another site no longer skips a post because a post imported earlier from a different file kept the same source ID; the source site is now recorded and compared.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -370,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.2.84 |
+| 6.2+ | 7.2 | 7.4+ | 2.2.85 |
 
 ---
 
