@@ -99,6 +99,14 @@ defined( 'ABSPATH' ) || exit;
 
 		<div class="rsl-ie-format-options" style="display:none;">
 			<h3><?php esc_html_e( 'Format Options', 'import-export-by-rockstarlab' ); ?></h3>
+
+			<div class="rsl-ie-sheet-options" style="display:none;">
+				<label>
+					<?php esc_html_e( 'Sheet to import', 'import-export-by-rockstarlab' ); ?>
+					<select name="xlsx_sheet" id="xlsx_sheet" class="regular-text"></select>
+				</label>
+				<p class="description"><?php esc_html_e( 'This workbook has several sheets. By default the first sheet with data is imported.', 'import-export-by-rockstarlab' ); ?></p>
+			</div>
 			
 			<div class="rsl-ie-csv-options" style="display:none;">
 				<label>

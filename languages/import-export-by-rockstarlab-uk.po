@@ -16247,3 +16247,13 @@ msgstr "Відсутні зображення"
 
 msgid "Missing Image Count"
 msgstr "Кількість відсутніх зображень"
+
+msgid "Sheet to import"
+msgstr "Аркуш для імпорту"
+
+msgid "This workbook has several sheets. By default the first sheet with data is imported."
+msgstr "У цій книзі кілька аркушів. Типово імпортується перший аркуш із даними."
+
+#, php-format
+msgid "Sheet \"%1$s\" not found. Sheets in this file: %2$s."
+msgstr "Аркуш «%1$s» не знайдено. Аркуші в цьому файлі: %2$s."

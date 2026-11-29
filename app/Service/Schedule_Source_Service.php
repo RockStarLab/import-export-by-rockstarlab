@@ -255,6 +255,7 @@ class Schedule_Source_Service {
 						'delimiter'  => $request['delimiter'] ?? ',',
 						'encoding'   => $request['encoding'] ?? 'auto',
 						'has_header' => $request['options']['has_header'] ?? true,
+						'sheet'      => $request['options']['sheet'] ?? '',
 					]
 				);
 				foreach ( $rows as $row ) {

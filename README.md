@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.2.86
+
+* New: choose the sheet of an Excel (XLSX) workbook to import. After the upload, "Sheet to import" lists the sheets of a workbook with several sheets; WP-CLI takes --sheet=<name or number>, and the abilities take parser_options.sheet and return the sheet names in "sheets". Without a choice the first sheet with data is imported, as before. A sheet that is not in the file stops the import and lists the sheet names.
+
 ### 2.2.85
 
 * New: export columns "Missing Images" (missing_images) and "Missing Image Count" (missing_image_count) for posts, pages and custom post types: images of this site's uploads folder used in the content or as the featured image whose file is not on the server. Filter by Missing Image Count greater than 0 to get only the posts with broken images and the addresses to restore.
@@ -357,10 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * New: import a Google Docs download (File > Download > Web page, .html zipped): the Title paragraph becomes the post title and Subtitle the excerpt, bold, italic and underline are kept as tags, headings move one level down under the post title, links get their real address instead of going through google.com/url, and the images in the ZIP are added to the Media Library with media import on.
 
-### 2.2.81
-
-* New: import a Wix blog feed (blog-feed.xml): every item becomes a published post with its date, the slug from its /post/ address, the description as the excerpt, the cover image as the featured image, its categories and the Wix address in the source_url custom field.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.2.85 |
+| 6.2+ | 7.2 | 7.4+ | 2.2.86 |
 
 ---
 

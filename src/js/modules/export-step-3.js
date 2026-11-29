@@ -1417,7 +1417,10 @@ export default class ExportStep3 {
 					value: 'missing_image_count',
 					label:
 						i18n.fieldMissingImageCount ||
-						__( 'Missing Image Count', 'import-export-by-rockstarlab' ),
+						__(
+							'Missing Image Count',
+							'import-export-by-rockstarlab'
+						),
 					type: 'number',
 				},
 				{

@@ -118,6 +118,7 @@ class Chunk_Upload {
 			'delimiter'  => $this->param( 'delimiter', ',' ),
 			'has_header' => in_array( $this->param( 'has_header', 'true' ), [ 'true', '1' ], true ),
 			'encoding'   => $this->param( 'encoding', 'auto' ),
+			'sheet'      => (string) $this->param( 'sheet', '' ),
 		];
 	}
 

@@ -116,6 +116,11 @@ class Workflow_Schemas {
 					'type' => 'string',
 					'enum' => [ 'auto', 'UTF-8', 'UTF-16LE', 'UTF-16BE', 'Windows-1250', 'Windows-1251', 'Windows-1252', 'ISO-8859-1', 'ISO-8859-2', 'ISO-8859-15' ],
 				],
+				'sheet'      => [
+					'type'        => 'string',
+					'maxLength'   => 200,
+					'description' => 'XLSX: name or 1-based number of the sheet to import. Empty: the first sheet with data. upload-complete and file-preview return the sheet names in "sheets".',
+				],
 			]
 		);
 	}
@@ -480,6 +485,9 @@ class Workflow_Schemas {
 		$p['headers']        = self::items( self::value() );
 		$p['preview']        = self::items( self::value(), 5 );
 		$p['parser_options'] = self::parser();
+		// XLSX: every sheet name, and the sheet that the preview and the import read.
+		$p['sheets'] = self::items( self::string() );
+		$p['sheet']  = self::string();
 		// Set when the upload was rewritten into native rows (Shopify exports, JSON records found deeper in the file).
 		$p['converted_from'] = self::string();
 		$p['records_path']   = self::string();
