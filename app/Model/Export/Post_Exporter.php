@@ -146,6 +146,9 @@ class Post_Exporter extends Abstract_Exporter {
 			// Images of this site's uploads (content and featured image) whose file is not on the server.
 			'missing_images',
 			'missing_image_count',
+			// Videos and other embeds in the content: embed blocks, iframes, video files, [embed] and URLs on their own line.
+			'embedded_media',
+			'embed_count',
 			// Title of the parent page (empty for top-level items).
 			'parent_title',
 			// Readable term lists for spreadsheets ("News, Events"); the taxonomy_* columns keep the portable JSON for imports.
@@ -2153,6 +2156,50 @@ class Post_Exporter extends Abstract_Exporter {
 	}
 
 	/**
+	 * Embedded videos and frames of post content, in order, without duplicates: URLs of embed blocks
+	 * (YouTube, Vimeo, TikTok...), iframe sources, video files, [embed] and [video] shortcodes, and
+	 * links on their own line that WordPress turns into embeds.
+	 *
+	 * @param string $content Post content.
+	 * @return string[]
+	 */
+	public static function embedded_media( $content ) {
+		if ( '' === trim( $content ) ) {
+			return [];
+		}
+		$urls = [];
+		$patterns = [
+			'/<!--\s+wp:(?:core-)?embed[^ ]*\s+(\{.*?\})\s+\/?-->/s',
+			'/<iframe\b[^>]*?\ssrc\s*=\s*["\']([^"\']+)["\']/i',
+			'/<(?:video|source)\b[^>]*?\ssrc\s*=\s*["\']([^"\']+)["\']/i',
+			'/\[embed[^\]]*\]\s*(\S+?)\s*\[\/embed\]/i',
+			'/\[video\b[^\]]*?\b(?:src|mp4|webm|m4v|ogv)\s*=\s*["\']?([^"\'\s\]]+)/i',
+			'/^\s*(?:<p>)?\s*(https?:\/\/[^\s<>"]+)\s*(?:<\/p>)?\s*$/mi',
+		];
+		foreach ( $patterns as $index => $pattern ) {
+			if ( ! preg_match_all( $pattern, $content, $m, PREG_OFFSET_CAPTURE ) ) {
+				continue;
+			}
+			foreach ( $m[1] as $match ) {
+				$url = $match[0];
+				if ( 0 === $index ) {
+					$attrs = json_decode( $url, true );
+					$url   = is_array( $attrs ) && ! empty( $attrs['url'] ) ? (string) $attrs['url'] : '';
+				}
+				if ( 5 === $index && ( ! function_exists( '_wp_oembed_get_object' ) || ! _wp_oembed_get_object()->get_provider( $url, [ 'discover' => false ] ) ) ) {
+					continue; // A plain link, not an embed.
+				}
+				$url = html_entity_decode( trim( $url ), ENT_QUOTES, 'UTF-8' );
+				if ( '' !== $url ) {
+					$urls[ $match[1] ] = $url;
+				}
+			}
+		}
+		ksort( $urls );
+		return array_values( array_unique( $urls ) );
+	}
+
+	/**
 	 * Image addresses of this site's uploads folder, used in the content or as the
 	 * featured image, whose file does not exist on the server.
 	 *
@@ -2835,6 +2882,15 @@ class Post_Exporter extends Abstract_Exporter {
 			$text               = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ), ENT_QUOTES, 'UTF-8' ) );
 			$data['word_count'] = '' === $text ? 0 : count( preg_split( '/[\s\x{00A0}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY ) );
 		}
+		if ( in_array( 'embedded_media', $fields, true ) || in_array( 'embed_count', $fields, true ) ) {
+			$embeds = self::embedded_media( (string) $post->post_content );
+			if ( in_array( 'embedded_media', $fields, true ) ) {
+				$data['embedded_media'] = implode( ', ', $embeds );
+			}
+			if ( in_array( 'embed_count', $fields, true ) ) {
+				$data['embed_count'] = count( $embeds );
+			}
+		}
 		if ( in_array( 'missing_images', $fields, true ) || in_array( 'missing_image_count', $fields, true ) ) {
 			$missing = self::missing_upload_images( $post );
 			if ( in_array( 'missing_images', $fields, true ) ) {
@@ -2973,7 +3029,7 @@ class Post_Exporter extends Abstract_Exporter {
 			// Check if it's a meta field (starts with _ or not in basic/special fields)
 			// Skip if already processed as taxonomy
 			if ( ! in_array( $field, $basic_fields, true ) &&
-				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'parent_title', 'category_names', 'tag_names' ], true ) &&
+				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'embedded_media', 'embed_count', 'parent_title', 'category_names', 'tag_names' ], true ) &&
 				! in_array( $field, [ 'categories', 'tags' ], true ) &&
 				strpos( $field, 'taxonomy_' ) !== 0 &&
 				! taxonomy_exists( $field ) ) {

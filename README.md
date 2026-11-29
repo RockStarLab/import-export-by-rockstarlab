@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.2.92
+
+* New: "Embedded Videos and Frames" and "Embed Count" export columns for posts, pages and custom post types list the YouTube, Vimeo and other embeds, iframes and video files in the content, to find the posts that show videos, maps or other frames.
+
 ### 2.2.91
 
 * New: a product export includes the GTIN, UPC, EAN or ISBN column (global_unique_id), also for each variation in the variations column; the Import screen offers it as a product field, and Auto Map matches WooCommerce's own "GTIN, UPC, EAN, or ISBN" column.
@@ -357,10 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * New: Content Sync carries the LearnPress curriculum with a course. A pushed or pulled course (PRO: custom post types) brings its sections, lessons, quizzes, quiz questions and answers with their LearnPress settings (duration, preview, passing grade, question type); the receiving site creates or updates those posts, writes the sections with its own IDs and lets LearnPress rebuild the course cache. A second sync updates the same lessons, quizzes and questions instead of adding new ones.
 
-### 2.2.87
-
-* New: Content Sync carries TablePress tables with the posts and pages that show them. A pushed or pulled page with a TablePress block or [table id=N /] shortcode brings its tables (name, description, cells, options, visible rows and columns); the receiving site saves them with TablePress, gives them its own table IDs and points the page at them, so the page never shows another table that has the same ID there. A second sync updates the same tables instead of adding new ones.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.2.91 |
+| 6.2+ | 7.2 | 7.4+ | 2.2.92 |
 
 ---
 

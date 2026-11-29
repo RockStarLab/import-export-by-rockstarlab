@@ -16320,3 +16320,9 @@ msgstr "📅 The Events Calendar"
 
 msgid "GTIN, UPC, EAN, or ISBN"
 msgstr "GTIN, UPC, EAN или ISBN"
+
+msgid "Embedded Videos and Frames"
+msgstr "Встроенные видео и фреймы"
+
+msgid "Embed Count"
+msgstr "Количество встраиваний"
