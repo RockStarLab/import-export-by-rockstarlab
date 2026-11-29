@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.90
+Stable tag: 2.2.91
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.2.91 =
+* New: a product export includes the GTIN, UPC, EAN or ISBN column (global_unique_id), also for each variation in the variations column; the Import screen offers it as a product field, and Auto Map matches WooCommerce's own "GTIN, UPC, EAN, or ISBN" column.
+
 = 2.2.90 =
 * New: The Events Calendar events keep their venue and organizers in export and import files. Export writes the venue and organizer names with the venue address and organizer contacts; import finds them by name or creates them and saves the event through The Events Calendar, so it shows in the calendar on the new site.
 
@@ -294,8 +297,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.2.87 =
 * New: Content Sync carries TablePress tables with the posts and pages that show them. A pushed or pulled page with a TablePress block or [table id=N /] shortcode brings its tables (name, description, cells, options, visible rows and columns); the receiving site saves them with TablePress, gives them its own table IDs and points the page at them, so the page never shows another table that has the same ID there. A second sync updates the same tables instead of adding new ones.
-
-= 2.2.86 =
-* New: choose the sheet of an Excel (XLSX) workbook to import. After the upload, "Sheet to import" lists the sheets of a workbook with several sheets; WP-CLI takes --sheet=<name or number>, and the abilities take parser_options.sheet and return the sheet names in "sheets". Without a choice the first sheet with data is imported, as before. A sheet that is not in the file stops the import and lists the sheet names.
 
 Older versions: see changelog.txt in the plugin folder.
