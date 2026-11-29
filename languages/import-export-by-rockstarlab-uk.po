@@ -16257,3 +16257,63 @@ msgstr "У цій книзі кілька аркушів. Типово імпо�
 #, php-format
 msgid "Sheet \"%1$s\" not found. Sheets in this file: %2$s."
 msgstr "Аркуш «%1$s» не знайдено. Аркуші в цьому файлі: %2$s."
+
+msgid "Event start"
+msgstr "Початок події"
+
+msgid "Event end"
+msgstr "Кінець події"
+
+msgid "All day event"
+msgstr "Подія на весь день"
+
+msgid "Event time zone"
+msgstr "Часовий пояс події"
+
+msgid "Venue (name)"
+msgstr "Місце (назва)"
+
+msgid "Organizers (names)"
+msgstr "Організатори (назви)"
+
+msgid "Event cost"
+msgstr "Вартість події"
+
+msgid "Currency symbol"
+msgstr "Символ валюти"
+
+msgid "Event website"
+msgstr "Сайт події"
+
+msgid "Venue address"
+msgstr "Адреса місця"
+
+msgid "Venue city"
+msgstr "Місто місця"
+
+msgid "Venue state or province"
+msgstr "Регіон місця"
+
+msgid "Venue postal code"
+msgstr "Індекс місця"
+
+msgid "Venue country"
+msgstr "Країна місця"
+
+msgid "Venue phone"
+msgstr "Телефон місця"
+
+msgid "Venue website"
+msgstr "Сайт місця"
+
+msgid "Organizer email"
+msgstr "Email організатора"
+
+msgid "Organizer phone"
+msgstr "Телефон організатора"
+
+msgid "Organizer website"
+msgstr "Сайт організатора"
+
+msgid "📅 The Events Calendar"
+msgstr "📅 The Events Calendar"

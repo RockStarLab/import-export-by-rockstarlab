@@ -1632,6 +1632,9 @@ const ImportModule = {
 		// Load dynamic Elementor fields
 		this.loadElementorFields( contentType );
 
+		// Load The Events Calendar venue and organizer columns
+		this.loadEventsCalendarFields( contentType );
+
 		// Initialize drag & drop
 		this.initializeDragDrop();
 
@@ -1741,6 +1744,10 @@ const ImportModule = {
 									'.rsl-ie-elementor-fields-group'
 								).remove();
 								jQuery( '.rsl-ie-acf-fields-group' ).remove();
+								jQuery(
+									'.rsl-ie-events-calendar-fields-group'
+								).remove();
+								this.loadEventsCalendarFields( 'custom_post_types' );
 								this.loadACFFields( 'custom_post_types' );
 								this.loadYoastFields( 'custom_post_types' );
 								this.loadRankMathFields( 'custom_post_types' );
@@ -8198,6 +8205,19 @@ const ImportModule = {
 			jQuery( '.rsl-ie-target-field[data-target-field^="acf_"]' ).length >
 			0;
 
+		// Venue and organizer columns of The Events Calendar arrive by AJAX.
+		if (
+			this.eventsCalendarRequest &&
+			this.eventsCalendarRequest.state &&
+			this.eventsCalendarRequest.state() === 'pending'
+		) {
+			this.eventsCalendarRequest.always( () => {
+				this.setAutoMapLoading( false, $button );
+				this.autoMapFields();
+			} );
+			return;
+		}
+
 		if ( hasAcfSourceFields && ! hasAcfTargetFields ) {
 			const request = this.loadACFFields( contentType );
 			if ( request && typeof request.always === 'function' ) {
@@ -11520,6 +11540,63 @@ const ImportModule = {
 		html += `</div>`;
 
 		$container.append( html );
+	},
+
+	/**
+	 * Load The Events Calendar fields (dates, venue and organizer) for an import of events.
+	 */
+	loadEventsCalendarFields( contentType ) {
+		if ( typeof rslIeData === 'undefined' || contentType !== 'custom_post_types' ) {
+			return;
+		}
+		const postType = jQuery( '#rsl-ie-custom-post-type' ).val();
+		if ( postType !== 'tribe_events' ) {
+			return;
+		}
+		this.eventsCalendarRequest = jQuery.ajax( {
+			url: rslIeData.ajaxUrl,
+			method: 'POST',
+			data: {
+				action: 'rsl_ie_get_events_calendar_fields',
+				nonce: rslIeData.nonce,
+				post_type: postType,
+			},
+			success: ( response ) => {
+				const fields = ( response.success && response.data.fields ) || [];
+				const missing = fields.filter(
+					( field ) =>
+						! jQuery(
+							`.rsl-ie-target-field[data-target-field="${ Utils.escapeHtml( field.name ) }"]`
+						).length
+				);
+				if ( ! missing.length ) {
+					return;
+				}
+				let html = `<div class="rsl-ie-field-group rsl-ie-events-calendar-fields-group">`;
+				html += `<div class="rsl-ie-field-group-label">${ __(
+					'📅 The Events Calendar',
+					'import-export-by-rockstarlab'
+				) }</div>`;
+				missing.forEach( ( field ) => {
+					html += `
+						<div class="rsl-ie-target-field" data-target-field="${ Utils.escapeHtml(
+							field.name
+						) }" data-field-type="string">
+							<div class="rsl-ie-field-icon">
+								<span class="dashicons dashicons-calendar-alt"></span>
+							</div>
+							<div class="rsl-ie-field-info">
+								<div class="rsl-ie-field-label">${ Utils.escapeHtml( field.label ) }</div>
+								<span class="rsl-ie-field-type-badge">${ Utils.escapeHtml( field.name ) }</span>
+							</div>
+						</div>
+					`;
+				} );
+				html += `</div>`;
+				jQuery( '#rsl-ie-target-fields' ).append( html );
+			},
+			error: () => {},
+		} );
 	},
 
 	/**

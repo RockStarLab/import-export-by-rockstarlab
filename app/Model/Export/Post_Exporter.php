@@ -2975,6 +2975,11 @@ class Post_Exporter extends Abstract_Exporter {
 				! in_array( $field, [ 'categories', 'tags' ], true ) &&
 				strpos( $field, 'taxonomy_' ) !== 0 &&
 				! taxonomy_exists( $field ) ) {
+				$event_value = \RockStarLab\ImportExport\Service\Events_Calendar_Fields::export_value( (string) $field, (int) $post->ID );
+				if ( null !== $event_value ) {
+					$data[ $field ] = $event_value;
+					continue;
+				}
 				if ( 'elementor_document' === $field ) {
 					$data[ $field ] = \RockStarLab\ImportExport\Helper\Elementor_Fields::export_document( (int) $post->ID );
 					continue;

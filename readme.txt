@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.89
+Stable tag: 2.2.90
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.2.90 =
+* New: The Events Calendar events keep their venue and organizers in export and import files. Export writes the venue and organizer names with the venue address and organizer contacts; import finds them by name or creates them and saves the event through The Events Calendar, so it shows in the calendar on the new site.
+
 = 2.2.89 =
 * New: import a Webflow CMS collection export (CSV) as posts. The file is recognized by Webflow's own columns; each item becomes a post with its title, slug, publish date (Webflow's date format, in site time), draft or published status, rich text body without Webflow's figure classes and wrappers, summary as the excerpt, main image as the featured image and categories. Images in the body are downloaded to the Media Library, archived items are left out, and the other fields go to webflow_* custom fields.
 
@@ -294,8 +297,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.2.86 =
 * New: choose the sheet of an Excel (XLSX) workbook to import. After the upload, "Sheet to import" lists the sheets of a workbook with several sheets; WP-CLI takes --sheet=<name or number>, and the abilities take parser_options.sheet and return the sheet names in "sheets". Without a choice the first sheet with data is imported, as before. A sheet that is not in the file stops the import and lists the sheet names.
-
-= 2.2.85 =
-* New: export columns "Missing Images" (missing_images) and "Missing Image Count" (missing_image_count) for posts, pages and custom post types: images of this site's uploads folder used in the content or as the featured image whose file is not on the server. Filter by Missing Image Count greater than 0 to get only the posts with broken images and the addresses to restore.
 
 Older versions: see changelog.txt in the plugin folder.
