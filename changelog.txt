@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.89 =
+* New: import a Webflow CMS collection export (CSV) as posts. The file is recognized by Webflow's own columns; each item becomes a post with its title, slug, publish date (Webflow's date format, in site time), draft or published status, rich text body without Webflow's figure classes and wrappers, summary as the excerpt, main image as the featured image and categories. Images in the body are downloaded to the Media Library, archived items are left out, and the other fields go to webflow_* custom fields.
+
 = 2.2.88 =
 * New: Content Sync carries the LearnPress curriculum with a course. A pushed or pulled course (PRO: custom post types) brings its sections, lessons, quizzes, quiz questions and answers with their LearnPress settings (duration, preview, passing grade, question type); the receiving site creates or updates those posts, writes the sections with its own IDs and lets LearnPress rebuild the course cache. A second sync updates the same lessons, quizzes and questions instead of adding new ones.
 

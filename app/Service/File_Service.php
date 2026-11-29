@@ -640,6 +640,29 @@ class File_Service {
 				];
 			}
 		}
+		// A Webflow CMS collection export becomes post rows (title, slug, date, status, body, image).
+		if ( 'csv' === $record['format'] && \RockStarLab\ImportExport\Helper\Webflow_Csv::is_export( $path ) ) {
+			try {
+				$webflow = \RockStarLab\ImportExport\Helper\Webflow_Csv::rows( $path );
+			} catch ( \Throwable $error ) {
+				$webflow = null;
+			}
+			if ( $webflow && $webflow['rows'] ) {
+				$target = $dir . '/records.json';
+				if ( false === file_put_contents( $target, wp_json_encode( $webflow['rows'] ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+					return File_Store::error( 'file_write', 500 );
+				}
+				return [
+					'path'   => realpath( $target ),
+					'format' => 'json',
+					'source' => 'webflow',
+					'counts' => [
+						'records'  => count( $webflow['rows'] ),
+						'archived' => (int) $webflow['skipped'],
+					],
+				];
+			}
+		}
 		$prepared = apply_filters( 'rsl_ie_import_file_prepared', null, $path, $record['format'], $record );
 		if ( null === $prepared || false === $prepared ) {
 			return null;

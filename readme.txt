@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.88
+Stable tag: 2.2.89
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.2.89 =
+* New: import a Webflow CMS collection export (CSV) as posts. The file is recognized by Webflow's own columns; each item becomes a post with its title, slug, publish date (Webflow's date format, in site time), draft or published status, rich text body without Webflow's figure classes and wrappers, summary as the excerpt, main image as the featured image and categories. Images in the body are downloaded to the Media Library, archived items are left out, and the other fields go to webflow_* custom fields.
+
 = 2.2.88 =
 * New: Content Sync carries the LearnPress curriculum with a course. A pushed or pulled course (PRO: custom post types) brings its sections, lessons, quizzes, quiz questions and answers with their LearnPress settings (duration, preview, passing grade, question type); the receiving site creates or updates those posts, writes the sections with its own IDs and lets LearnPress rebuild the course cache. A second sync updates the same lessons, quizzes and questions instead of adding new ones.
 
@@ -294,8 +297,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.2.85 =
 * New: export columns "Missing Images" (missing_images) and "Missing Image Count" (missing_image_count) for posts, pages and custom post types: images of this site's uploads folder used in the content or as the featured image whose file is not on the server. Filter by Missing Image Count greater than 0 to get only the posts with broken images and the addresses to restore.
-
-= 2.2.84 =
-* Fix: post, page and custom post type export filters on dates now accept relative values such as "6 months ago", "7 days ago" or "yesterday", also in "between" ("90 days ago, 30 days ago"). Before, such a value was compared as text and the filter let every post through; scheduled exports with relative dates now pick the right posts on every run.
 
 Older versions: see changelog.txt in the plugin folder.
