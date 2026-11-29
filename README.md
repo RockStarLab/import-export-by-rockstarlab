@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.2.87
+
+* New: Content Sync carries TablePress tables with the posts and pages that show them. A pushed or pulled page with a TablePress block or [table id=N /] shortcode brings its tables (name, description, cells, options, visible rows and columns); the receiving site saves them with TablePress, gives them its own table IDs and points the page at them, so the page never shows another table that has the same ID there. A second sync updates the same tables instead of adding new ones.
+
 ### 2.2.86
 
 * New: choose the sheet of an Excel (XLSX) workbook to import. After the upload, "Sheet to import" lists the sheets of a workbook with several sheets; WP-CLI takes --sheet=<name or number>, and the abilities take parser_options.sheet and return the sheet names in "sheets". Without a choice the first sheet with data is imported, as before. A sheet that is not in the file stops the import and lists the sheet names.
@@ -357,10 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * New: import option "Featured Image From Content" (featured_from_content): a post without a featured image gets the first image of its content that is in the Media Library, for new and updated posts. With a file of post IDs from an export filtered by an empty featured image, it fills the missing featured images of existing posts without changing anything else.
 
-### 2.2.82
-
-* New: import a Google Docs download (File > Download > Web page, .html zipped): the Title paragraph becomes the post title and Subtitle the excerpt, bold, italic and underline are kept as tags, headings move one level down under the post title, links get their real address instead of going through google.com/url, and the images in the ZIP are added to the Media Library with media import on.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.2.86 |
+| 6.2+ | 7.2 | 7.4+ | 2.2.87 |
 
 ---
 
