@@ -762,7 +762,8 @@ const ImportModule = {
 	 * @param {Object} result Upload or preview result with sheets and sheet.
 	 */
 	showSheetChoice( result ) {
-		const sheets = ( result && Array.isArray( result.sheets ) ) ? result.sheets : [];
+		const sheets =
+			result && Array.isArray( result.sheets ) ? result.sheets : [];
 		const $wrap = jQuery( '.rsl-ie-sheet-options' );
 		if ( sheets.length < 2 ) {
 			$wrap.hide();
@@ -781,7 +782,10 @@ const ImportModule = {
 	 * Read the chosen sheet: new preview, columns and headers.
 	 */
 	async reloadSheetPreview() {
-		if ( ! this.fileData || ! ( this.fileData.file_id || this.fileData.file_path ) ) {
+		if (
+			! this.fileData ||
+			! ( this.fileData.file_id || this.fileData.file_path )
+		) {
 			return;
 		}
 		try {
