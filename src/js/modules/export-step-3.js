@@ -1424,6 +1424,16 @@ export default class ExportStep3 {
 					type: 'number',
 				},
 				{
+					value: 'embedded_media',
+					label: __( 'Embedded Videos and Frames', 'import-export-by-rockstarlab' ),
+					type: 'string',
+				},
+				{
+					value: 'embed_count',
+					label: __( 'Embed Count', 'import-export-by-rockstarlab' ),
+					type: 'number',
+				},
+				{
 					value: 'parent_title',
 					label:
 						i18n.fieldParentTitle ||
