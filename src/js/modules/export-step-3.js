@@ -1425,7 +1425,10 @@ export default class ExportStep3 {
 				},
 				{
 					value: 'embedded_media',
-					label: __( 'Embedded Videos and Frames', 'import-export-by-rockstarlab' ),
+					label: __(
+						'Embedded Videos and Frames',
+						'import-export-by-rockstarlab'
+					),
 					type: 'string',
 				},
 				{

@@ -16326,3 +16326,16 @@ msgstr "Вбудовані відео й фрейми"
 
 msgid "Embed Count"
 msgstr "Кількість вбудовувань"
+
+msgid "Change Post Type"
+msgstr "Змінити тип запису"
+
+msgid "Move items matched by ID to the post type of this import"
+msgstr "Переводити знайдені за ID елементи в тип записів цього імпорту"
+
+msgid "Check for existing items by ID and choose Update. A post, page or item of another custom post type with that ID keeps its ID, content, comments, featured image and custom fields and becomes an item of this post type."
+msgstr "Перевіряйте наявні елементи за ID і виберіть Update. Запис, сторінка чи елемент іншого типу записів з цим ID зберігає ID, вміст, коментарі, мініатюру й довільні поля та стає елементом цього типу записів."
+
+#, php-format
+msgid "\"%1$s\" moved from post type %2$s to %3$s."
+msgstr "«%1$s» перенесено з типу записів %2$s у %3$s."

@@ -9701,6 +9701,7 @@ const ImportModule = {
 			'#rsl-ie-featured-from-content',
 			options.featured_from_content
 		);
+		setChecked( '#rsl-ie-change-post-type', options.change_post_type );
 		setChecked( '#rsl-ie-enable-replace-links', options.replace_links );
 		this.setRowFilters( options.row_filters, options.row_filters_match );
 		if ( options.default_taxonomy ) {
@@ -9979,6 +9980,9 @@ const ImportModule = {
 				':checked'
 			),
 			featured_from_content: jQuery( '#rsl-ie-featured-from-content' ).is(
+				':checked'
+			),
+			change_post_type: jQuery( '#rsl-ie-change-post-type' ).is(
 				':checked'
 			),
 			media_duplicate_mode:
@@ -11914,6 +11918,9 @@ const ImportModule = {
 		);
 		jQuery( '.rsl-ie-order-stock-option' ).toggle(
 			contentType === 'woo_order'
+		);
+		jQuery( '.rsl-ie-change-post-type-option' ).toggle(
+			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
 		);
 		const $mediaDuplicateOption = jQuery(
 			'.rsl-ie-media-duplicate-option'
