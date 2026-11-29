@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.93 =
+* New: "Change Post Type" import option. With items matched by ID and Update, a post, page or item of another public custom post type moves to the post type of the import and keeps its ID, content, comments, featured image and custom fields. Posts and pages are free; moving into a custom post type needs Import Export PRO.
+
 = 2.2.92 =
 * New: "Embedded Videos and Frames" and "Embed Count" export columns for posts, pages and custom post types list the YouTube, Vimeo and other embeds, iframes and video files in the content, to find the posts that show videos, maps or other frames.
 

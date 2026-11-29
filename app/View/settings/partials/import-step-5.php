@@ -235,6 +235,22 @@ $rsl_ie_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::current_re
 				</td>
 			</tr>
 
+			<!-- Move matched items to the post type of this import -->
+			<tr class="rsl-ie-change-post-type-option" style="display: none;">
+				<th scope="row">
+					<label for="rsl-ie-change-post-type"><?php esc_html_e( 'Change Post Type', 'import-export-by-rockstarlab' ); ?></label>
+				</th>
+				<td>
+					<label>
+						<input type="checkbox" id="rsl-ie-change-post-type" name="change_post_type" value="1">
+						<?php esc_html_e( 'Move items matched by ID to the post type of this import', 'import-export-by-rockstarlab' ); ?>
+					</label>
+					<p class="description">
+						<?php esc_html_e( 'Check for existing items by ID and choose Update. A post, page or item of another custom post type with that ID keeps its ID, content, comments, featured image and custom fields and becomes an item of this post type.', 'import-export-by-rockstarlab' ); ?>
+					</p>
+				</td>
+			</tr>
+
 			<!-- Media Duplicate Handling -->
 			<tr class="rsl-ie-media-duplicate-option" style="display: none;">
 				<th scope="row">

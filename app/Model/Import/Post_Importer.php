@@ -156,6 +156,7 @@ class Post_Importer extends Abstract_Importer {
 			'auto_import_media'    => 'Download media files from the file (images, files, galleries): true (default), false',
 			'media_duplicate_mode' => 'How to handle duplicate media: skip, create, replace',
 			'featured_from_content' => 'Set the first image in the content (from the Media Library) as the featured image of posts that have none: true, false (default)',
+			'change_post_type'     => 'With duplicate_check=ID and duplicate_mode=update: a matched item of another post type (post, page or a public custom post type) is moved to the post type of this import, keeping its ID, content, comments and custom fields: true, false (default)',
 		];
 	}
 
@@ -759,6 +760,9 @@ class Post_Importer extends Abstract_Importer {
 				if ( ! $mapped || (int) $mapped->ID === (int) $local->ID || ! $named ) {
 					return $local;
 				}
+			} elseif ( $local && $this->changes_post_type() && self::convertible_post_type( $local->post_type ) && current_user_can( 'edit_post', $local->ID ) ) {
+				// "Change post type": the row moves this item to the post type of the import.
+				return $local;
 			}
 		}
 
@@ -1206,6 +1210,19 @@ class Post_Importer extends Abstract_Importer {
 		$post_data       = $this->prepare_post_data( $item, true );
 		$post_data['ID'] = $post_id;
 		$before          = get_post( $post_id );
+		$target_type = sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
+		if ( $before instanceof \WP_Post && $this->changes_post_type() && $before->post_type !== $target_type && post_type_exists( $target_type ) && self::convertible_post_type( $before->post_type ) ) {
+			$post_data['post_type'] = $target_type;
+			$this->log_info(
+				sprintf(
+					/* translators: 1: post title, 2: old post type, 3: new post type. */
+					__( '"%1$s" moved from post type %2$s to %3$s.', 'import-export-by-rockstarlab' ),
+					$before->post_title,
+					$before->post_type,
+					$target_type
+				)
+			);
+		}
 		$fields_changed  = ! $before instanceof \WP_Post || $this->post_fields_differ( $before, $post_data );
 
 		// wp_update_post() expects slashed data; keep backslashes intact.
@@ -1441,6 +1458,26 @@ class Post_Importer extends Abstract_Importer {
 			unstick_post( (int) $post_id );
 		}
 	}
+	/** Whether matched items of another post type move to the post type of this import. */
+	private function changes_post_type() {
+		return 'ID' === $this->get_option( 'duplicate_check', 'post_title' ) && filter_var( $this->get_option( 'change_post_type', false ), FILTER_VALIDATE_BOOLEAN );
+	}
+
+	/**
+	 * Post types whose items can move to another post type: posts, pages and public custom
+	 * post types, not media or the store's own types (products, orders, coupons).
+	 *
+	 * @param string $post_type Post type.
+	 * @return bool
+	 */
+	public static function convertible_post_type( $post_type ) {
+		$object = get_post_type_object( (string) $post_type );
+		if ( ! $object || ! $object->public || 'attachment' === $post_type || preg_match( '/^(product|shop_|wc_|wp_)/', (string) $post_type ) ) {
+			return false;
+		}
+		return true;
+	}
+
 	/**
 	 * Prepare post data for wp_insert_post/wp_update_post
 	 *
