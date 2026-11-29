@@ -83,6 +83,7 @@ class App {
 		// WP Recipe Maker recipes travel with the posts that show them.
 		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::register();
 		\RockStarLab\ImportExport\Service\Sync_TablePress::register();
+		\RockStarLab\ImportExport\Service\Events_Calendar_Fields::register();
 		\RockStarLab\ImportExport\Service\Sync_LearnPress::register();
 		\RockStarLab\ImportExport\Service\Sync_BbPress::register();
 

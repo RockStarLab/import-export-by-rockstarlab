@@ -16257,3 +16257,63 @@ msgstr "В этой книге несколько листов. По умолч�
 #, php-format
 msgid "Sheet \"%1$s\" not found. Sheets in this file: %2$s."
 msgstr "Лист «%1$s» не найден. Листы в этом файле: %2$s."
+
+msgid "Event start"
+msgstr "Начало события"
+
+msgid "Event end"
+msgstr "Конец события"
+
+msgid "All day event"
+msgstr "Событие на весь день"
+
+msgid "Event time zone"
+msgstr "Часовой пояс события"
+
+msgid "Venue (name)"
+msgstr "Место (название)"
+
+msgid "Organizers (names)"
+msgstr "Организаторы (названия)"
+
+msgid "Event cost"
+msgstr "Стоимость события"
+
+msgid "Currency symbol"
+msgstr "Символ валюты"
+
+msgid "Event website"
+msgstr "Сайт события"
+
+msgid "Venue address"
+msgstr "Адрес места"
+
+msgid "Venue city"
+msgstr "Город места"
+
+msgid "Venue state or province"
+msgstr "Регион места"
+
+msgid "Venue postal code"
+msgstr "Индекс места"
+
+msgid "Venue country"
+msgstr "Страна места"
+
+msgid "Venue phone"
+msgstr "Телефон места"
+
+msgid "Venue website"
+msgstr "Сайт места"
+
+msgid "Organizer email"
+msgstr "Email организатора"
+
+msgid "Organizer phone"
+msgstr "Телефон организатора"
+
+msgid "Organizer website"
+msgstr "Сайт организатора"
+
+msgid "📅 The Events Calendar"
+msgstr "📅 The Events Calendar"
