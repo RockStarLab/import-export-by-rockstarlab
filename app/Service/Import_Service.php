@@ -375,6 +375,9 @@ class Import_Service {
 			$input['delimiter']    = $input['delimiter'] ?? $file['parser_options']['delimiter'];
 			$input['encoding']     = $input['encoding'] ?? ( $file['parser_options']['encoding'] ?? 'auto' );
 			$options['has_header'] = $options['has_header'] ?? $file['parser_options']['has_header'];
+			if ( ! isset( $options['sheet'] ) && isset( $file['parser_options']['sheet'] ) ) {
+				$options['sheet'] = (string) $file['parser_options']['sheet'];
+			}
 		} else {
 			$file_path = $this->validate_import_file_path( $input['file_path'] ?? '', $format );
 		}
@@ -445,6 +448,7 @@ class Import_Service {
 				'delimiter'  => $request['delimiter'],
 				'encoding'   => $request['encoding'] ?? 'auto',
 				'has_header' => $request['options']['has_header'] ?? true,
+				'sheet'      => $request['options']['sheet'] ?? '',
 			]
 		);
 		if ( is_wp_error( $data ) ) {
@@ -631,6 +635,7 @@ class Import_Service {
 					'delimiter'  => $request['delimiter'] ?? '',
 					'encoding'   => $request['encoding'] ?? 'auto',
 					'has_header' => $request['options']['has_header'] ?? true,
+					'sheet'      => $request['options']['sheet'] ?? '',
 				]
 			);
 		} catch ( \Throwable $error ) {
@@ -665,6 +670,7 @@ class Import_Service {
 						'delimiter'  => $request['delimiter'],
 						'encoding'   => $request['encoding'] ?? 'auto',
 						'has_header' => $request['options']['has_header'] ?? true,
+						'sheet'      => $request['options']['sheet'] ?? '',
 					]
 				);
 			foreach ( $rows as $row ) {
@@ -798,6 +804,7 @@ class Import_Service {
 				'delimiter'  => $request['delimiter'],
 				'encoding'   => $request['encoding'] ?? 'auto',
 				'has_header' => $request['options']['has_header'] ?? true,
+				'sheet'      => $request['options']['sheet'] ?? '',
 			],
 			$cursor
 		) );

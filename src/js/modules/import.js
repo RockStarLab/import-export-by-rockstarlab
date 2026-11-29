@@ -235,6 +235,7 @@ const ImportModule = {
 				this.reloadFilePreview();
 			}
 		} );
+		$wizard.on( 'change', '#xlsx_sheet', () => this.reloadSheetPreview() );
 		$wizard.on( 'change', 'input[name="csv_has_header"]', () => {
 			// Reload preview when has_header changes
 			if ( this.fileData && this.fileData.file_path ) {
@@ -756,6 +757,59 @@ const ImportModule = {
 	},
 
 	/**
+	 * Excel workbook with several sheets: offer the sheet to import.
+	 *
+	 * @param {Object} result Upload or preview result with sheets and sheet.
+	 */
+	showSheetChoice( result ) {
+		const sheets = ( result && Array.isArray( result.sheets ) ) ? result.sheets : [];
+		const $wrap = jQuery( '.rsl-ie-sheet-options' );
+		if ( sheets.length < 2 ) {
+			$wrap.hide();
+			return;
+		}
+		const $select = jQuery( '#xlsx_sheet' ).empty();
+		sheets.forEach( ( name ) => {
+			$select.append( jQuery( '<option>' ).val( name ).text( name ) );
+		} );
+		$select.val( result.sheet || sheets[ 0 ] );
+		jQuery( '.rsl-ie-format-options' ).show();
+		$wrap.show();
+	},
+
+	/**
+	 * Read the chosen sheet: new preview, columns and headers.
+	 */
+	async reloadSheetPreview() {
+		if ( ! this.fileData || ! ( this.fileData.file_id || this.fileData.file_path ) ) {
+			return;
+		}
+		try {
+			const response = await jQuery.ajax( {
+				url: rslIeData.ajaxUrl,
+				method: 'POST',
+				data: {
+					action: 'rsl_ie_reload_preview',
+					nonce: rslIeData.nonce,
+					file_id: this.fileData.file_id || '',
+					file_path: this.fileData.file_path || '',
+					sheet: jQuery( '#xlsx_sheet' ).val() || '',
+				},
+			} );
+			if ( response.success ) {
+				this.fileData.preview = response.data.preview;
+				this.fileData.headers = response.data.headers;
+				this.fileData.columns = response.data.columns;
+				this.fileData.total_rows = response.data.total_rows;
+				this.fileData.parser_options = response.data.parser_options;
+				this.fileData.sheet = response.data.sheet;
+			} else if ( response.data && response.data.message ) {
+				Utils.showNotice( response.data.message, 'error' );
+			}
+		} catch ( error ) {}
+	},
+
+	/**
 	 * Get actual delimiter value (convert 'tab' to \t)
 	 */
 	getDelimiterValue( delimiter ) {
@@ -840,6 +894,7 @@ const ImportModule = {
 				this.fileData.delimiter = csvOptions.delimiter || ',';
 				this.showDetectedDelimiter( result );
 				this.fileData.encoding = csvOptions.encoding || 'auto';
+				this.showSheetChoice( result );
 
 				// Hide upload area completely, show file info
 				jQuery( '.rsl-ie-upload-area' ).hide();
@@ -9607,7 +9662,10 @@ const ImportModule = {
 		}
 		setChecked( '[name="download_images"]', options.download_images );
 		setChecked( '#rsl-ie-auto-import-media', options.auto_import_media );
-		setChecked( '#rsl-ie-featured-from-content', options.featured_from_content );
+		setChecked(
+			'#rsl-ie-featured-from-content',
+			options.featured_from_content
+		);
 		setChecked( '#rsl-ie-enable-replace-links', options.replace_links );
 		this.setRowFilters( options.row_filters, options.row_filters_match );
 		if ( options.default_taxonomy ) {

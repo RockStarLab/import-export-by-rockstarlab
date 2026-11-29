@@ -45,6 +45,28 @@ class XLSX_Row_Stream {
 		}
 	}
 
+	/**
+	 * Sheet names of the workbook and the name of the sheet that the "sheet" option selects,
+	 * for the import screen. Reads only the workbook part.
+	 *
+	 * @param string $path    XLSX file.
+	 * @param array  $options Parser options.
+	 * @return array{sheets: string[], sheet: string}
+	 */
+	public static function sheet_info( $path, array $options = [] ) {
+		$parts = new Spreadsheet_XML_Parts( $path );
+		try {
+			$names = XLSX_Part_Map::sheet_names( $parts );
+			$index = XLSX_Part_Map::sheet_index( $parts, $options['sheet'] ?? '' );
+			return [
+				'sheets' => $names,
+				'sheet'  => (string) ( $names[ $index ] ?? '' ),
+			];
+		} finally {
+			$parts->close();
+		}
+	}
+
 	public static function rows( $path, array $options = [], &$raw_headers = null ) {
 		yield from self::scan( $path, $options, false, false, $raw_headers ); }
 
@@ -53,7 +75,7 @@ class XLSX_Row_Stream {
 		$store = null;
 		try {
 			$parts = new Spreadsheet_XML_Parts( $path );
-			$map   = XLSX_Part_Map::resolve( $parts, XLSX_Part_Map::data_sheet_index( $parts ) );
+			$map   = XLSX_Part_Map::resolve( $parts, XLSX_Part_Map::sheet_index( $parts, $options['sheet'] ?? '' ) );
 			$store = new Spreadsheet_Row_Store();
 			foreach ( XLSX_Cell_Stream::cells( $parts, $map ) as $cell ) {
 				$store->append( $cell ); }

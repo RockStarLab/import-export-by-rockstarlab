@@ -1007,9 +1007,20 @@ class File_Service {
 					'delimiter'  => true,
 					'has_header' => true,
 					'encoding'   => true,
+					'sheet'      => true,
 				]
 			)
 		);
+		// Excel sheet to import: a name or a 1-based number; empty = the first sheet with data.
+		if ( isset( $settings['sheet'] ) ) {
+			if ( ! is_scalar( $settings['sheet'] ) || strlen( (string) $settings['sheet'] ) > 200 ) {
+				return File_Store::error( 'invalid_parser_options' );
+			}
+			$settings['sheet'] = trim( (string) $settings['sheet'] );
+			if ( '' === $settings['sheet'] ) {
+				unset( $settings['sheet'] );
+			}
+		}
 		$encoding = \RockStarLab\ImportExport\Model\Format\CSV_Format::normalize_encoding( $settings['encoding'] ?? 'auto' );
 		if ( null === $encoding ) {
 			return File_Store::error( 'invalid_parser_options' );
@@ -1037,6 +1048,16 @@ class File_Service {
 			$headers  = $summary['headers'];
 			$count    = $summary['total_rows'];
 			$detected = $summary['detected_delimiter'] ?? null;
+			if ( 'xlsx' === $record['format'] ) {
+				try {
+					$info   = \RockStarLab\ImportExport\Model\Format\XLSX_Row_Stream::sheet_info( $record['path'], $settings );
+					$sheets = $info['sheets'];
+					$sheet  = $info['sheet'];
+				} catch ( \Throwable $error ) {
+					// The preview above already read the sheet; names are only a convenience.
+					unset( $sheets, $sheet );
+				}
+			}
 		} elseif ( 'xml' === $record['format'] ) {
 			// Derive all preview fields from the same fully validated document pass.
 			try {
@@ -1084,6 +1105,10 @@ class File_Service {
 		];
 		if ( isset( $detected ) && is_string( $detected ) && '' !== $detected ) {
 			$described['detected_delimiter'] = $detected;
+		}
+		if ( isset( $sheets ) && is_array( $sheets ) ) {
+			$described['sheets'] = array_values( array_map( 'strval', $sheets ) );
+			$described['sheet']  = $sheet;
 		}
 		return $described;
 	}
