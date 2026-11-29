@@ -1747,7 +1747,9 @@ const ImportModule = {
 								jQuery(
 									'.rsl-ie-events-calendar-fields-group'
 								).remove();
-								this.loadEventsCalendarFields( 'custom_post_types' );
+								this.loadEventsCalendarFields(
+									'custom_post_types'
+								);
 								this.loadACFFields( 'custom_post_types' );
 								this.loadYoastFields( 'custom_post_types' );
 								this.loadRankMathFields( 'custom_post_types' );
@@ -3791,6 +3793,15 @@ const ImportModule = {
 					labelEn: 'Product Data',
 					options: [
 						{ value: 'sku', label: 'SKU', type: 'string' },
+						{
+							value: 'global_unique_id',
+							label: __(
+								'GTIN, UPC, EAN, or ISBN',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'GTIN, UPC, EAN, or ISBN',
+							type: 'string',
+						},
 						{
 							value: 'regular_price',
 							label: __(
@@ -11546,7 +11557,10 @@ const ImportModule = {
 	 * Load The Events Calendar fields (dates, venue and organizer) for an import of events.
 	 */
 	loadEventsCalendarFields( contentType ) {
-		if ( typeof rslIeData === 'undefined' || contentType !== 'custom_post_types' ) {
+		if (
+			typeof rslIeData === 'undefined' ||
+			contentType !== 'custom_post_types'
+		) {
 			return;
 		}
 		const postType = jQuery( '#rsl-ie-custom-post-type' ).val();
@@ -11562,11 +11576,14 @@ const ImportModule = {
 				post_type: postType,
 			},
 			success: ( response ) => {
-				const fields = ( response.success && response.data.fields ) || [];
+				const fields =
+					( response.success && response.data.fields ) || [];
 				const missing = fields.filter(
 					( field ) =>
 						! jQuery(
-							`.rsl-ie-target-field[data-target-field="${ Utils.escapeHtml( field.name ) }"]`
+							`.rsl-ie-target-field[data-target-field="${ Utils.escapeHtml(
+								field.name
+							) }"]`
 						).length
 				);
 				if ( ! missing.length ) {

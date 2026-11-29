@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.91 =
+* New: a product export includes the GTIN, UPC, EAN or ISBN column (global_unique_id), also for each variation in the variations column; the Import screen offers it as a product field, and Auto Map matches WooCommerce's own "GTIN, UPC, EAN, or ISBN" column.
+
 = 2.2.90 =
 * New: The Events Calendar events keep their venue and organizers in export and import files. Export writes the venue and organizer names with the venue address and organizer contacts; import finds them by name or creates them and saves the event through The Events Calendar, so it shows in the calendar on the new site.
 

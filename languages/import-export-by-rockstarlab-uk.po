@@ -16317,3 +16317,6 @@ msgstr "Сайт організатора"
 
 msgid "📅 The Events Calendar"
 msgstr "📅 The Events Calendar"
+
+msgid "GTIN, UPC, EAN, or ISBN"
+msgstr "GTIN, UPC, EAN або ISBN"

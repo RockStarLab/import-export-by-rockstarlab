@@ -332,7 +332,7 @@ class Post_Exporter extends Abstract_Exporter {
 	 * @return string[]
 	 */
 	public static function product_default_fields() {
-		return [ 'product_type', 'sku', 'regular_price', 'sale_price', 'tax_status', 'tax_class', 'manage_stock', 'stock_quantity', 'stock_status', 'backorders', 'weight', 'length', 'width', 'height', 'shipping_class', 'virtual', 'downloadable', 'product_url', 'button_text', 'featured', 'visibility', 'product_gallery', 'product_cat', 'product_tag', 'product_brand', 'product_attributes', 'variations', 'grouped_products', 'upsell_skus', 'crosssell_skus', 'default_attributes', 'parent_sku', '_product_image_gallery', '_sale_price_dates_from', '_sale_price_dates_to', '_downloadable_files', '_download_limit', '_download_expiry', '_purchase_note', '_sold_individually', '_low_stock_amount' ];
+		return [ 'product_type', 'sku', 'global_unique_id', 'regular_price', 'sale_price', 'tax_status', 'tax_class', 'manage_stock', 'stock_quantity', 'stock_status', 'backorders', 'weight', 'length', 'width', 'height', 'shipping_class', 'virtual', 'downloadable', 'product_url', 'button_text', 'featured', 'visibility', 'product_gallery', 'product_cat', 'product_tag', 'product_brand', 'product_attributes', 'variations', 'grouped_products', 'upsell_skus', 'crosssell_skus', 'default_attributes', 'parent_sku', '_product_image_gallery', '_sale_price_dates_from', '_sale_price_dates_to', '_downloadable_files', '_download_limit', '_download_expiry', '_purchase_note', '_sold_individually', '_low_stock_amount' ];
 	}
 
 	/**
@@ -718,6 +718,8 @@ class Post_Exporter extends Abstract_Exporter {
 		return [
 			'sku'            => 'sku',
 			'_sku'           => 'sku',
+			'global_unique_id'  => 'global_unique_id',
+			'_global_unique_id' => 'global_unique_id',
 			'regular_price'  => 'regular_price',
 			'_regular_price' => 'regular_price',
 			'sale_price'     => 'sale_price',
@@ -764,7 +766,7 @@ class Post_Exporter extends Abstract_Exporter {
 			if ( '' === $prop || ! is_callable( [ $variation, 'get_' . $prop ] ) ) {
 				continue;
 			}
-			$value = 'sku' === $prop ? $variation->get_sku( 'edit' ) : $variation->{'get_' . $prop}();
+			$value = in_array( $prop, [ 'sku', 'global_unique_id' ], true ) ? $variation->{'get_' . $prop}( 'edit' ) : $variation->{'get_' . $prop}();
 			if ( is_bool( $value ) ) {
 				$value = $value ? 'yes' : 'no';
 			} elseif ( null === $value || false === $value ) {
@@ -817,7 +819,7 @@ class Post_Exporter extends Abstract_Exporter {
 					continue;
 				}
 				// Edit context for the SKU: an empty variation SKU must not repeat the parent's.
-				$value = 'sku' === $prop ? $variation->get_sku( 'edit' ) : $variation->{'get_' . $prop}();
+				$value = in_array( $prop, [ 'sku', 'global_unique_id' ], true ) ? $variation->{'get_' . $prop}( 'edit' ) : $variation->{'get_' . $prop}();
 				if ( is_bool( $value ) ) {
 					$value = $value ? 'yes' : 'no';
 				} elseif ( null === $value || false === $value ) {
@@ -3217,6 +3219,8 @@ class Post_Exporter extends Abstract_Exporter {
 							'total_sales'            => 'get_total_sales',
 							// Add alternative field names without underscore
 							'sku'                    => 'get_sku',
+							'global_unique_id'       => 'get_global_unique_id',
+							'_global_unique_id'      => 'get_global_unique_id',
 							'regular_price'          => 'get_regular_price',
 							'sale_price'             => 'get_sale_price',
 							'tax_status'             => 'get_tax_status',
