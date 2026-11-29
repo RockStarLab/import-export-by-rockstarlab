@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.87
+Stable tag: 2.2.88
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.2.88 =
+* New: Content Sync carries the LearnPress curriculum with a course. A pushed or pulled course (PRO: custom post types) brings its sections, lessons, quizzes, quiz questions and answers with their LearnPress settings (duration, preview, passing grade, question type); the receiving site creates or updates those posts, writes the sections with its own IDs and lets LearnPress rebuild the course cache. A second sync updates the same lessons, quizzes and questions instead of adding new ones.
+
 = 2.2.87 =
 * New: Content Sync carries TablePress tables with the posts and pages that show them. A pushed or pulled page with a TablePress block or [table id=N /] shortcode brings its tables (name, description, cells, options, visible rows and columns); the receiving site saves them with TablePress, gives them its own table IDs and points the page at them, so the page never shows another table that has the same ID there. A second sync updates the same tables instead of adding new ones.
 
@@ -294,8 +297,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.2.84 =
 * Fix: post, page and custom post type export filters on dates now accept relative values such as "6 months ago", "7 days ago" or "yesterday", also in "between" ("90 days ago, 30 days ago"). Before, such a value was compared as text and the filter let every post through; scheduled exports with relative dates now pick the right posts on every run.
-
-= 2.2.83 =
-* New: import option "Featured Image From Content" (featured_from_content): a post without a featured image gets the first image of its content that is in the Media Library, for new and updated posts. With a file of post IDs from an export filtered by an empty featured image, it fills the missing featured images of existing posts without changing anything else.
 
 Older versions: see changelog.txt in the plugin folder.
