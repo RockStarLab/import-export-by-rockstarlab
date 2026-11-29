@@ -235,6 +235,7 @@ const ImportModule = {
 				this.reloadFilePreview();
 			}
 		} );
+		$wizard.on( 'change', '#xlsx_sheet', () => this.reloadSheetPreview() );
 		$wizard.on( 'change', 'input[name="csv_has_header"]', () => {
 			// Reload preview when has_header changes
 			if ( this.fileData && this.fileData.file_path ) {
@@ -756,6 +757,63 @@ const ImportModule = {
 	},
 
 	/**
+	 * Excel workbook with several sheets: offer the sheet to import.
+	 *
+	 * @param {Object} result Upload or preview result with sheets and sheet.
+	 */
+	showSheetChoice( result ) {
+		const sheets =
+			result && Array.isArray( result.sheets ) ? result.sheets : [];
+		const $wrap = jQuery( '.rsl-ie-sheet-options' );
+		if ( sheets.length < 2 ) {
+			$wrap.hide();
+			return;
+		}
+		const $select = jQuery( '#xlsx_sheet' ).empty();
+		sheets.forEach( ( name ) => {
+			$select.append( jQuery( '<option>' ).val( name ).text( name ) );
+		} );
+		$select.val( result.sheet || sheets[ 0 ] );
+		jQuery( '.rsl-ie-format-options' ).show();
+		$wrap.show();
+	},
+
+	/**
+	 * Read the chosen sheet: new preview, columns and headers.
+	 */
+	async reloadSheetPreview() {
+		if (
+			! this.fileData ||
+			! ( this.fileData.file_id || this.fileData.file_path )
+		) {
+			return;
+		}
+		try {
+			const response = await jQuery.ajax( {
+				url: rslIeData.ajaxUrl,
+				method: 'POST',
+				data: {
+					action: 'rsl_ie_reload_preview',
+					nonce: rslIeData.nonce,
+					file_id: this.fileData.file_id || '',
+					file_path: this.fileData.file_path || '',
+					sheet: jQuery( '#xlsx_sheet' ).val() || '',
+				},
+			} );
+			if ( response.success ) {
+				this.fileData.preview = response.data.preview;
+				this.fileData.headers = response.data.headers;
+				this.fileData.columns = response.data.columns;
+				this.fileData.total_rows = response.data.total_rows;
+				this.fileData.parser_options = response.data.parser_options;
+				this.fileData.sheet = response.data.sheet;
+			} else if ( response.data && response.data.message ) {
+				Utils.showNotice( response.data.message, 'error' );
+			}
+		} catch ( error ) {}
+	},
+
+	/**
 	 * Get actual delimiter value (convert 'tab' to \t)
 	 */
 	getDelimiterValue( delimiter ) {
@@ -840,6 +898,7 @@ const ImportModule = {
 				this.fileData.delimiter = csvOptions.delimiter || ',';
 				this.showDetectedDelimiter( result );
 				this.fileData.encoding = csvOptions.encoding || 'auto';
+				this.showSheetChoice( result );
 
 				// Hide upload area completely, show file info
 				jQuery( '.rsl-ie-upload-area' ).hide();
@@ -1573,6 +1632,9 @@ const ImportModule = {
 		// Load dynamic Elementor fields
 		this.loadElementorFields( contentType );
 
+		// Load The Events Calendar venue and organizer columns
+		this.loadEventsCalendarFields( contentType );
+
 		// Initialize drag & drop
 		this.initializeDragDrop();
 
@@ -1682,6 +1744,12 @@ const ImportModule = {
 									'.rsl-ie-elementor-fields-group'
 								).remove();
 								jQuery( '.rsl-ie-acf-fields-group' ).remove();
+								jQuery(
+									'.rsl-ie-events-calendar-fields-group'
+								).remove();
+								this.loadEventsCalendarFields(
+									'custom_post_types'
+								);
 								this.loadACFFields( 'custom_post_types' );
 								this.loadYoastFields( 'custom_post_types' );
 								this.loadRankMathFields( 'custom_post_types' );
@@ -3725,6 +3793,15 @@ const ImportModule = {
 					labelEn: 'Product Data',
 					options: [
 						{ value: 'sku', label: 'SKU', type: 'string' },
+						{
+							value: 'global_unique_id',
+							label: __(
+								'GTIN, UPC, EAN, or ISBN',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'GTIN, UPC, EAN, or ISBN',
+							type: 'string',
+						},
 						{
 							value: 'regular_price',
 							label: __(
@@ -8139,6 +8216,19 @@ const ImportModule = {
 			jQuery( '.rsl-ie-target-field[data-target-field^="acf_"]' ).length >
 			0;
 
+		// Venue and organizer columns of The Events Calendar arrive by AJAX.
+		if (
+			this.eventsCalendarRequest &&
+			this.eventsCalendarRequest.state &&
+			this.eventsCalendarRequest.state() === 'pending'
+		) {
+			this.eventsCalendarRequest.always( () => {
+				this.setAutoMapLoading( false, $button );
+				this.autoMapFields();
+			} );
+			return;
+		}
+
 		if ( hasAcfSourceFields && ! hasAcfTargetFields ) {
 			const request = this.loadACFFields( contentType );
 			if ( request && typeof request.always === 'function' ) {
@@ -9607,6 +9697,11 @@ const ImportModule = {
 		}
 		setChecked( '[name="download_images"]', options.download_images );
 		setChecked( '#rsl-ie-auto-import-media', options.auto_import_media );
+		setChecked(
+			'#rsl-ie-featured-from-content',
+			options.featured_from_content
+		);
+		setChecked( '#rsl-ie-change-post-type', options.change_post_type );
 		setChecked( '#rsl-ie-enable-replace-links', options.replace_links );
 		this.setRowFilters( options.row_filters, options.row_filters_match );
 		if ( options.default_taxonomy ) {
@@ -9882,6 +9977,12 @@ const ImportModule = {
 			),
 			batch_size: parseInt( jQuery( '[name="batch_size"]' ).val() ) || 1,
 			auto_import_media: jQuery( '#rsl-ie-auto-import-media' ).is(
+				':checked'
+			),
+			featured_from_content: jQuery( '#rsl-ie-featured-from-content' ).is(
+				':checked'
+			),
+			change_post_type: jQuery( '#rsl-ie-change-post-type' ).is(
 				':checked'
 			),
 			media_duplicate_mode:
@@ -11457,6 +11558,69 @@ const ImportModule = {
 	},
 
 	/**
+	 * Load The Events Calendar fields (dates, venue and organizer) for an import of events.
+	 */
+	loadEventsCalendarFields( contentType ) {
+		if (
+			typeof rslIeData === 'undefined' ||
+			contentType !== 'custom_post_types'
+		) {
+			return;
+		}
+		const postType = jQuery( '#rsl-ie-custom-post-type' ).val();
+		if ( postType !== 'tribe_events' ) {
+			return;
+		}
+		this.eventsCalendarRequest = jQuery.ajax( {
+			url: rslIeData.ajaxUrl,
+			method: 'POST',
+			data: {
+				action: 'rsl_ie_get_events_calendar_fields',
+				nonce: rslIeData.nonce,
+				post_type: postType,
+			},
+			success: ( response ) => {
+				const fields =
+					( response.success && response.data.fields ) || [];
+				const missing = fields.filter(
+					( field ) =>
+						! jQuery(
+							`.rsl-ie-target-field[data-target-field="${ Utils.escapeHtml(
+								field.name
+							) }"]`
+						).length
+				);
+				if ( ! missing.length ) {
+					return;
+				}
+				let html = `<div class="rsl-ie-field-group rsl-ie-events-calendar-fields-group">`;
+				html += `<div class="rsl-ie-field-group-label">${ __(
+					'📅 The Events Calendar',
+					'import-export-by-rockstarlab'
+				) }</div>`;
+				missing.forEach( ( field ) => {
+					html += `
+						<div class="rsl-ie-target-field" data-target-field="${ Utils.escapeHtml(
+							field.name
+						) }" data-field-type="string">
+							<div class="rsl-ie-field-icon">
+								<span class="dashicons dashicons-calendar-alt"></span>
+							</div>
+							<div class="rsl-ie-field-info">
+								<div class="rsl-ie-field-label">${ Utils.escapeHtml( field.label ) }</div>
+								<span class="rsl-ie-field-type-badge">${ Utils.escapeHtml( field.name ) }</span>
+							</div>
+						</div>
+					`;
+				} );
+				html += `</div>`;
+				jQuery( '#rsl-ie-target-fields' ).append( html );
+			},
+			error: () => {},
+		} );
+	},
+
+	/**
 	 * Load Elementor fields dynamically from server
 	 */
 	loadElementorFields( contentType ) {
@@ -11754,6 +11918,9 @@ const ImportModule = {
 		);
 		jQuery( '.rsl-ie-order-stock-option' ).toggle(
 			contentType === 'woo_order'
+		);
+		jQuery( '.rsl-ie-change-post-type-option' ).toggle(
+			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
 		);
 		const $mediaDuplicateOption = jQuery(
 			'.rsl-ie-media-duplicate-option'

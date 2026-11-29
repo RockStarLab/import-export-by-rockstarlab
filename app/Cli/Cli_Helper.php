@@ -282,6 +282,10 @@ class Cli_Helper {
 		if ( isset( $assoc['encoding'] ) ) {
 			$parser['encoding'] = (string) $assoc['encoding'];
 		}
+		// Excel: sheet name or 1-based number (default: the first sheet with data).
+		if ( isset( $assoc['sheet'] ) ) {
+			$parser['sheet'] = (string) $assoc['sheet'];
+		}
 		// WP-CLI turns --no-header into header=false (the old [--no-header] synopsis rejected it).
 		if ( isset( $assoc['no-header'] ) || ( array_key_exists( 'header', $assoc ) && ! \WP_CLI\Utils\get_flag_value( $assoc, 'header', true ) ) ) {
 			$parser['has_header'] = false;

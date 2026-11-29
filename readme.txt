@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.68
+Stable tag: 2.2.93
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,19 +283,19 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
-= 2.2.68 =
-* Improvement: Content Sync now sends the WP Recipe Maker recipes shown in the selected posts (block, [wprm-recipe] shortcode) with the posts, with their images, on push and on pull. The other site gets the recipes, the posts show them there, and a later sync updates the same recipes instead of making copies. Before, the posts arrived without their recipes and the recipe block pointed at a recipe ID that does not exist there.
+= 2.2.93 =
+* New: "Change Post Type" import option. With items matched by ID and Update, a post, page or item of another public custom post type moves to the post type of the import and keeps its ID, content, comments, featured image and custom fields. Posts and pages are free; moving into a custom post type needs Import Export PRO.
 
-= 2.2.67 =
-* Fix: an import that updates posts by ID (Check for Existing Items by Field: ID) now updates the post with that ID on this site. Before, when a post imported earlier from another site had the same number as its source ID (for example after a Content Migration), a file with only ID and a few columns, such as categories or excerpts, updated that imported post instead.
+= 2.2.92 =
+* New: "Embedded Videos and Frames" and "Embed Count" export columns for posts, pages and custom post types list the YouTube, Vimeo and other embeds, iframes and video files in the content, to find the posts that show videos, maps or other frames.
 
-= 2.2.66 =
-* Fix: a Media import from WP-CLI or an AI agent that only updates existing attachments (for example a file with ID and alt_text, set to update) no longer stops with "Missing required fields: file"; as in the import wizard, the matched attachments get the new details and keep their files.
+= 2.2.91 =
+* New: a product export includes the GTIN, UPC, EAN or ISBN column (global_unique_id), also for each variation in the variations column; the Import screen offers it as a product field, and Auto Map matches WooCommerce's own "GTIN, UPC, EAN, or ISBN" column.
 
-= 2.2.65 =
-* Fix: a schedule made from a Media Sync job now scans the folder again on every run, so files added to the folder after the first import are imported; files imported before are handled by the job's duplicate check. Before, every run repeated the files of the first job.
+= 2.2.90 =
+* New: The Events Calendar events keep their venue and organizers in export and import files. Export writes the venue and organizer names with the venue address and organizer contacts; import finds them by name or creates them and saves the event through The Events Calendar, so it shows in the calendar on the new site.
 
-= 2.2.64 =
-* Fix: an export filter with an unknown condition is now refused for every content type, not only posts and pages; before, a PRO export such as customers ignored it and exported every record. Conditions written as greater_than_or_equal or less_than_or_equal are understood.
+= 2.2.89 =
+* New: import a Webflow CMS collection export (CSV) as posts. The file is recognized by Webflow's own columns; each item becomes a post with its title, slug, publish date (Webflow's date format, in site time), draft or published status, rich text body without Webflow's figure classes and wrappers, summary as the excerpt, main image as the featured image and categories. Images in the body are downloaded to the Media Library, archived items are left out, and the other fields go to webflow_* custom fields.
 
 Older versions: see changelog.txt in the plugin folder.

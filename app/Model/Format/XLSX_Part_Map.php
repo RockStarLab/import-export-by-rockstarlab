@@ -25,6 +25,7 @@ class XLSX_Part_Map {
 		if ( null === $workbook ) {
 			throw new \RuntimeException( __( 'Missing spreadsheet workbook.', 'import-export-by-rockstarlab' ) ); }
 		$calendar       = 1900;
+		$sheet_names    = [];
 		$id             = null;
 		$root           = false;
 		$in_sheets      = false;
@@ -47,6 +48,7 @@ class XLSX_Part_Map {
 			if ( 1 === $node->depth ) {
 				$in_sheets = 'sheets' === $node->localName && $main_namespace === $node->namespaceURI && ! $node->isEmptyElement; }
 			if ( $in_sheets && 2 === $node->depth && 'sheet' === $node->localName && $main_namespace === $node->namespaceURI ) {
+				$sheet_names[] = (string) $node->getAttribute( 'name' );
 				if ( $sheet_count++ !== $sheet_index ) {
 					continue; }
 				foreach ( self::REL as $namespace ) {
@@ -88,8 +90,10 @@ class XLSX_Part_Map {
 			throw new \RuntimeException( __( 'Missing spreadsheet worksheet relationship.', 'import-export-by-rockstarlab' ) ); }
 		$result['calendar']    = $calendar;
 		$result['sheet_count'] = $sheet_count;
-		$result['decimals']    = null === $result['styles'] ? array() : self::fixed_decimals( $parts, $result['styles'] );
-		$result['dates']       = null === $result['styles'] ? array() : self::date_styles( $parts, $result['styles'] );
+		$result['sheet_names'] = $sheet_names;
+		$result['sheet_index'] = $sheet_index;
+		$result['decimals']    = null === $result['styles'] ? [] : self::fixed_decimals( $parts, $result['styles'] );
+		$result['dates']       = null === $result['styles'] ? [] : self::date_styles( $parts, $result['styles'] );
 		unset( $result['styles'] );
 		return $result;
 	}
@@ -137,6 +141,39 @@ class XLSX_Part_Map {
 			return array();
 		}
 		return $decimals;
+	}
+
+	/**
+	 * Index of the worksheet chosen by the "sheet" parser option: a sheet name (case
+	 * insensitive) or its 1-based position. Empty means the first sheet with data.
+	 *
+	 * @param Spreadsheet_XML_Parts $parts Workbook parts.
+	 * @param mixed                 $sheet Sheet name or number.
+	 * @return int
+	 */
+	public static function sheet_index( Spreadsheet_XML_Parts $parts, $sheet = '' ) {
+		$sheet = trim( (string) $sheet );
+		if ( '' === $sheet ) {
+			return self::data_sheet_index( $parts ); }
+		$names = self::resolve( $parts )['sheet_names'];
+		foreach ( $names as $index => $name ) {
+			if ( 0 === strcasecmp( trim( $name ), $sheet ) || mb_strtolower( trim( $name ) ) === mb_strtolower( $sheet ) ) {
+				return $index; }
+		}
+		if ( ctype_digit( $sheet ) && (int) $sheet >= 1 && (int) $sheet <= count( $names ) ) {
+			return (int) $sheet - 1; }
+		/* translators: 1: requested sheet, 2: comma-separated sheet names. */
+		throw new \RuntimeException( sprintf( __( 'Sheet "%1$s" not found. Sheets in this file: %2$s.', 'import-export-by-rockstarlab' ), $sheet, implode( ', ', $names ) ) );
+	}
+
+	/**
+	 * Sheet names in workbook order.
+	 *
+	 * @param Spreadsheet_XML_Parts $parts Workbook parts.
+	 * @return string[]
+	 */
+	public static function sheet_names( Spreadsheet_XML_Parts $parts ) {
+		return self::resolve( $parts )['sheet_names'];
 	}
 
 	/**

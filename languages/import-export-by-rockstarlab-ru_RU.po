@@ -8453,8 +8453,8 @@ msgid "From email"
 msgstr "Email отправителя"
 
 #: app/Service/Form_Entries_Service.php:251
-msgid "Choose Gravity Forms or Contact Form 7 (Flamingo); the plugin must be active."
-msgstr "Выберите Gravity Forms или Contact Form 7 (Flamingo); плагин должен быть активен."
+msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms or Formidable Forms; the plugin must be active."
+msgstr "Выберите Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms или Formidable Forms; плагин должен быть активен."
 
 #: app/Service/Form_Entries_Service.php:255
 #: app/Service/Form_Entries_Service.php:258
@@ -16232,3 +16232,110 @@ msgstr "Сопоставьте записи комментариев удалё�
 #, js-format
 msgid "Remote post #%s"
 msgstr "Запись удалённого сайта #%s"
+
+msgid "Featured Image From Content"
+msgstr "Картинка записи из содержимого"
+
+msgid "Use the first image in the content as the featured image when the post has none"
+msgstr "Ставить первую картинку из содержимого картинкой записи, если у записи её нет"
+
+msgid "Works for new and updated posts. The image must be in the Media Library: turn on Automatically Import Media Files for images from other sites."
+msgstr "Работает для новых и обновлённых записей. Картинка должна быть в медиатеке: для картинок с других сайтов включите автоматический импорт медиафайлов."
+
+msgid "Missing Images"
+msgstr "Отсутствующие изображения"
+
+msgid "Missing Image Count"
+msgstr "Количество отсутствующих изображений"
+
+msgid "Sheet to import"
+msgstr "Лист для импорта"
+
+msgid "This workbook has several sheets. By default the first sheet with data is imported."
+msgstr "В этой книге несколько листов. По умолчанию импортируется первый лист с данными."
+
+#, php-format
+msgid "Sheet \"%1$s\" not found. Sheets in this file: %2$s."
+msgstr "Лист «%1$s» не найден. Листы в этом файле: %2$s."
+
+msgid "Event start"
+msgstr "Начало события"
+
+msgid "Event end"
+msgstr "Конец события"
+
+msgid "All day event"
+msgstr "Событие на весь день"
+
+msgid "Event time zone"
+msgstr "Часовой пояс события"
+
+msgid "Venue (name)"
+msgstr "Место (название)"
+
+msgid "Organizers (names)"
+msgstr "Организаторы (названия)"
+
+msgid "Event cost"
+msgstr "Стоимость события"
+
+msgid "Currency symbol"
+msgstr "Символ валюты"
+
+msgid "Event website"
+msgstr "Сайт события"
+
+msgid "Venue address"
+msgstr "Адрес места"
+
+msgid "Venue city"
+msgstr "Город места"
+
+msgid "Venue state or province"
+msgstr "Регион места"
+
+msgid "Venue postal code"
+msgstr "Индекс места"
+
+msgid "Venue country"
+msgstr "Страна места"
+
+msgid "Venue phone"
+msgstr "Телефон места"
+
+msgid "Venue website"
+msgstr "Сайт места"
+
+msgid "Organizer email"
+msgstr "Email организатора"
+
+msgid "Organizer phone"
+msgstr "Телефон организатора"
+
+msgid "Organizer website"
+msgstr "Сайт организатора"
+
+msgid "📅 The Events Calendar"
+msgstr "📅 The Events Calendar"
+
+msgid "GTIN, UPC, EAN, or ISBN"
+msgstr "GTIN, UPC, EAN или ISBN"
+
+msgid "Embedded Videos and Frames"
+msgstr "Встроенные видео и фреймы"
+
+msgid "Embed Count"
+msgstr "Количество встраиваний"
+
+msgid "Change Post Type"
+msgstr "Сменить тип записи"
+
+msgid "Move items matched by ID to the post type of this import"
+msgstr "Переводить найденные по ID элементы в тип записей этого импорта"
+
+msgid "Check for existing items by ID and choose Update. A post, page or item of another custom post type with that ID keeps its ID, content, comments, featured image and custom fields and becomes an item of this post type."
+msgstr "Проверяйте существующие элементы по ID и выберите Update. Запись, страница или элемент другого типа записей с этим ID сохраняет ID, содержимое, комментарии, миниатюру и произвольные поля и становится элементом этого типа записей."
+
+#, php-format
+msgid "\"%1$s\" moved from post type %2$s to %3$s."
+msgstr "«%1$s» перенесена из типа записей %2$s в %3$s."
