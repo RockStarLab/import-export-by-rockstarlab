@@ -21,6 +21,7 @@ class Post_Importer extends Abstract_Importer {
 	 * @var string
 	 */
 	const SOURCE_ID_META_KEY            = '_rsl_ie_source_post_id';
+	const SOURCE_SITE_META_KEY          = '_rsl_ie_source_site';
 	const SOURCE_ATTACHMENT_ID_META_KEY = '_rsl_ie_source_attachment_id';
 
 	/**
@@ -154,6 +155,8 @@ class Post_Importer extends Abstract_Importer {
 			'duplicate_check'      => 'Field to check for duplicates: post_title, post_name, ID. With duplicate_mode=update matched by ID or post_name, post_title is not required and only mapped fields change',
 			'auto_import_media'    => 'Download media files from the file (images, files, galleries): true (default), false',
 			'media_duplicate_mode' => 'How to handle duplicate media: skip, create, replace',
+			'featured_from_content' => 'Set the first image in the content (from the Media Library) as the featured image of posts that have none: true, false (default)',
+			'change_post_type'     => 'With duplicate_check=ID and duplicate_mode=update: a matched item of another post type (post, page or a public custom post type) is moved to the post type of this import, keeping its ID, content, comments and custom fields: true, false (default)',
 		];
 	}
 
@@ -749,7 +752,7 @@ class Post_Importer extends Abstract_Importer {
 		if ( 'ID' === $this->get_option( 'duplicate_check', 'post_title' ) && ! empty( $item['ID'] ) ) {
 			$local = get_post( absint( $item['ID'] ) );
 			if ( $local && $local->post_type === $this->get_option( 'post_type', $item['post_type'] ?? 'post' ) ) {
-				$mapped = $source_id > 0 ? $this->find_existing_post_by_source_id( $source_id ) : null;
+				$mapped = $source_id > 0 ? $this->find_existing_post_by_source_id( $source_id, $item ) : null;
 				$named  = $mapped && (
 					( ! empty( $item['post_name'] ) && (string) $item['post_name'] === $mapped->post_name )
 					|| ( ! empty( $item['post_title'] ) && (string) $item['post_title'] === $mapped->post_title )
@@ -757,6 +760,9 @@ class Post_Importer extends Abstract_Importer {
 				if ( ! $mapped || (int) $mapped->ID === (int) $local->ID || ! $named ) {
 					return $local;
 				}
+			} elseif ( $local && $this->changes_post_type() && self::convertible_post_type( $local->post_type ) && current_user_can( 'edit_post', $local->ID ) ) {
+				// "Change post type": the row moves this item to the post type of the import.
+				return $local;
 			}
 		}
 
@@ -766,7 +772,7 @@ class Post_Importer extends Abstract_Importer {
 				return $existing;
 			}
 
-			$existing = $this->find_existing_post_by_source_id( $source_id );
+			$existing = $this->find_existing_post_by_source_id( $source_id, $item );
 			if ( $existing ) {
 				return $existing;
 			}
@@ -1024,16 +1030,21 @@ class Post_Importer extends Abstract_Importer {
 	 * @param int $source_id Source-site post ID.
 	 * @return \WP_Post|null Existing post.
 	 */
-	private function find_existing_post_by_source_id( $source_id ) {
+	private function find_existing_post_by_source_id( $source_id, array $item = array() ) {
 		$source_id = absint( $source_id );
 		if ( $source_id <= 0 ) {
 			return null;
 		}
+		// A WordPress export names the site it came from. Source IDs of two sites overlap (post 3 of
+		// a Squarespace export is not post 3 of an earlier CSV or another blog): a match counts when
+		// the post came from the same site, or, for posts imported before the site was recorded,
+		// when it has the same slug or title.
+		$site = isset( $item['_rsl_ie_source_site'] ) ? (string) $item['_rsl_ie_source_site'] : '';
 
 		$args  = [
 			'post_type'              => $this->get_option( 'post_type', 'post' ),
 			'post_status'            => 'any',
-			'posts_per_page'         => 1,
+			'posts_per_page'         => '' === $site ? 1 : 20,
 			'fields'                 => 'ids',
 			'orderby'                => 'ID',
 			'order'                  => 'ASC',
@@ -1044,12 +1055,26 @@ class Post_Importer extends Abstract_Importer {
 			'meta_value'             => $source_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- required for source-ID lookup.
 		];
 		$posts = get_posts( $args );
-		if ( ! empty( $posts ) ) {
-			return get_post( (int) $posts[0] );
+		foreach ( $posts as $post_id ) {
+			if ( '' === $site ) {
+				return get_post( (int) $post_id );
+			}
+			$post_site = (string) get_post_meta( (int) $post_id, self::SOURCE_SITE_META_KEY, true );
+			if ( $post_site === $site ) {
+				return get_post( (int) $post_id );
+			}
+			$post = get_post( (int) $post_id );
+			if ( '' === $post_site && $post && (
+				( ! empty( $item['post_name'] ) && (string) $item['post_name'] === $post->post_name )
+				|| ( ! empty( $item['post_title'] ) && (string) $item['post_title'] === $post->post_title )
+			) ) {
+				return $post;
+			}
 		}
 
 		return null;
 	}
+
 
 	/**
 	 * Create new post
@@ -1080,6 +1105,9 @@ class Post_Importer extends Abstract_Importer {
 		// Persist the source-site ID for safe reruns.
 		if ( ! empty( $item['_rsl_ie_source_id'] ) ) {
 			update_post_meta( $post_id, self::SOURCE_ID_META_KEY, absint( $item['_rsl_ie_source_id'] ) );
+		}
+		if ( ! empty( $item['_rsl_ie_source_site'] ) ) {
+			update_post_meta( $post_id, self::SOURCE_SITE_META_KEY, (string) $item['_rsl_ie_source_site'] );
 		}
 		// Import post meta
 		if ( ! empty( $item['post_meta'] ) ) {
@@ -1124,10 +1152,44 @@ class Post_Importer extends Abstract_Importer {
 			$this->auto_import_content_media( $post_id, $item['post_content'] );
 		}
 
+		$this->maybe_featured_from_content( (int) $post_id );
 		$this->import_wxr_comments( (int) $post_id, $item );
 		$this->restore_imported_post_modified_dates( (int) $post_id, $item );
 
 		return $post_id;
+	}
+
+	/**
+	 * With the featured_from_content option, give a post without a featured image the first
+	 * image of its content that is in the Media Library (found by the wp-image-<ID> class or by
+	 * its address, also for a resized copy such as photo-300x200.jpg).
+	 *
+	 * @param int $post_id Post ID.
+	 * @return int Attachment ID set, or 0.
+	 */
+	public function maybe_featured_from_content( $post_id ) {
+		if ( ! filter_var( $this->get_option( 'featured_from_content', false ), FILTER_VALIDATE_BOOLEAN ) || ! $post_id || has_post_thumbnail( $post_id ) || ! post_type_supports( get_post_type( $post_id ), 'thumbnail' ) ) {
+			return 0;
+		}
+		$content = (string) get_post_field( 'post_content', $post_id, 'raw' );
+		if ( ! preg_match_all( '~<img\b[^>]*>~i', $content, $tags ) ) {
+			return 0;
+		}
+		foreach ( $tags[0] as $tag ) {
+			$id = preg_match( '~\bwp-image-(\d+)\b~', $tag, $m ) ? (int) $m[1] : 0;
+			if ( ( ! $id || ! wp_attachment_is_image( $id ) ) && preg_match( '~\bsrc=["\']([^"\']+)["\']~i', $tag, $m ) ) {
+				$url = html_entity_decode( $m[1] );
+				$id  = (int) attachment_url_to_postid( $url );
+				if ( ! $id ) {
+					$id = (int) attachment_url_to_postid( preg_replace( '~-\d+x\d+(?=\.[a-z0-9]+(?:[?#].*)?$)~i', '', $url ) );
+				}
+			}
+			if ( $id && wp_attachment_is_image( $id ) ) {
+				set_post_thumbnail( $post_id, $id );
+				return $id;
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -1148,7 +1210,31 @@ class Post_Importer extends Abstract_Importer {
 		$post_data       = $this->prepare_post_data( $item, true );
 		$post_data['ID'] = $post_id;
 		$before          = get_post( $post_id );
+		$target_type = sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
+		if ( $before instanceof \WP_Post && $this->changes_post_type() && $before->post_type !== $target_type && post_type_exists( $target_type ) && self::convertible_post_type( $before->post_type ) ) {
+			$post_data['post_type'] = $target_type;
+			$this->log_info(
+				sprintf(
+					/* translators: 1: post title, 2: old post type, 3: new post type. */
+					__( '"%1$s" moved from post type %2$s to %3$s.', 'import-export-by-rockstarlab' ),
+					$before->post_title,
+					$before->post_type,
+					$target_type
+				)
+			);
+		}
 		$fields_changed  = ! $before instanceof \WP_Post || $this->post_fields_differ( $before, $post_data );
+
+		// Moving to or out of the Trash goes through WordPress, which keeps the
+		// previous status for Restore and the time for the automatic purge.
+		$to_trash   = $before instanceof \WP_Post && 'trash' === ( $post_data['post_status'] ?? '' ) && 'trash' !== $before->post_status;
+		$from_trash = $before instanceof \WP_Post && 'trash' === $before->post_status && isset( $post_data['post_status'] ) && 'trash' !== $post_data['post_status'];
+		if ( $to_trash ) {
+			unset( $post_data['post_status'] );
+		}
+		if ( $from_trash && ! wp_untrash_post( $post_id ) ) {
+			return new \WP_Error( 'rsl_ie_untrash_failed', __( 'The item could not be restored from the Trash.', 'import-export-by-rockstarlab' ) );
+		}
 
 		// wp_update_post() expects slashed data; keep backslashes intact.
 		$result = $this->without_post_kses(
@@ -1158,12 +1244,18 @@ class Post_Importer extends Abstract_Importer {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
+		if ( $to_trash && ! wp_trash_post( $post_id ) ) {
+			return new \WP_Error( 'rsl_ie_trash_failed', __( 'The item could not be moved to the Trash.', 'import-export-by-rockstarlab' ) );
+		}
 
 		$this->mark_post_import_job_action( (int) $post_id, 'updated' );
 
 		// Persist the source-site ID for safe reruns.
 		if ( ! empty( $item['_rsl_ie_source_id'] ) ) {
 			update_post_meta( $post_id, self::SOURCE_ID_META_KEY, absint( $item['_rsl_ie_source_id'] ) );
+		}
+		if ( ! empty( $item['_rsl_ie_source_site'] ) ) {
+			update_post_meta( $post_id, self::SOURCE_SITE_META_KEY, (string) $item['_rsl_ie_source_site'] );
 		}
 		// Update post meta
 		if ( ! empty( $item['post_meta'] ) ) {
@@ -1206,6 +1298,7 @@ class Post_Importer extends Abstract_Importer {
 			$this->auto_import_content_media( $post_id, $item['post_content'] );
 		}
 
+		$this->maybe_featured_from_content( (int) $post_id );
 		$this->import_wxr_comments( (int) $post_id, $item );
 		$this->restore_imported_post_modified_dates( (int) $post_id, $item );
 		if ( ! $fields_changed && empty( $item['post_modified'] ) && empty( $item['post_modified_gmt'] ) ) {
@@ -1379,6 +1472,26 @@ class Post_Importer extends Abstract_Importer {
 			unstick_post( (int) $post_id );
 		}
 	}
+	/** Whether matched items of another post type move to the post type of this import. */
+	private function changes_post_type() {
+		return 'ID' === $this->get_option( 'duplicate_check', 'post_title' ) && filter_var( $this->get_option( 'change_post_type', false ), FILTER_VALIDATE_BOOLEAN );
+	}
+
+	/**
+	 * Post types whose items can move to another post type: posts, pages and public custom
+	 * post types, not media or the store's own types (products, orders, coupons).
+	 *
+	 * @param string $post_type Post type.
+	 * @return bool
+	 */
+	public static function convertible_post_type( $post_type ) {
+		$object = get_post_type_object( (string) $post_type );
+		if ( ! $object || ! $object->public || 'attachment' === $post_type || preg_match( '/^(product|shop_|wc_|wp_)/', (string) $post_type ) ) {
+			return false;
+		}
+		return true;
+	}
+
 	/**
 	 * Prepare post data for wp_insert_post/wp_update_post
 	 *
@@ -1549,6 +1662,7 @@ class Post_Importer extends Abstract_Importer {
 
 		if ( $user ) {
 			$post_data['post_author'] = $user->ID;
+			$this->maybe_add_author_to_site( $user, $item );
 		} elseif ( '' !== $login || '' !== $email || '' !== $name ) {
 			// Say so instead of silently giving the post to the importing administrator.
 			$this->log_warning(
@@ -1828,6 +1942,28 @@ class Post_Importer extends Abstract_Importer {
 	 *                         automatically and the field is recognised on this site.
 	 * @param array $raw_meta_backup Raw meta_* values overridden by acf_* (key => value).
 	 */
+	/**
+	 * Values of a Meta Box field that stores one meta row per value (multiple, not cloneable),
+	 * from a cell such as "ethiopia|kenya" (or "ethiopia, kenya" when there is no |).
+	 *
+	 * @param int    $post_id Post.
+	 * @param string $key     Meta key.
+	 * @param mixed  $value   Cell value.
+	 * @return array|null Rows, or null when the key is not such a field or the value is not a plain list.
+	 */
+	private function meta_box_multiple_rows( $post_id, $key, $value ) {
+		if ( ! is_string( $value ) || '' === trim( $value ) || ! function_exists( 'rwmb_get_field_settings' ) || in_array( $value[0], [ '{', '[' ], true ) || is_serialized( $value ) ) {
+			return null;
+		}
+		$field = rwmb_get_field_settings( $key, [ 'object_type' => 'post' ], $post_id );
+		if ( ! is_array( $field ) || empty( $field['multiple'] ) || ! empty( $field['clone'] ) || ( isset( $field['save_field'] ) && ! $field['save_field'] ) ) {
+			return null;
+		}
+		$separator = false !== strpos( $value, '|' ) ? '|' : ',';
+		$rows      = array_values( array_filter( array_map( 'trim', explode( $separator, $value ) ), 'strlen' ) );
+		return $rows ? $rows : null;
+	}
+
 	private function import_post_meta( $post_id, $meta, $acf_keys = [], $raw_meta_backup = [] ) {
 		if ( ! is_array( $meta ) ) {
 			return;
@@ -1973,6 +2109,12 @@ class Post_Importer extends Abstract_Importer {
 		}
 
 		foreach ( $meta as $key => $value ) {
+			// A Meta Box field with several values (checkbox list, multiple select...) keeps one meta row
+			// per value; a cell such as "ethiopia|kenya" becomes those rows.
+			$mb_rows = $this->meta_box_multiple_rows( (int) $post_id, (string) $key, $value );
+			if ( null !== $mb_rows ) {
+				$value = wp_json_encode( [ '_rsl_ie_meta_rows' => $mb_rows ] );
+			}
 			// Several rows of one meta key (see Post_Exporter::META_ROWS_KEY): written back as rows.
 			$rows = is_string( $value ) && '' !== $value && '{' === $value[0] && false !== strpos( $value, '_rsl_ie_meta_rows' ) ? json_decode( $value, true ) : $value;
 			if ( is_array( $rows ) && 1 === count( $rows ) && isset( $rows['_rsl_ie_meta_rows'] ) && is_array( $rows['_rsl_ie_meta_rows'] ) && is_string( $key ) && '' !== $key ) {
@@ -2534,6 +2676,52 @@ class Post_Importer extends Abstract_Importer {
 		// update_post_meta() unslashes its input; slash it so backslashes in JSON
 		// strings (escaped quotes, \u0000 sequences, Windows paths) survive the import.
 		update_post_meta( $post_id, $key, wp_slash( $value ) );
+	}
+
+	/**
+	 * Post type this import creates (for integrations that adjust rows).
+	 *
+	 * @return string
+	 */
+	public function target_post_type() {
+		return sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
+	}
+
+	/**
+	 * On a multisite network the author may be a network user who is not a member of this
+	 * site yet (content split off into a new subsite). Add them with the exported role, so
+	 * they appear among the site's users and can edit their posts.
+	 *
+	 * @param \WP_User $user Resolved author.
+	 * @param array    $item Import row.
+	 */
+	private function maybe_add_author_to_site( $user, array $item ): void {
+		$blog_id = get_current_blog_id();
+		if ( ! is_multisite() || is_user_member_of_blog( $user->ID, $blog_id ) || ! current_user_can( 'promote_users' ) ) {
+			return;
+		}
+		$roles    = isset( $item['author_roles'] ) ? ( is_array( $item['author_roles'] ) ? $item['author_roles'] : explode( ',', (string) $item['author_roles'] ) ) : [];
+		$roles    = array_values( array_filter( array_map( 'sanitize_key', $roles ) ) );
+		$editable = function_exists( 'get_editable_roles' ) ? get_editable_roles() : wp_roles()->roles;
+		$role     = 'author';
+		foreach ( $roles as $candidate ) {
+			if ( isset( $editable[ $candidate ] ) ) {
+				$role = $candidate;
+				break;
+			}
+		}
+		if ( ! isset( $editable[ $role ] ) ) {
+			return;
+		}
+		if ( true === add_user_to_blog( $blog_id, $user->ID, $role ) ) {
+			$this->log_info(
+				sprintf(
+					/* translators: %1$s: user login, %2$s: role. */ __( 'Author "%1$s" was added to this site with the role %2$s.', 'import-export-by-rockstarlab' ),
+					$user->user_login,
+					$role
+				)
+			);
+		}
 	}
 
 	/**

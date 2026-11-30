@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.68
+Stable tag: 2.3.1
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -37,7 +37,7 @@ Formerly named "Import Export by RockStarLab": same plugin, same settings, same 
 📖 Video Tutorials: [wpimportexport.com/import-export-video-tutorials-for-wordpress](https://wpimportexport.com/import-export-video-tutorials-for-wordpress/)
 📰 Blog: [wpimportexport.com/blog](https://wpimportexport.com/blog/)
 🚀 PRO version: New users can try PRO free for 1 month, no credit card required.
-⏳ **LIMITED OFFERS:** [Lifetime license for the first users](https://checkout.freemius.com/plugin/28907/plan/47555/licenses/4/) | [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)
+⏳ **LIMITED OFFER:** [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)
 
 Want to try it before installing? Open the Live Plugin Preview on WordPress.org to explore the admin screens in a temporary WordPress Playground site with sample content.
 
@@ -283,19 +283,19 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
-= 2.2.68 =
-* Improvement: Content Sync now sends the WP Recipe Maker recipes shown in the selected posts (block, [wprm-recipe] shortcode) with the posts, with their images, on push and on pull. The other site gets the recipes, the posts show them there, and a later sync updates the same recipes instead of making copies. Before, the posts arrived without their recipes and the recipe block pointed at a recipe ID that does not exist there.
+= 2.3.1 =
+* Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
 
-= 2.2.67 =
-* Fix: an import that updates posts by ID (Check for Existing Items by Field: ID) now updates the post with that ID on this site. Before, when a post imported earlier from another site had the same number as its source ID (for example after a Content Migration), a file with only ID and a few columns, such as categories or excerpts, updated that imported post instead.
+= 2.3.0 =
+* New: Pods post types. The fields of a Pods post type stored as post meta (text, number, date, Yes/No, simple lists and more) are listed for mapping before any item has data, and Auto Map matches them by label. Yes/No values and list labels such as "Washed" are saved as the values Pods expects.
 
-= 2.2.66 =
-* Fix: a Media import from WP-CLI or an AI agent that only updates existing attachments (for example a file with ID and alt_text, set to update) no longer stops with "Missing required fields: file"; as in the import wizard, the matched attachments get the new details and keep their files.
+= 2.2.99 =
+* New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
 
-= 2.2.65 =
-* Fix: a schedule made from a Media Sync job now scans the folder again on every run, so files added to the folder after the first import are imported; files imported before are handled by the job's duplicate check. Before, every run repeated the files of the first job.
+= 2.2.98 =
+* New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
 
-= 2.2.64 =
-* Fix: an export filter with an unknown condition is now refused for every content type, not only posts and pages; before, a PRO export such as customers ignored it and exported every record. Conditions written as greater_than_or_equal or less_than_or_equal are understood.
+= 2.2.97 =
+* New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
 
 Older versions: see changelog.txt in the plugin folder.

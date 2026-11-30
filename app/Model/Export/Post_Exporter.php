@@ -143,6 +143,12 @@ class Post_Exporter extends Abstract_Exporter {
 			'author_roles',
 			'permalink',
 			'word_count',
+			// Images of this site's uploads (content and featured image) whose file is not on the server.
+			'missing_images',
+			'missing_image_count',
+			// Videos and other embeds in the content: embed blocks, iframes, video files, [embed] and URLs on their own line.
+			'embedded_media',
+			'embed_count',
 			// Title of the parent page (empty for top-level items).
 			'parent_title',
 			// Readable term lists for spreadsheets ("News, Events"); the taxonomy_* columns keep the portable JSON for imports.
@@ -197,6 +203,8 @@ class Post_Exporter extends Abstract_Exporter {
 			'_featured',
 			'_visibility',
 			'total_sales',
+			'last_sale_date',
+			'days_without_sale',
 			// WooCommerce Product fields (alternative names without underscore)
 			'sku',
 			'regular_price',
@@ -329,7 +337,7 @@ class Post_Exporter extends Abstract_Exporter {
 	 * @return string[]
 	 */
 	public static function product_default_fields() {
-		return [ 'product_type', 'sku', 'regular_price', 'sale_price', 'tax_status', 'tax_class', 'manage_stock', 'stock_quantity', 'stock_status', 'backorders', 'weight', 'length', 'width', 'height', 'shipping_class', 'virtual', 'downloadable', 'product_url', 'button_text', 'featured', 'visibility', 'product_gallery', 'product_cat', 'product_tag', 'product_brand', 'product_attributes', 'variations', 'grouped_products', 'upsell_skus', 'crosssell_skus', 'default_attributes', 'parent_sku', '_product_image_gallery', '_sale_price_dates_from', '_sale_price_dates_to', '_downloadable_files', '_download_limit', '_download_expiry', '_purchase_note', '_sold_individually', '_low_stock_amount' ];
+		return [ 'product_type', 'sku', 'global_unique_id', 'regular_price', 'sale_price', 'tax_status', 'tax_class', 'manage_stock', 'stock_quantity', 'stock_status', 'backorders', 'weight', 'length', 'width', 'height', 'shipping_class', 'virtual', 'downloadable', 'product_url', 'button_text', 'featured', 'visibility', 'product_gallery', 'product_cat', 'product_tag', 'product_brand', 'product_attributes', 'variations', 'grouped_products', 'upsell_skus', 'crosssell_skus', 'default_attributes', 'parent_sku', '_product_image_gallery', '_sale_price_dates_from', '_sale_price_dates_to', '_downloadable_files', '_download_limit', '_download_expiry', '_purchase_note', '_sold_individually', '_low_stock_amount' ];
 	}
 
 	/**
@@ -715,6 +723,8 @@ class Post_Exporter extends Abstract_Exporter {
 		return [
 			'sku'            => 'sku',
 			'_sku'           => 'sku',
+			'global_unique_id'  => 'global_unique_id',
+			'_global_unique_id' => 'global_unique_id',
 			'regular_price'  => 'regular_price',
 			'_regular_price' => 'regular_price',
 			'sale_price'     => 'sale_price',
@@ -761,7 +771,7 @@ class Post_Exporter extends Abstract_Exporter {
 			if ( '' === $prop || ! is_callable( [ $variation, 'get_' . $prop ] ) ) {
 				continue;
 			}
-			$value = 'sku' === $prop ? $variation->get_sku( 'edit' ) : $variation->{'get_' . $prop}();
+			$value = in_array( $prop, [ 'sku', 'global_unique_id' ], true ) ? $variation->{'get_' . $prop}( 'edit' ) : $variation->{'get_' . $prop}();
 			if ( is_bool( $value ) ) {
 				$value = $value ? 'yes' : 'no';
 			} elseif ( null === $value || false === $value ) {
@@ -814,7 +824,7 @@ class Post_Exporter extends Abstract_Exporter {
 					continue;
 				}
 				// Edit context for the SKU: an empty variation SKU must not repeat the parent's.
-				$value = 'sku' === $prop ? $variation->get_sku( 'edit' ) : $variation->{'get_' . $prop}();
+				$value = in_array( $prop, [ 'sku', 'global_unique_id' ], true ) ? $variation->{'get_' . $prop}( 'edit' ) : $variation->{'get_' . $prop}();
 				if ( is_bool( $value ) ) {
 					$value = $value ? 'yes' : 'no';
 				} elseif ( null === $value || false === $value ) {
@@ -2063,6 +2073,9 @@ class Post_Exporter extends Abstract_Exporter {
 	protected function evaluate_product_condition( $field_value, $condition, $test_value, $is_taxonomy = false ) {
 		$field_value = is_bool( $field_value ) ? ( $field_value ? 'yes' : 'no' ) : $field_value;
 		$condition   = strtolower( $condition );
+		if ( is_string( $field_value ) && preg_match( '/^\d{4}-\d{2}-\d{2}/', $field_value ) && is_string( $test_value ) ) {
+			$test_value = self::absolute_date_value( $test_value, $condition );
+		}
 		if ( is_string( $field_value ) && preg_match( '/^\d{4}-\d{2}-\d{2}/', $field_value ) && is_string( $test_value ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $test_value ) ) {
 			$field_value = substr( $field_value, 0, 10 );
 		}
@@ -2135,13 +2148,168 @@ class Post_Exporter extends Abstract_Exporter {
 					}
 				}
 				return 'in' === $condition ? $matched : ! $matched;
+			// A price, stock or rating of 0 is a value, not an empty cell.
 			case 'is_empty':
-				return empty( $field_value );
+				return null === $field_value || [] === $field_value || '' === trim( is_scalar( $field_value ) ? (string) $field_value : 'x' );
 			case 'is_not_empty':
-				return ! empty( $field_value );
+				return ! ( null === $field_value || [] === $field_value || '' === trim( is_scalar( $field_value ) ? (string) $field_value : 'x' ) );
 			default:
 				return true;
 		}
+	}
+
+	/**
+	 * Embedded videos and frames of post content, in order, without duplicates: URLs of embed blocks
+	 * (YouTube, Vimeo, TikTok...), iframe sources, video files, [embed] and [video] shortcodes, and
+	 * links on their own line that WordPress turns into embeds.
+	 *
+	 * @param string $content Post content.
+	 * @return string[]
+	 */
+	public static function embedded_media( $content ) {
+		if ( '' === trim( $content ) ) {
+			return [];
+		}
+		$urls = [];
+		$patterns = [
+			'/<!--\s+wp:(?:core-)?embed[^ ]*\s+(\{.*?\})\s+\/?-->/s',
+			'/<iframe\b[^>]*?\ssrc\s*=\s*["\']([^"\']+)["\']/i',
+			'/<(?:video|source)\b[^>]*?\ssrc\s*=\s*["\']([^"\']+)["\']/i',
+			'/\[embed[^\]]*\]\s*(\S+?)\s*\[\/embed\]/i',
+			'/\[video\b[^\]]*?\b(?:src|mp4|webm|m4v|ogv)\s*=\s*["\']?([^"\'\s\]]+)/i',
+			'/^\s*(?:<p>)?\s*(https?:\/\/[^\s<>"]+)\s*(?:<\/p>)?\s*$/mi',
+		];
+		foreach ( $patterns as $index => $pattern ) {
+			if ( ! preg_match_all( $pattern, $content, $m, PREG_OFFSET_CAPTURE ) ) {
+				continue;
+			}
+			foreach ( $m[1] as $match ) {
+				$url = $match[0];
+				if ( 0 === $index ) {
+					$attrs = json_decode( $url, true );
+					$url   = is_array( $attrs ) && ! empty( $attrs['url'] ) ? (string) $attrs['url'] : '';
+				}
+				if ( 5 === $index && ( ! function_exists( '_wp_oembed_get_object' ) || ! _wp_oembed_get_object()->get_provider( $url, [ 'discover' => false ] ) ) ) {
+					continue; // A plain link, not an embed.
+				}
+				$url = html_entity_decode( trim( $url ), ENT_QUOTES, 'UTF-8' );
+				if ( '' !== $url ) {
+					$urls[ $match[1] ] = $url;
+				}
+			}
+		}
+		ksort( $urls );
+		return array_values( array_unique( $urls ) );
+	}
+
+	/**
+	 * Image addresses of this site's uploads folder, used in the content or as the
+	 * featured image, whose file does not exist on the server.
+	 *
+	 * Images on other domains are not checked: that would need a request per image.
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return string[] Missing image URLs, in order of appearance, without duplicates.
+	 */
+	public static function missing_upload_images( $post ) {
+		$uploads = wp_get_upload_dir();
+		if ( empty( $uploads['baseurl'] ) || empty( $uploads['basedir'] ) ) {
+			return [];
+		}
+		$base_path = (string) wp_parse_url( $uploads['baseurl'], PHP_URL_PATH );
+		$host      = (string) wp_parse_url( $uploads['baseurl'], PHP_URL_HOST );
+		// Full or protocol-relative URL on this host, or a root-relative path (not part of another host's URL).
+		$pattern   = '~(?:(?:https?:)?//' . preg_quote( $host, '~' ) . '(?::\d+)?|(?<![\w.:/-]))' . preg_quote( $base_path, '~' ) . '/([^\s"\'<>()?#,]+?\.(?:jpe?g|png|gif|webp|avif|svg|bmp|ico|tiff?|heic))(?=[\s"\'<>()?#,]|$)~i';
+		$missing   = [];
+		$seen      = [];
+		$check     = static function ( $url, $relative ) use ( $uploads, &$missing, &$seen ) {
+			$relative = rawurldecode( $relative );
+			if ( isset( $seen[ $relative ] ) || false !== strpos( $relative, '..' ) ) {
+				return;
+			}
+			$seen[ $relative ] = true;
+			if ( ! file_exists( trailingslashit( $uploads['basedir'] ) . $relative ) ) {
+				$missing[] = $url;
+			}
+		};
+
+		if ( preg_match_all( $pattern, (string) $post->post_content, $matches, PREG_SET_ORDER ) ) {
+			foreach ( $matches as $m ) {
+				$url = 0 === strpos( $m[0], '//' ) || 0 === strpos( $m[0], 'http' ) ? $m[0] : $uploads['baseurl'] . '/' . $m[1];
+				$check( $url, $m[1] );
+			}
+		}
+
+		$thumb_id = (int) get_post_thumbnail_id( $post );
+		if ( $thumb_id ) {
+			$relative = (string) get_post_meta( $thumb_id, '_wp_attached_file', true );
+			if ( '' !== $relative && ! preg_match( '~^(?:[a-z]+:)?//|^/~i', $relative ) ) {
+				$check( $uploads['baseurl'] . '/' . $relative, $relative );
+			}
+		}
+
+		return $missing;
+	}
+
+	/**
+	 * Date of the latest completed, processing or on-hold order with this product or one of
+	 * its variations (order items, with or without HPOS), or '' if it was never sold.
+	 *
+	 * @param int $product_id Product ID.
+	 * @return string Y-m-d H:i:s in site time, or ''.
+	 */
+	public static function last_sale_date( $product_id ) {
+		global $wpdb;
+		$items    = $wpdb->prefix . 'woocommerce_order_items';
+		$itemmeta = $wpdb->prefix . 'woocommerce_order_itemmeta';
+		$statuses = [ 'wc-completed', 'wc-processing', 'wc-on-hold' ];
+		$hpos     = class_exists( '\\Automattic\\WooCommerce\\Utilities\\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		if ( $hpos ) {
+			$orders = $wpdb->prefix . 'wc_orders';
+			$date   = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT MAX(o.date_created_gmt) FROM {$items} i JOIN {$itemmeta} m ON m.order_item_id = i.order_item_id AND m.meta_key IN ( '_product_id', '_variation_id' ) JOIN {$orders} o ON o.id = i.order_id WHERE i.order_item_type = 'line_item' AND m.meta_value = %d AND o.type = 'shop_order' AND o.status IN ( %s, %s, %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$product_id,
+					...$statuses
+				)
+			);
+			return $date ? get_date_from_gmt( (string) $date ) : '';
+		}
+		$date = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT MAX(p.post_date) FROM {$items} i JOIN {$itemmeta} m ON m.order_item_id = i.order_item_id AND m.meta_key IN ( '_product_id', '_variation_id' ) JOIN {$wpdb->posts} p ON p.ID = i.order_id WHERE i.order_item_type = 'line_item' AND m.meta_value = %d AND p.post_type = 'shop_order' AND p.post_status IN ( %s, %s, %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$product_id,
+				...$statuses
+			)
+		);
+		return $date ? (string) $date : '';
+	}
+
+	/**
+	 * Turn relative dates such as "6 months ago" into site-time dates.
+	 *
+	 * Absolute dates, numbers and text that strtotime() cannot read are kept.
+	 * Equality conditions get Y-m-d so "yesterday" matches the whole day.
+	 *
+	 * @param string $value     Filter value; "between" values are comma separated.
+	 * @param string $condition Filter condition.
+	 * @return string
+	 */
+	public static function absolute_date_value( $value, $condition = '' ) {
+		$format = in_array( $condition, [ 'equals', 'not_equals', 'in', 'not_in' ], true ) ? 'Y-m-d' : 'Y-m-d H:i:s';
+		$parts  = 'between' === $condition ? explode( ',', $value ) : [ $value ];
+
+		foreach ( $parts as $i => $part ) {
+			$part = trim( $part );
+			if ( '' === $part || is_numeric( $part ) || preg_match( '/^\d{4}-\d{2}-\d{2}/', $part ) ) {
+				$parts[ $i ] = $part;
+				continue;
+			}
+			$ts          = strtotime( $part );
+			$parts[ $i ] = false === $ts ? $part : wp_date( $format, $ts );
+		}
+
+		return implode( ',', $parts );
 	}
 
 	/**
@@ -2751,6 +2919,34 @@ class Post_Exporter extends Abstract_Exporter {
 			$text               = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ), ENT_QUOTES, 'UTF-8' ) );
 			$data['word_count'] = '' === $text ? 0 : count( preg_split( '/[\s\x{00A0}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY ) );
 		}
+		if ( 'product' === $post->post_type && ( in_array( 'last_sale_date', $fields, true ) || in_array( 'days_without_sale', $fields, true ) ) ) {
+			$last = self::last_sale_date( (int) $post->ID );
+			if ( in_array( 'last_sale_date', $fields, true ) ) {
+				$data['last_sale_date'] = $last;
+			}
+			if ( in_array( 'days_without_sale', $fields, true ) ) {
+				$since                     = '' !== $last ? $last : (string) $post->post_date;
+				$data['days_without_sale'] = max( 0, (int) floor( ( current_time( 'timestamp' ) - strtotime( $since ) ) / DAY_IN_SECONDS ) );
+			}
+		}
+		if ( in_array( 'embedded_media', $fields, true ) || in_array( 'embed_count', $fields, true ) ) {
+			$embeds = self::embedded_media( (string) $post->post_content );
+			if ( in_array( 'embedded_media', $fields, true ) ) {
+				$data['embedded_media'] = implode( ', ', $embeds );
+			}
+			if ( in_array( 'embed_count', $fields, true ) ) {
+				$data['embed_count'] = count( $embeds );
+			}
+		}
+		if ( in_array( 'missing_images', $fields, true ) || in_array( 'missing_image_count', $fields, true ) ) {
+			$missing = self::missing_upload_images( $post );
+			if ( in_array( 'missing_images', $fields, true ) ) {
+				$data['missing_images'] = implode( ', ', $missing );
+			}
+			if ( in_array( 'missing_image_count', $fields, true ) ) {
+				$data['missing_image_count'] = count( $missing );
+			}
+		}
 		if ( isset( $data['post_content'] ) && is_string( $data['post_content'] ) ) {
 			$data['post_content'] = $this->acf_export_string_with_media_shortcode_tokens( $data['post_content'], (int) $post->ID );
 		}
@@ -2880,10 +3076,15 @@ class Post_Exporter extends Abstract_Exporter {
 			// Check if it's a meta field (starts with _ or not in basic/special fields)
 			// Skip if already processed as taxonomy
 			if ( ! in_array( $field, $basic_fields, true ) &&
-				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'parent_title', 'category_names', 'tag_names' ], true ) &&
+				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'embedded_media', 'embed_count', 'last_sale_date', 'days_without_sale', 'parent_title', 'category_names', 'tag_names' ], true ) &&
 				! in_array( $field, [ 'categories', 'tags' ], true ) &&
 				strpos( $field, 'taxonomy_' ) !== 0 &&
 				! taxonomy_exists( $field ) ) {
+				$event_value = \RockStarLab\ImportExport\Service\Events_Calendar_Fields::export_value( (string) $field, (int) $post->ID );
+				if ( null !== $event_value ) {
+					$data[ $field ] = $event_value;
+					continue;
+				}
 				if ( 'elementor_document' === $field ) {
 					$data[ $field ] = \RockStarLab\ImportExport\Helper\Elementor_Fields::export_document( (int) $post->ID );
 					continue;
@@ -3058,6 +3259,16 @@ class Post_Exporter extends Abstract_Exporter {
 					$meta_key = substr( $field, 5 ); // Remove 'meta_' prefix (5 characters)
 				}
 
+				// A Meta Box field with several values keeps one meta row per value: one cell "a|b".
+				if ( function_exists( 'rwmb_get_field_settings' ) ) {
+					$mb_field = rwmb_get_field_settings( $meta_key, [ 'object_type' => 'post' ], $post->ID );
+					if ( is_array( $mb_field ) && ! empty( $mb_field['multiple'] ) && empty( $mb_field['clone'] ) ) {
+						$mb_rows = array_filter( array_map( 'maybe_unserialize', (array) get_post_meta( $post->ID, $meta_key, false ) ), 'is_scalar' );
+						$data[ $field ] = implode( '|', array_map( 'strval', $mb_rows ) );
+						continue;
+					}
+				}
+
 				// If this meta key belongs to an ACF field, export it in a portable format.
 				// This is important for edge cases like nested fields with empty names
 				// (their meta key ends with an underscore, so there is no matching acf_* column).
@@ -3111,6 +3322,8 @@ class Post_Exporter extends Abstract_Exporter {
 							'total_sales'            => 'get_total_sales',
 							// Add alternative field names without underscore
 							'sku'                    => 'get_sku',
+							'global_unique_id'       => 'get_global_unique_id',
+							'_global_unique_id'      => 'get_global_unique_id',
 							'regular_price'          => 'get_regular_price',
 							'sale_price'             => 'get_sale_price',
 							'tax_status'             => 'get_tax_status',
