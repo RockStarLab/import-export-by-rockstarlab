@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.98
+Stable tag: 2.2.99
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.2.99 =
+* New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
+
 = 2.2.98 =
 * New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
 
@@ -296,8 +299,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * New: Import of WP Store Locator stores. The address, coordinate and contact fields are listed for mapping before the site has any store, and columns such as Store, Address, ZIP, Latitude, Longitude, Phone, Email and Website map automatically.
 * New: "Status of New Items" option on the Options step of post, page and custom post type imports, for files without a Status column.
 * Fix: Custom post types without a public page (such as WP Store Locator stores) were missing from the post type list of the Import screen.
-
-= 2.2.94 =
-* Fix: the "is empty" export filter treated a price, stock or other value of 0 as empty, so "Regular price is empty" also listed free products. Now only cells without a value match.
 
 Older versions: see changelog.txt in the plugin folder.
