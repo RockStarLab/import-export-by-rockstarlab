@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.94 =
+* Fix: the "is empty" export filter treated a price, stock or other value of 0 as empty, so "Regular price is empty" also listed free products. Now only cells without a value match.
+
 = 2.2.93 =
 * New: "Change Post Type" import option. With items matched by ID and Update, a post, page or item of another public custom post type moves to the post type of the import and keeps its ID, content, comments, featured image and custom fields. Posts and pages are free; moving into a custom post type needs Import Export PRO.
 

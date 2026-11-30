@@ -2146,10 +2146,11 @@ class Post_Exporter extends Abstract_Exporter {
 					}
 				}
 				return 'in' === $condition ? $matched : ! $matched;
+			// A price, stock or rating of 0 is a value, not an empty cell.
 			case 'is_empty':
-				return empty( $field_value );
+				return null === $field_value || [] === $field_value || '' === trim( is_scalar( $field_value ) ? (string) $field_value : 'x' );
 			case 'is_not_empty':
-				return ! empty( $field_value );
+				return ! ( null === $field_value || [] === $field_value || '' === trim( is_scalar( $field_value ) ? (string) $field_value : 'x' ) );
 			default:
 				return true;
 		}
