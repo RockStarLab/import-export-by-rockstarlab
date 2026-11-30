@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.95
+Stable tag: 2.2.96
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.2.96 =
+* Fix: On a multisite network, an imported post's author who is a network user but not yet a member of the site (for example when part of a site is moved into a new subsite) is added to the site with the exported role, so they appear among the site's users.
+
 = 2.2.95 =
 * New: Import of WP Store Locator stores. The address, coordinate and contact fields are listed for mapping before the site has any store, and columns such as Store, Address, ZIP, Latitude, Longitude, Phone, Email and Website map automatically.
 * New: "Status of New Items" option on the Options step of post, page and custom post type imports, for files without a Status column.
@@ -296,8 +299,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.2.92 =
 * New: "Embedded Videos and Frames" and "Embed Count" export columns for posts, pages and custom post types list the YouTube, Vimeo and other embeds, iframes and video files in the content, to find the posts that show videos, maps or other frames.
-
-= 2.2.91 =
-* New: a product export includes the GTIN, UPC, EAN or ISBN column (global_unique_id), also for each variation in the variations column; the Import screen offers it as a product field, and Auto Map matches WooCommerce's own "GTIN, UPC, EAN, or ISBN" column.
 
 Older versions: see changelog.txt in the plugin folder.

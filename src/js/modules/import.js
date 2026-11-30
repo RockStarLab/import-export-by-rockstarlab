@@ -8803,7 +8803,12 @@ const ImportModule = {
 					meta_wpsl_phone: [ 'phone', 'telephone', 'tel' ],
 					meta_wpsl_fax: [ 'fax' ],
 					meta_wpsl_email: [ 'email', 'e-mail', 'store email' ],
-					meta_wpsl_url: [ 'website', 'web site', 'url', 'store url' ],
+					meta_wpsl_url: [
+						'website',
+						'web site',
+						'url',
+						'store url',
+					],
 				} ).forEach( ( [ targetKey, aliases ] ) =>
 					aliases.forEach( ( alias ) =>
 						aliasLookup.set( alias, targetKey )
@@ -11615,11 +11620,17 @@ const ImportModule = {
 		const postType = jQuery( '#rsl-ie-custom-post-type' ).val();
 		const groups = {
 			tribe_events: {
-				label: __( '📅 The Events Calendar', 'import-export-by-rockstarlab' ),
+				label: __(
+					'📅 The Events Calendar',
+					'import-export-by-rockstarlab'
+				),
 				icon: 'dashicons-calendar-alt',
 			},
 			wpsl_stores: {
-				label: __( '📍 WP Store Locator', 'import-export-by-rockstarlab' ),
+				label: __(
+					'📍 WP Store Locator',
+					'import-export-by-rockstarlab'
+				),
 				icon: 'dashicons-location',
 			},
 		};
