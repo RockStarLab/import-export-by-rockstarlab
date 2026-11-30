@@ -337,6 +337,7 @@ class Content_Sync_API_Controller {
 		}
 		$pattern_map = \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::import( $synced_patterns );
 		$block_terms = \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::import_terms( $request->get_param( 'block_terms' ) );
+		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::set_image_map( $image_map ?? array() );
 
 		foreach ( $posts_data as $post_data ) {
 			$source_post_id = $post_data['ID'];
@@ -796,6 +797,9 @@ class Content_Sync_API_Controller {
 				);
 			}
 		}
+
+		\RockStarLab\ImportExport\Service\Sync_Easy_Digital_Downloads::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
+		\RockStarLab\ImportExport\Service\Sync_BbPress::fix_received( (array) $source_to_local_map );
 
 		foreach ( array_unique( $product_post_ids ) as $product_post_id ) {
 			$this->remap_linked_product_ids( (int) $product_post_id, $source_to_local_map );

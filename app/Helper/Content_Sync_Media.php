@@ -50,6 +50,16 @@ class Content_Sync_Media {
 			}
 		}
 
+		// 3c. Images of the WP Recipe Maker recipes the content shows (the recipes travel with the post).
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::image_ids( $post->post_content ) as $recipe_image_id ) {
+				$data = self::prepare_image_data( $recipe_image_id, 'wprm_recipe' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
 		// 4. ACF Images
 		$acf_images = self::get_acf_images( $post_id );
 		$images     = array_merge( $images, $acf_images );
@@ -73,6 +83,16 @@ class Content_Sync_Media {
 			$id  = '' !== $url ? self::attachment_url_to_original_postid( $url ) : 0;
 			if ( $id > 0 ) {
 				$data = self::prepare_image_data( $id, 'woo_download' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
+		// 9. Files of Easy Digital Downloads products: the buyer's download link must work on the other site.
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Easy_Digital_Downloads::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_Easy_Digital_Downloads::file_ids( $post_id ) as $file_id ) {
+				$data = self::prepare_image_data( $file_id, 'edd_download' );
 				if ( $data ) {
 					$images[] = $data;
 				}

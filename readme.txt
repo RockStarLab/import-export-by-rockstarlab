@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.64
+Stable tag: 2.3.1
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -37,7 +37,7 @@ Formerly named "Import Export by RockStarLab": same plugin, same settings, same 
 📖 Video Tutorials: [wpimportexport.com/import-export-video-tutorials-for-wordpress](https://wpimportexport.com/import-export-video-tutorials-for-wordpress/)
 📰 Blog: [wpimportexport.com/blog](https://wpimportexport.com/blog/)
 🚀 PRO version: New users can try PRO free for 1 month, no credit card required.
-⏳ **LIMITED OFFERS:** [Lifetime license for the first users](https://checkout.freemius.com/plugin/28907/plan/47555/licenses/4/) | [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)
+⏳ **LIMITED OFFER:** [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)
 
 Want to try it before installing? Open the Live Plugin Preview on WordPress.org to explore the admin screens in a temporary WordPress Playground site with sample content.
 
@@ -283,24 +283,19 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
-= 2.2.64 =
-* Fix: an export filter with an unknown condition is now refused for every content type, not only posts and pages; before, a PRO export such as customers ignored it and exported every record. Conditions written as greater_than_or_equal or less_than_or_equal are understood.
+= 2.3.1 =
+* Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
 
-= 2.2.63 =
-* Fix: without Import Export PRO, an import file with Polylang or WPML language and translation columns no longer creates an extra language (for example "de-2"). The columns are skipped and the Jobs Log says that languages and translations need PRO.
+= 2.3.0 =
+* New: Pods post types. The fields of a Pods post type stored as post meta (text, number, date, Yes/No, simple lists and more) are listed for mapping before any item has data, and Auto Map matches them by label. Yes/No values and list labels such as "Washed" are saved as the values Pods expects.
 
-= 2.2.62 =
-* Fix: on a multisite network with the plugin network-activated, the texts of the admin pages stayed in English for users with another language; the PHP texts are now translated like the rest.
-* Fix: a WPML or Polylang import of several rows in another language that share a new category (for example posts of a German-only site merged into an English site) now assigns the category to every row, not only the first one.
-* Fix: an AI agent update by ID (import-start with ID as the key) no longer skips every row when the mapping from import-prepare leaves the ID column out; the ID column is used as the key, as with wp rsl-ie import --unique-field=ID.
-* Improvement: the export and import wizards for Taxonomy Terms now list WooCommerce product attributes (such as pa_size) and, on a WPML or Polylang site, have the Language and Translation group columns of terms, so attribute terms can be translated in a spreadsheet without WP-CLI.
+= 2.2.99 =
+* New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
 
-= 2.2.61 =
-* Fix: importing WooCommerce products (admin, WP-CLI and AI agents) did not map the language and translation group columns of a WPML or Polylang site, so rows in a second language matched the product of the first language by SKU and were not created; the Categories & Tags group now has Language and Translation group targets, and the columns map by name.
+= 2.2.98 =
+* New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
 
-= 2.2.60 =
-* Fix: WP-CLI and AI agent imports did not map the Rank Math and Yoast SEO columns of the plugin's own export by name ("No column matches a field by name" for a file with ID and rank_math_title); the SEO fields of the active SEO plugin are now matched automatically.
-* Fix: `wp rsl-ie import --unique-field=ID` with an "ID" column skipped every row; the ID column is now used as the key.
-* Fix: `wp rsl-ie job get` and the ability job-get-result failed with "job runner unavailable" for Content Sync jobs started in the admin; their stored result is now shown.
+= 2.2.97 =
+* New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
 
 Older versions: see changelog.txt in the plugin folder.

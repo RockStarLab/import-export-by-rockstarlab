@@ -116,6 +116,11 @@ class Workflow_Schemas {
 					'type' => 'string',
 					'enum' => [ 'auto', 'UTF-8', 'UTF-16LE', 'UTF-16BE', 'Windows-1250', 'Windows-1251', 'Windows-1252', 'ISO-8859-1', 'ISO-8859-2', 'ISO-8859-15' ],
 				],
+				'sheet'      => [
+					'type'        => 'string',
+					'maxLength'   => 200,
+					'description' => 'XLSX: name or 1-based number of the sheet to import. Empty: the first sheet with data. upload-complete and file-preview return the sheet names in "sheets".',
+				],
 			]
 		);
 	}
@@ -168,7 +173,7 @@ class Workflow_Schemas {
 		$p['ping_status']          = $p['comment_status'];
 		$p['default_type']         = self::string( [ 'comment', 'pingback', 'trackback' ] );
 		$p['media_duplicate_mode'] = self::string( [ 'skip', 'create', 'replace', 'update' ] );
-		$p                        += array_fill_keys( [ 'auto_import_media', 'update_existing', 'import_acf', 'validate_post_exists', 'skip_missing_posts', 'create_missing_posts', 'generate_thumbnails', 'replace_links', 'has_header' ], $b );
+		$p                        += array_fill_keys( [ 'auto_import_media', 'featured_from_content', 'change_post_type', 'update_existing', 'import_acf', 'validate_post_exists', 'skip_missing_posts', 'create_missing_posts', 'generate_thumbnails', 'replace_links', 'has_header' ], $b );
 		$p['batch_size']           = self::integer( 1, 500 );
 		$p['download_timeout']     = self::integer( 1, 300 );
 		$p['replace_links_rules']  = self::items(
@@ -330,7 +335,7 @@ class Workflow_Schemas {
 			100
 		);
 		$p['content_types']       = self::items( $s, 100 );
-		$p['form_source']         = self::string( [ 'gravityforms', 'flamingo' ] );
+		$p['form_source']         = self::string( [ 'gravityforms', 'flamingo', 'fluentform', 'ninjaforms', 'formidable' ] );
 		$p['form_id']             = self::integer( 1 );
 		// Column names in the file (field => name) and fixed values for custom_* columns.
 		foreach ( [ 'column_headers', 'custom_values' ] as $map ) {
@@ -480,6 +485,9 @@ class Workflow_Schemas {
 		$p['headers']        = self::items( self::value() );
 		$p['preview']        = self::items( self::value(), 5 );
 		$p['parser_options'] = self::parser();
+		// XLSX: every sheet name, and the sheet that the preview and the import read.
+		$p['sheets'] = self::items( self::string() );
+		$p['sheet']  = self::string();
 		// Set when the upload was rewritten into native rows (Shopify exports, JSON records found deeper in the file).
 		$p['converted_from'] = self::string();
 		$p['records_path']   = self::string();

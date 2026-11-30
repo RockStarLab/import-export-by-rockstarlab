@@ -8453,8 +8453,8 @@ msgid "From email"
 msgstr "Email відправника"
 
 #: app/Service/Form_Entries_Service.php:251
-msgid "Choose Gravity Forms or Contact Form 7 (Flamingo); the plugin must be active."
-msgstr "Виберіть Gravity Forms або Contact Form 7 (Flamingo); плагін має бути активним."
+msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms or Formidable Forms; the plugin must be active."
+msgstr "Виберіть Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms або Formidable Forms; плагін має бути активним."
 
 #: app/Service/Form_Entries_Service.php:255
 #: app/Service/Form_Entries_Service.php:258
@@ -8834,6 +8834,10 @@ msgstr "Час передавання медіафайлів минув. Пер�
 #: app/Service/Media_Folder_Service.php:800
 msgid "Folder not found in the uploads directory. Enter a folder name relative to uploads (for example ftp-import) or pick one with Browse."
 msgstr "Папку не знайдено в папці завантажень. Введіть назву папки відносно uploads (наприклад, ftp-import) або виберіть її кнопкою «Огляд»."
+
+#: app/Service/Media_Folder_Service.php
+msgid "The folder has no files that match the scan options of this job."
+msgstr "У папці немає файлів, що відповідають налаштуванням сканування цього завдання."
 
 #: app/Service/Media_Folder_Service.php:803
 msgid "Real Media Library is unavailable. Activate the plugin or turn off Real Media Library integration and start sync again."
@@ -16228,3 +16232,150 @@ msgstr "Зіставте записи коментарів віддаленог�
 #, js-format
 msgid "Remote post #%s"
 msgstr "Запис віддаленого сайту #%s"
+
+msgid "Featured Image From Content"
+msgstr "Зображення запису з вмісту"
+
+msgid "Use the first image in the content as the featured image when the post has none"
+msgstr "Ставити першу картинку з вмісту зображенням запису, якщо в запису його немає"
+
+msgid "Works for new and updated posts. The image must be in the Media Library: turn on Automatically Import Media Files for images from other sites."
+msgstr "Працює для нових і оновлених записів. Картинка має бути в медіатеці: для картинок з інших сайтів увімкніть автоматичний імпорт медіафайлів."
+
+msgid "Missing Images"
+msgstr "Відсутні зображення"
+
+msgid "Missing Image Count"
+msgstr "Кількість відсутніх зображень"
+
+msgid "Sheet to import"
+msgstr "Аркуш для імпорту"
+
+msgid "This workbook has several sheets. By default the first sheet with data is imported."
+msgstr "У цій книзі кілька аркушів. Типово імпортується перший аркуш із даними."
+
+#, php-format
+msgid "Sheet \"%1$s\" not found. Sheets in this file: %2$s."
+msgstr "Аркуш «%1$s» не знайдено. Аркуші в цьому файлі: %2$s."
+
+msgid "Event start"
+msgstr "Початок події"
+
+msgid "Event end"
+msgstr "Кінець події"
+
+msgid "All day event"
+msgstr "Подія на весь день"
+
+msgid "Event time zone"
+msgstr "Часовий пояс події"
+
+msgid "Venue (name)"
+msgstr "Місце (назва)"
+
+msgid "Organizers (names)"
+msgstr "Організатори (назви)"
+
+msgid "Event cost"
+msgstr "Вартість події"
+
+msgid "Currency symbol"
+msgstr "Символ валюти"
+
+msgid "Event website"
+msgstr "Сайт події"
+
+msgid "Venue address"
+msgstr "Адреса місця"
+
+msgid "Venue city"
+msgstr "Місто місця"
+
+msgid "Venue state or province"
+msgstr "Регіон місця"
+
+msgid "Venue postal code"
+msgstr "Індекс місця"
+
+msgid "Venue country"
+msgstr "Країна місця"
+
+msgid "Venue phone"
+msgstr "Телефон місця"
+
+msgid "Venue website"
+msgstr "Сайт місця"
+
+msgid "Organizer email"
+msgstr "Email організатора"
+
+msgid "Organizer phone"
+msgstr "Телефон організатора"
+
+msgid "Organizer website"
+msgstr "Сайт організатора"
+
+msgid "📅 The Events Calendar"
+msgstr "📅 The Events Calendar"
+
+msgid "GTIN, UPC, EAN, or ISBN"
+msgstr "GTIN, UPC, EAN або ISBN"
+
+msgid "Embedded Videos and Frames"
+msgstr "Вбудовані відео й фрейми"
+
+msgid "Embed Count"
+msgstr "Кількість вбудовувань"
+
+msgid "Change Post Type"
+msgstr "Змінити тип запису"
+
+msgid "Move items matched by ID to the post type of this import"
+msgstr "Переводити знайдені за ID елементи в тип записів цього імпорту"
+
+msgid "Check for existing items by ID and choose Update. A post, page or item of another custom post type with that ID keeps its ID, content, comments, featured image and custom fields and becomes an item of this post type."
+msgstr "Перевіряйте наявні елементи за ID і виберіть Update. Запис, сторінка чи елемент іншого типу записів з цим ID зберігає ID, вміст, коментарі, мініатюру й довільні поля та стає елементом цього типу записів."
+
+#, php-format
+msgid "\"%1$s\" moved from post type %2$s to %3$s."
+msgstr "«%1$s» перенесено з типу записів %2$s у %3$s."
+
+msgid "Status of New Items"
+msgstr "Статус нових елементів"
+
+msgid "Pending Review"
+msgstr "На затвердженні"
+
+msgid "Private"
+msgstr "Особисте"
+
+msgid "Used for new items when the file has no Status column. A Status column in the file takes precedence."
+msgstr "Застосовується до нових елементів, якщо у файлі немає колонки Status. Колонка Status у файлі важливіша."
+
+msgid "Address line 2"
+msgstr "Адреса, рядок 2"
+
+msgid "Zip code"
+msgstr "Поштовий індекс"
+
+msgid "Latitude"
+msgstr "Широта"
+
+msgid "Longitude"
+msgstr "Довгота"
+
+msgid "Fax"
+msgstr "Факс"
+
+msgid "Store website"
+msgstr "Сайт магазину"
+
+#, php-format
+msgid "Author \"%1$s\" was added to this site with the role %2$s."
+msgstr "Автора \"%1$s\" додано на цей сайт з роллю %2$s."
+
+msgid "The item could not be restored from the Trash."
+msgstr "Не вдалося відновити елемент із кошика."
+
+msgid "The item could not be moved to the Trash."
+msgstr "Не вдалося перемістити елемент у кошик."

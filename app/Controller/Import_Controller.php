@@ -22,20 +22,21 @@ class Import_Controller extends Base_Controller {
 	 * @return array
 	 */
 	protected function get_ajax_actions() {
-		return array(
-			'import_upload_file'   => array( 'callback' => 'upload_file' ),
-			'import_validate_data' => array( 'callback' => 'validate_data' ),
-			'import_start'         => array( 'callback' => 'start_import' ),
-			'import_process_batch' => array( 'callback' => 'process_batch' ),
-			'import_get_progress'  => array( 'callback' => 'get_progress' ),
-			'import_cancel'        => array( 'callback' => 'cancel_import' ),
-			'get_acf_fields'       => array( 'callback' => 'get_acf_fields' ),
-			'get_yoast_fields'     => array( 'callback' => 'get_yoast_fields' ),
-			'get_rank_math_fields' => array( 'callback' => 'get_rank_math_fields' ),
-			'get_elementor_fields' => array( 'callback' => 'get_elementor_fields' ),
-			'get_database_tables'  => array( 'callback' => 'get_database_tables' ),
-			'get_table_columns'    => array( 'callback' => 'get_table_columns' ),
-		);
+		return [
+			'import_upload_file'   => [ 'callback' => 'upload_file' ],
+			'import_validate_data' => [ 'callback' => 'validate_data' ],
+			'import_start'         => [ 'callback' => 'start_import' ],
+			'import_process_batch' => [ 'callback' => 'process_batch' ],
+			'import_get_progress'  => [ 'callback' => 'get_progress' ],
+			'import_cancel'        => [ 'callback' => 'cancel_import' ],
+			'get_acf_fields'       => [ 'callback' => 'get_acf_fields' ],
+			'get_yoast_fields'     => [ 'callback' => 'get_yoast_fields' ],
+			'get_rank_math_fields' => [ 'callback' => 'get_rank_math_fields' ],
+			'get_events_calendar_fields' => [ 'callback' => 'get_events_calendar_fields' ],
+			'get_elementor_fields' => [ 'callback' => 'get_elementor_fields' ],
+			'get_database_tables'  => [ 'callback' => 'get_database_tables' ],
+			'get_table_columns'    => [ 'callback' => 'get_table_columns' ],
+		];
 	}
 
 	/**
@@ -256,6 +257,28 @@ class Import_Controller extends Base_Controller {
 			array(
 				'fields' => \RockStarLab\ImportExport\Helper\Seo_Fields::get_rank_math_fields( $post_type ),
 			)
+		);
+	}
+
+	/**
+	 * Plugin columns for an import of a custom post type: The Events Calendar
+	 * (dates, venue and organizer) and WP Store Locator (address and contact).
+	 */
+	public function get_events_calendar_fields() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+		}
+		$post_type = sanitize_key( (string) $this->get_request_param( 'post_type', '', 'post' ) );
+		$this->send_success(
+			[
+				'fields' => array_merge(
+					\RockStarLab\ImportExport\Service\Events_Calendar_Fields::import_fields( $post_type ),
+					\RockStarLab\ImportExport\Service\Store_Locator_Fields::import_fields( $post_type ),
+					\RockStarLab\ImportExport\Service\Pods_Fields::import_fields( $post_type )
+				),
+				'group'  => \RockStarLab\ImportExport\Service\Pods_Fields::import_fields( $post_type ) ? 'Pods' : '',
+			]
 		);
 	}
 

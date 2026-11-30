@@ -1,5 +1,119 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.1 =
+* Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
+
+= 2.3.0 =
+* New: Pods post types. The fields of a Pods post type stored as post meta (text, number, date, Yes/No, simple lists and more) are listed for mapping before any item has data, and Auto Map matches them by label. Yes/No values and list labels such as "Washed" are saved as the values Pods expects.
+
+= 2.2.99 =
+* New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
+
+= 2.2.98 =
+* New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
+
+= 2.2.97 =
+* New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
+
+= 2.2.96 =
+* Fix: On a multisite network, an imported post's author who is a network user but not yet a member of the site (for example when part of a site is moved into a new subsite) is added to the site with the exported role, so they appear among the site's users.
+
+= 2.2.95 =
+* New: Import of WP Store Locator stores. The address, coordinate and contact fields are listed for mapping before the site has any store, and columns such as Store, Address, ZIP, Latitude, Longitude, Phone, Email and Website map automatically.
+* New: "Status of New Items" option on the Options step of post, page and custom post type imports, for files without a Status column.
+* Fix: Custom post types without a public page (such as WP Store Locator stores) were missing from the post type list of the Import screen.
+
+= 2.2.94 =
+* Fix: the "is empty" export filter treated a price, stock or other value of 0 as empty, so "Regular price is empty" also listed free products. Now only cells without a value match.
+
+= 2.2.93 =
+* New: "Change Post Type" import option. With items matched by ID and Update, a post, page or item of another public custom post type moves to the post type of the import and keeps its ID, content, comments, featured image and custom fields. Posts and pages are free; moving into a custom post type needs Import Export PRO.
+
+= 2.2.92 =
+* New: "Embedded Videos and Frames" and "Embed Count" export columns for posts, pages and custom post types list the YouTube, Vimeo and other embeds, iframes and video files in the content, to find the posts that show videos, maps or other frames.
+
+= 2.2.91 =
+* New: a product export includes the GTIN, UPC, EAN or ISBN column (global_unique_id), also for each variation in the variations column; the Import screen offers it as a product field, and Auto Map matches WooCommerce's own "GTIN, UPC, EAN, or ISBN" column.
+
+= 2.2.90 =
+* New: The Events Calendar events keep their venue and organizers in export and import files. Export writes the venue and organizer names with the venue address and organizer contacts; import finds them by name or creates them and saves the event through The Events Calendar, so it shows in the calendar on the new site.
+
+= 2.2.89 =
+* New: import a Webflow CMS collection export (CSV) as posts. The file is recognized by Webflow's own columns; each item becomes a post with its title, slug, publish date (Webflow's date format, in site time), draft or published status, rich text body without Webflow's figure classes and wrappers, summary as the excerpt, main image as the featured image and categories. Images in the body are downloaded to the Media Library, archived items are left out, and the other fields go to webflow_* custom fields.
+
+= 2.2.88 =
+* New: Content Sync carries the LearnPress curriculum with a course. A pushed or pulled course (PRO: custom post types) brings its sections, lessons, quizzes, quiz questions and answers with their LearnPress settings (duration, preview, passing grade, question type); the receiving site creates or updates those posts, writes the sections with its own IDs and lets LearnPress rebuild the course cache. A second sync updates the same lessons, quizzes and questions instead of adding new ones.
+
+= 2.2.87 =
+* New: Content Sync carries TablePress tables with the posts and pages that show them. A pushed or pulled page with a TablePress block or [table id=N /] shortcode brings its tables (name, description, cells, options, visible rows and columns); the receiving site saves them with TablePress, gives them its own table IDs and points the page at them, so the page never shows another table that has the same ID there. A second sync updates the same tables instead of adding new ones.
+
+= 2.2.86 =
+* New: choose the sheet of an Excel (XLSX) workbook to import. After the upload, "Sheet to import" lists the sheets of a workbook with several sheets; WP-CLI takes --sheet=<name or number>, and the abilities take parser_options.sheet and return the sheet names in "sheets". Without a choice the first sheet with data is imported, as before. A sheet that is not in the file stops the import and lists the sheet names.
+
+= 2.2.85 =
+* New: export columns "Missing Images" (missing_images) and "Missing Image Count" (missing_image_count) for posts, pages and custom post types: images of this site's uploads folder used in the content or as the featured image whose file is not on the server. Filter by Missing Image Count greater than 0 to get only the posts with broken images and the addresses to restore.
+
+= 2.2.84 =
+* Fix: post, page and custom post type export filters on dates now accept relative values such as "6 months ago", "7 days ago" or "yesterday", also in "between" ("90 days ago, 30 days ago"). Before, such a value was compared as text and the filter let every post through; scheduled exports with relative dates now pick the right posts on every run.
+
+= 2.2.83 =
+* New: import option "Featured Image From Content" (featured_from_content): a post without a featured image gets the first image of its content that is in the Media Library, for new and updated posts. With a file of post IDs from an export filtered by an empty featured image, it fills the missing featured images of existing posts without changing anything else.
+
+= 2.2.82 =
+* New: import a Google Docs download (File > Download > Web page, .html zipped): the Title paragraph becomes the post title and Subtitle the excerpt, bold, italic and underline are kept as tags, headings move one level down under the post title, links get their real address instead of going through google.com/url, and the images in the ZIP are added to the Media Library with media import on.
+
+= 2.2.81 =
+* New: import a Wix blog feed (blog-feed.xml): every item becomes a published post with its date, the slug from its /post/ address, the description as the excerpt, the cover image as the featured image, its categories and the Wix address in the source_url custom field.
+
+= 2.2.80 =
+* New: Squarespace exports (WordPress XML) import clean: Squarespace layout wrappers, inline styles and lazy-loading attributes are removed from posts and pages, lazy-loaded images get their address, captions stay.
+* Fix: importing a WordPress export from another site no longer skips a post because a post imported earlier from a different file kept the same source ID; the source site is now recorded and compared.
+
+= 2.2.79 =
+* New: import a Substack export ZIP: one post per line of posts.csv with the body from posts/<post_id>.html, the subtitle as the excerpt, the publish date, drafts as drafts and the slug from the post address; the subscriber list and statistics files are left out, Substack buttons and subscribe forms are removed from the body, the audience (everyone or paid) is kept in a custom field.
+
+= 2.2.78 =
+* New: import a Blogger export (the Atom file from Back up content): posts and pages only, without the blog settings, template and comments; labels become categories, drafts stay drafts, dates and the blogspot address (source_url) are kept.
+
+= 2.2.77 =
+* New: import a ZIP of HTML pages, such as a Medium export: each page becomes a post with its title, subtitle as excerpt, body without Medium layout markup, publish date and the original address in the source_url custom field; drafts stay drafts. Images in the body can be copied to the Media Library with the existing media option.
+
+= 2.2.76 =
+* New: Meta Box fields with several values (checkbox list, multiple select): a cell such as "a|b" imports as one meta row per value, and the export writes the values back as "a|b".
+
+= 2.2.75 =
+* Fix: Content Sync of bbPress forums, topics and replies keeps them connected on the other site: topics point at the local forum, replies at the local topic and the reply they answer, and the reply and topic counts are recalculated, for push and for pull back.
+
+= 2.2.74 =
+* Fix: Content Sync of Easy Digital Downloads products now sends their files (edd_download_files) with the product and points each file at the copy on the other site, in the protected uploads/edd folder; before, the file links pointed at files that did not exist there.
+
+= 2.2.73 =
+* New: Formidable Forms entries as a Form entries export source (CSV, Excel, JSON, XML): submitted entries with the form fields as columns, dates in site time, page URL, IP and browser, and filters by date, entry ID and field value; also in the form-entry abilities.
+
+= 2.2.72 =
+* New: Ninja Forms submissions as a Form entries export source (CSV, Excel, JSON, XML) with the form fields as columns and filters by date, status (active or trash), entry ID and field value; also in the rsl-ie/form-entry-forms and form-entry-fields abilities.
+
+= 2.2.71 =
+* Fix: comment import keeps comment_parent for new reply rows without a comment ID when the parent is a comment on the same post, so replies written for the site land in the right thread.
+
+= 2.2.70 =
+* Fix: a Media export made with Include file content now imports back with its files when the original files or the original site are gone: the import writes the file from the file_content column instead of downloading it. Before, the column was ignored and the import failed for files that could no longer be downloaded.
+
+= 2.2.69 =
+* Improvement: Fluent Forms entries can be exported like Gravity Forms and Contact Form 7 (Flamingo) entries: choose Form Entries on the Export screen, pick a Fluent Forms form and export its entries to CSV, Excel, ODS, JSON or XML, with the form fields as columns (a name field in one cell), filters by status (active, spam, trash), date, entry ID and field value, and the same options for WP-CLI and AI agents (form_source fluentform).
+
+= 2.2.68 =
+* Improvement: Content Sync now sends the WP Recipe Maker recipes shown in the selected posts (block, [wprm-recipe] shortcode) with the posts, with their images, on push and on pull. The other site gets the recipes, the posts show them there, and a later sync updates the same recipes instead of making copies. Before, the posts arrived without their recipes and the recipe block pointed at a recipe ID that does not exist there.
+
+= 2.2.67 =
+* Fix: an import that updates posts by ID (Check for Existing Items by Field: ID) now updates the post with that ID on this site. Before, when a post imported earlier from another site had the same number as its source ID (for example after a Content Migration), a file with only ID and a few columns, such as categories or excerpts, updated that imported post instead.
+
+= 2.2.66 =
+* Fix: a Media import from WP-CLI or an AI agent that only updates existing attachments (for example a file with ID and alt_text, set to update) no longer stops with "Missing required fields: file"; as in the import wizard, the matched attachments get the new details and keep their files.
+
+= 2.2.65 =
+* Fix: a schedule made from a Media Sync job now scans the folder again on every run, so files added to the folder after the first import are imported; files imported before are handled by the job's duplicate check. Before, every run repeated the files of the first job.
+
 = 2.2.64 =
 * Fix: an export filter with an unknown condition is now refused for every content type, not only posts and pages; before, a PRO export such as customers ignored it and exported every record. Conditions written as greater_than_or_equal or less_than_or_equal are understood.
 

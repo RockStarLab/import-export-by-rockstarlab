@@ -87,6 +87,9 @@ class Main_Command {
 	 * [--encoding=<encoding>]
 	 * : File encoding, for example Windows-1252. Detected automatically when omitted.
 	 *
+	 * [--sheet=<sheet>]
+	 * : Excel (XLSX) only: name or number (1 = first) of the sheet to import. Default: the first sheet with data.
+	 *
 	 * [--[no-]header]
 	 * : The first row holds column names (default). Use --no-header when the first row is data.
 	 * ---
