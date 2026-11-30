@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.99 =
+* New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
+
 = 2.2.98 =
 * New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
 

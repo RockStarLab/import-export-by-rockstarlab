@@ -5249,6 +5249,22 @@ const ExportModule = {
 							label: window.rslIeData.i18n.fieldTotalSales,
 							type: 'number',
 						},
+						{
+							value: 'last_sale_date',
+							label: __(
+								'Last Sale Date',
+								'import-export-by-rockstarlab'
+							),
+							type: 'date',
+						},
+						{
+							value: 'days_without_sale',
+							label: __(
+								'Days Without a Sale',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
 					],
 				},
 				{

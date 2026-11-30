@@ -203,6 +203,8 @@ class Post_Exporter extends Abstract_Exporter {
 			'_featured',
 			'_visibility',
 			'total_sales',
+			'last_sale_date',
+			'days_without_sale',
 			// WooCommerce Product fields (alternative names without underscore)
 			'sku',
 			'regular_price',
@@ -2250,6 +2252,40 @@ class Post_Exporter extends Abstract_Exporter {
 	}
 
 	/**
+	 * Date of the latest completed, processing or on-hold order with this product or one of
+	 * its variations (order items, with or without HPOS), or '' if it was never sold.
+	 *
+	 * @param int $product_id Product ID.
+	 * @return string Y-m-d H:i:s in site time, or ''.
+	 */
+	public static function last_sale_date( $product_id ) {
+		global $wpdb;
+		$items    = $wpdb->prefix . 'woocommerce_order_items';
+		$itemmeta = $wpdb->prefix . 'woocommerce_order_itemmeta';
+		$statuses = [ 'wc-completed', 'wc-processing', 'wc-on-hold' ];
+		$hpos     = class_exists( '\\Automattic\\WooCommerce\\Utilities\\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		if ( $hpos ) {
+			$orders = $wpdb->prefix . 'wc_orders';
+			$date   = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT MAX(o.date_created_gmt) FROM {$items} i JOIN {$itemmeta} m ON m.order_item_id = i.order_item_id AND m.meta_key IN ( '_product_id', '_variation_id' ) JOIN {$orders} o ON o.id = i.order_id WHERE i.order_item_type = 'line_item' AND m.meta_value = %d AND o.type = 'shop_order' AND o.status IN ( %s, %s, %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$product_id,
+					...$statuses
+				)
+			);
+			return $date ? get_date_from_gmt( (string) $date ) : '';
+		}
+		$date = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT MAX(p.post_date) FROM {$items} i JOIN {$itemmeta} m ON m.order_item_id = i.order_item_id AND m.meta_key IN ( '_product_id', '_variation_id' ) JOIN {$wpdb->posts} p ON p.ID = i.order_id WHERE i.order_item_type = 'line_item' AND m.meta_value = %d AND p.post_type = 'shop_order' AND p.post_status IN ( %s, %s, %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$product_id,
+				...$statuses
+			)
+		);
+		return $date ? (string) $date : '';
+	}
+
+	/**
 	 * Turn relative dates such as "6 months ago" into site-time dates.
 	 *
 	 * Absolute dates, numbers and text that strtotime() cannot read are kept.
@@ -2883,6 +2919,16 @@ class Post_Exporter extends Abstract_Exporter {
 			$text               = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ), ENT_QUOTES, 'UTF-8' ) );
 			$data['word_count'] = '' === $text ? 0 : count( preg_split( '/[\s\x{00A0}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY ) );
 		}
+		if ( 'product' === $post->post_type && ( in_array( 'last_sale_date', $fields, true ) || in_array( 'days_without_sale', $fields, true ) ) ) {
+			$last = self::last_sale_date( (int) $post->ID );
+			if ( in_array( 'last_sale_date', $fields, true ) ) {
+				$data['last_sale_date'] = $last;
+			}
+			if ( in_array( 'days_without_sale', $fields, true ) ) {
+				$since                     = '' !== $last ? $last : (string) $post->post_date;
+				$data['days_without_sale'] = max( 0, (int) floor( ( current_time( 'timestamp' ) - strtotime( $since ) ) / DAY_IN_SECONDS ) );
+			}
+		}
 		if ( in_array( 'embedded_media', $fields, true ) || in_array( 'embed_count', $fields, true ) ) {
 			$embeds = self::embedded_media( (string) $post->post_content );
 			if ( in_array( 'embedded_media', $fields, true ) ) {
@@ -3030,7 +3076,7 @@ class Post_Exporter extends Abstract_Exporter {
 			// Check if it's a meta field (starts with _ or not in basic/special fields)
 			// Skip if already processed as taxonomy
 			if ( ! in_array( $field, $basic_fields, true ) &&
-				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'embedded_media', 'embed_count', 'parent_title', 'category_names', 'tag_names' ], true ) &&
+				! in_array( $field, [ 'author_name', 'author_email', 'author_login', 'author_roles', 'post_meta', 'taxonomies', 'featured_image', 'featured_image_id', 'featured_image_url', 'featured_image_title', 'featured_image_caption', 'is_sticky', 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'embedded_media', 'embed_count', 'last_sale_date', 'days_without_sale', 'parent_title', 'category_names', 'tag_names' ], true ) &&
 				! in_array( $field, [ 'categories', 'tags' ], true ) &&
 				strpos( $field, 'taxonomy_' ) !== 0 &&
 				! taxonomy_exists( $field ) ) {
