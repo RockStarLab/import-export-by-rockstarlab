@@ -53,7 +53,7 @@ Formerly named "Import Export by RockStarLab": same plugin, same settings, same 
 📖 Video Tutorials: [wpimportexport.com/import-export-video-tutorials-for-wordpress](https://wpimportexport.com/import-export-video-tutorials-for-wordpress/)  
 📰 Blog: [wpimportexport.com/blog](https://wpimportexport.com/blog/)  
 🚀 PRO version: New users can try PRO free for 1 month, no credit card required.  
-⏳ **LIMITED OFFERS:** [Lifetime license for the first users](https://checkout.freemius.com/plugin/28907/plan/47555/licenses/4/) | [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)  
+⏳ **LIMITED OFFER:** [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)  
 
 Want to try it before installing? Open the Live Plugin Preview on WordPress.org to explore the admin screens in a temporary WordPress Playground site with sample content.
 
