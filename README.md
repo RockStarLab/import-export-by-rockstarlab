@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.0
+
+* New: Pods post types. The fields of a Pods post type stored as post meta (text, number, date, Yes/No, simple lists and more) are listed for mapping before any item has data, and Auto Map matches them by label. Yes/No values and list labels such as "Washed" are saved as the values Pods expects.
+
 ### 2.2.99
 
 * New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
@@ -357,12 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * Fix: On a multisite network, an imported post's author who is a network user but not yet a member of the site (for example when part of a site is moved into a new subsite) is added to the site with the exported role, so they appear among the site's users.
 
-### 2.2.95
-
-* New: Import of WP Store Locator stores. The address, coordinate and contact fields are listed for mapping before the site has any store, and columns such as Store, Address, ZIP, Latitude, Longitude, Phone, Email and Website map automatically.
-* New: "Status of New Items" option on the Options step of post, page and custom post type imports, for files without a Status column.
-* Fix: Custom post types without a public page (such as WP Store Locator stores) were missing from the post type list of the Import screen.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -371,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.2.99 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.0 |
 
 ---
 

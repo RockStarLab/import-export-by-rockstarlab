@@ -2665,6 +2665,15 @@ class Post_Importer extends Abstract_Importer {
 	}
 
 	/**
+	 * Post type this import creates (for integrations that adjust rows).
+	 *
+	 * @return string
+	 */
+	public function target_post_type() {
+		return sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
+	}
+
+	/**
 	 * On a multisite network the author may be a network user who is not a member of this
 	 * site yet (content split off into a new subsite). Add them with the exported role, so
 	 * they appear among the site's users and can edit their posts.
