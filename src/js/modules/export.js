@@ -3468,7 +3468,9 @@ const ExportModule = {
 	 */
 	getFormEntrySelection() {
 		const value = String( jQuery( '#rsl-ie-form-entry-form' ).val() || '' );
-		const match = value.match( /^(gravityforms|flamingo):(\d+)$/ );
+		const match = value.match(
+			/^(gravityforms|flamingo|fluentform|ninjaforms|formidable):(\d+)$/
+		);
 		return match
 			? { form_source: match[ 1 ], form_id: parseInt( match[ 2 ], 10 ) }
 			: null;
@@ -3515,6 +3517,18 @@ const ExportModule = {
 					),
 					flamingo: __(
 						'Contact Form 7 (Flamingo)',
+						'import-export-by-rockstarlab'
+					),
+					fluentform: __(
+						'Fluent Forms',
+						'import-export-by-rockstarlab'
+					),
+					ninjaforms: __(
+						'Ninja Forms',
+						'import-export-by-rockstarlab'
+					),
+					formidable: __(
+						'Formidable Forms',
 						'import-export-by-rockstarlab'
 					),
 				};
@@ -5233,6 +5247,22 @@ const ExportModule = {
 						{
 							value: 'total_sales',
 							label: window.rslIeData.i18n.fieldTotalSales,
+							type: 'number',
+						},
+						{
+							value: 'last_sale_date',
+							label: __(
+								'Last Sale Date',
+								'import-export-by-rockstarlab'
+							),
+							type: 'date',
+						},
+						{
+							value: 'days_without_sale',
+							label: __(
+								'Days Without a Sale',
+								'import-export-by-rockstarlab'
+							),
 							type: 'number',
 						},
 					],

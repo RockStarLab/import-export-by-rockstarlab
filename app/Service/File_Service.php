@@ -640,6 +640,29 @@ class File_Service {
 				];
 			}
 		}
+		// A Webflow CMS collection export becomes post rows (title, slug, date, status, body, image).
+		if ( 'csv' === $record['format'] && \RockStarLab\ImportExport\Helper\Webflow_Csv::is_export( $path ) ) {
+			try {
+				$webflow = \RockStarLab\ImportExport\Helper\Webflow_Csv::rows( $path );
+			} catch ( \Throwable $error ) {
+				$webflow = null;
+			}
+			if ( $webflow && $webflow['rows'] ) {
+				$target = $dir . '/records.json';
+				if ( false === file_put_contents( $target, wp_json_encode( $webflow['rows'] ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+					return File_Store::error( 'file_write', 500 );
+				}
+				return [
+					'path'   => realpath( $target ),
+					'format' => 'json',
+					'source' => 'webflow',
+					'counts' => [
+						'records'  => count( $webflow['rows'] ),
+						'archived' => (int) $webflow['skipped'],
+					],
+				];
+			}
+		}
 		$prepared = apply_filters( 'rsl_ie_import_file_prepared', null, $path, $record['format'], $record );
 		if ( null === $prepared || false === $prepared ) {
 			return null;
@@ -830,6 +853,23 @@ class File_Service {
 			return File_Store::error( 'zip_invalid' );
 		}
 		try {
+			// A Substack export (posts.csv, posts/*.html, subscriber and statistics CSV files): one row per post.
+			$substack = \RockStarLab\ImportExport\Helper\Substack_Archive::posts_csv( $zip );
+			if ( '' !== $substack ) {
+				$output = $dir . '/extracted.json';
+				$json   = \RockStarLab\ImportExport\Helper\Substack_Archive::to_json( $zip, $substack );
+				if ( strlen( $json ) > self::max_bytes() ) {
+					return File_Store::error( 'zip_content_limit' );
+				}
+				if ( false === file_put_contents( $output, $json ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Private import folder.
+					return File_Store::error( 'zip_read' );
+				}
+				return [
+					'path'      => $output,
+					'file_name' => 'substack-posts.json',
+					'format'    => 'json',
+				];
+			}
 			$entries = [];
 			// phpcs:ignore WordPress.NamingConventions.ValidVariableName -- Native ZipArchive property.
 			for ( $i = 0; $i < $zip->numFiles; ++$i ) {
@@ -851,6 +891,25 @@ class File_Service {
 						return File_Store::error( 'zip_entry_count' );
 					}
 					$entries[] = $stat + [ 'format' => $format ];
+				}
+			}
+			if ( ! $entries ) {
+				// No data file: HTML pages (a Medium export, saved articles) become one post per page.
+				$pages = \RockStarLab\ImportExport\Helper\Html_Archive::pages( $zip );
+				if ( $pages ) {
+					$output = $dir . '/extracted.json';
+					$json   = \RockStarLab\ImportExport\Helper\Html_Archive::to_json( $zip, $pages );
+					if ( strlen( $json ) > self::max_bytes() ) {
+						return File_Store::error( 'zip_content_limit' );
+					}
+					if ( false === file_put_contents( $output, $json ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Private import folder.
+						return File_Store::error( 'zip_read' );
+					}
+					return [
+						'path'      => $output,
+						'file_name' => 'html-pages.json',
+						'format'    => 'json',
+					];
 				}
 			}
 			if ( 1 !== count( $entries ) ) {
@@ -971,9 +1030,20 @@ class File_Service {
 					'delimiter'  => true,
 					'has_header' => true,
 					'encoding'   => true,
+					'sheet'      => true,
 				]
 			)
 		);
+		// Excel sheet to import: a name or a 1-based number; empty = the first sheet with data.
+		if ( isset( $settings['sheet'] ) ) {
+			if ( ! is_scalar( $settings['sheet'] ) || strlen( (string) $settings['sheet'] ) > 200 ) {
+				return File_Store::error( 'invalid_parser_options' );
+			}
+			$settings['sheet'] = trim( (string) $settings['sheet'] );
+			if ( '' === $settings['sheet'] ) {
+				unset( $settings['sheet'] );
+			}
+		}
 		$encoding = \RockStarLab\ImportExport\Model\Format\CSV_Format::normalize_encoding( $settings['encoding'] ?? 'auto' );
 		if ( null === $encoding ) {
 			return File_Store::error( 'invalid_parser_options' );
@@ -1001,6 +1071,16 @@ class File_Service {
 			$headers  = $summary['headers'];
 			$count    = $summary['total_rows'];
 			$detected = $summary['detected_delimiter'] ?? null;
+			if ( 'xlsx' === $record['format'] ) {
+				try {
+					$info   = \RockStarLab\ImportExport\Model\Format\XLSX_Row_Stream::sheet_info( $record['path'], $settings );
+					$sheets = $info['sheets'];
+					$sheet  = $info['sheet'];
+				} catch ( \Throwable $error ) {
+					// The preview above already read the sheet; names are only a convenience.
+					unset( $sheets, $sheet );
+				}
+			}
 		} elseif ( 'xml' === $record['format'] ) {
 			// Derive all preview fields from the same fully validated document pass.
 			try {
@@ -1048,6 +1128,10 @@ class File_Service {
 		];
 		if ( isset( $detected ) && is_string( $detected ) && '' !== $detected ) {
 			$described['detected_delimiter'] = $detected;
+		}
+		if ( isset( $sheets ) && is_array( $sheets ) ) {
+			$described['sheets'] = array_values( array_map( 'strval', $sheets ) );
+			$described['sheet']  = $sheet;
 		}
 		return $described;
 	}

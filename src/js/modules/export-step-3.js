@@ -1407,6 +1407,36 @@ export default class ExportStep3 {
 					type: 'number',
 				},
 				{
+					value: 'missing_images',
+					label:
+						i18n.fieldMissingImages ||
+						__( 'Missing Images', 'import-export-by-rockstarlab' ),
+					type: 'string',
+				},
+				{
+					value: 'missing_image_count',
+					label:
+						i18n.fieldMissingImageCount ||
+						__(
+							'Missing Image Count',
+							'import-export-by-rockstarlab'
+						),
+					type: 'number',
+				},
+				{
+					value: 'embedded_media',
+					label: __(
+						'Embedded Videos and Frames',
+						'import-export-by-rockstarlab'
+					),
+					type: 'string',
+				},
+				{
+					value: 'embed_count',
+					label: __( 'Embed Count', 'import-export-by-rockstarlab' ),
+					type: 'number',
+				},
+				{
 					value: 'parent_title',
 					label:
 						i18n.fieldParentTitle ||

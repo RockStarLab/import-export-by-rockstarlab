@@ -2581,6 +2581,7 @@ class Content_Sync_Service {
 		}
 		$pattern_map = Sync_Synced_Patterns::import( $synced_patterns );
 		$block_terms = Sync_Synced_Patterns::import_terms( $data['data']['block_terms'] ?? null );
+		Sync_WP_Recipe_Maker::set_image_map( $image_map );
 		if ( $pattern_map || $block_terms ) {
 			foreach ( $posts_data as &$pattern_post ) {
 				if ( is_array( $pattern_post ) && isset( $pattern_post['post_content'] ) ) {
@@ -3029,6 +3030,9 @@ class Content_Sync_Service {
 				}
 			}
 		}
+
+		Sync_Easy_Digital_Downloads::fix_received( array_values( $imported_remote_to_local ), (array) $image_map, (array) $remote_images );
+		Sync_BbPress::fix_received( $imported_remote_to_local );
 
 		foreach ( array_unique( $product_post_ids ) as $product_post_id ) {
 			$this->refresh_woocommerce_product_after_sync( $product_post_id );

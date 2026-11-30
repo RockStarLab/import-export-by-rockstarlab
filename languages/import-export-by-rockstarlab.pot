@@ -8451,7 +8451,7 @@ msgid "From email"
 msgstr ""
 
 #: app/Service/Form_Entries_Service.php:251
-msgid "Choose Gravity Forms or Contact Form 7 (Flamingo); the plugin must be active."
+msgid "Choose Gravity Forms, Contact Form 7 (Flamingo) or Fluent Forms; the plugin must be active."
 msgstr ""
 
 #: app/Service/Form_Entries_Service.php:255
@@ -8824,6 +8824,10 @@ msgstr ""
 
 #: app/Service/Media_Folder_Service.php:800
 msgid "Folder not found in the uploads directory. Enter a folder name relative to uploads (for example ftp-import) or pick one with Browse."
+msgstr ""
+
+#: app/Service/Media_Folder_Service.php
+msgid "The folder has no files that match the scan options of this job."
 msgstr ""
 
 #: app/Service/Media_Folder_Service.php:803

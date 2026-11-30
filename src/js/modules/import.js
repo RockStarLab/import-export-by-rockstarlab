@@ -235,6 +235,7 @@ const ImportModule = {
 				this.reloadFilePreview();
 			}
 		} );
+		$wizard.on( 'change', '#xlsx_sheet', () => this.reloadSheetPreview() );
 		$wizard.on( 'change', 'input[name="csv_has_header"]', () => {
 			// Reload preview when has_header changes
 			if ( this.fileData && this.fileData.file_path ) {
@@ -756,6 +757,63 @@ const ImportModule = {
 	},
 
 	/**
+	 * Excel workbook with several sheets: offer the sheet to import.
+	 *
+	 * @param {Object} result Upload or preview result with sheets and sheet.
+	 */
+	showSheetChoice( result ) {
+		const sheets =
+			result && Array.isArray( result.sheets ) ? result.sheets : [];
+		const $wrap = jQuery( '.rsl-ie-sheet-options' );
+		if ( sheets.length < 2 ) {
+			$wrap.hide();
+			return;
+		}
+		const $select = jQuery( '#xlsx_sheet' ).empty();
+		sheets.forEach( ( name ) => {
+			$select.append( jQuery( '<option>' ).val( name ).text( name ) );
+		} );
+		$select.val( result.sheet || sheets[ 0 ] );
+		jQuery( '.rsl-ie-format-options' ).show();
+		$wrap.show();
+	},
+
+	/**
+	 * Read the chosen sheet: new preview, columns and headers.
+	 */
+	async reloadSheetPreview() {
+		if (
+			! this.fileData ||
+			! ( this.fileData.file_id || this.fileData.file_path )
+		) {
+			return;
+		}
+		try {
+			const response = await jQuery.ajax( {
+				url: rslIeData.ajaxUrl,
+				method: 'POST',
+				data: {
+					action: 'rsl_ie_reload_preview',
+					nonce: rslIeData.nonce,
+					file_id: this.fileData.file_id || '',
+					file_path: this.fileData.file_path || '',
+					sheet: jQuery( '#xlsx_sheet' ).val() || '',
+				},
+			} );
+			if ( response.success ) {
+				this.fileData.preview = response.data.preview;
+				this.fileData.headers = response.data.headers;
+				this.fileData.columns = response.data.columns;
+				this.fileData.total_rows = response.data.total_rows;
+				this.fileData.parser_options = response.data.parser_options;
+				this.fileData.sheet = response.data.sheet;
+			} else if ( response.data && response.data.message ) {
+				Utils.showNotice( response.data.message, 'error' );
+			}
+		} catch ( error ) {}
+	},
+
+	/**
 	 * Get actual delimiter value (convert 'tab' to \t)
 	 */
 	getDelimiterValue( delimiter ) {
@@ -840,6 +898,7 @@ const ImportModule = {
 				this.fileData.delimiter = csvOptions.delimiter || ',';
 				this.showDetectedDelimiter( result );
 				this.fileData.encoding = csvOptions.encoding || 'auto';
+				this.showSheetChoice( result );
 
 				// Hide upload area completely, show file info
 				jQuery( '.rsl-ie-upload-area' ).hide();
@@ -1573,6 +1632,9 @@ const ImportModule = {
 		// Load dynamic Elementor fields
 		this.loadElementorFields( contentType );
 
+		// Load The Events Calendar venue and organizer columns
+		this.loadEventsCalendarFields( contentType );
+
 		// Initialize drag & drop
 		this.initializeDragDrop();
 
@@ -1682,6 +1744,12 @@ const ImportModule = {
 									'.rsl-ie-elementor-fields-group'
 								).remove();
 								jQuery( '.rsl-ie-acf-fields-group' ).remove();
+								jQuery(
+									'.rsl-ie-events-calendar-fields-group'
+								).remove();
+								this.loadEventsCalendarFields(
+									'custom_post_types'
+								);
 								this.loadACFFields( 'custom_post_types' );
 								this.loadYoastFields( 'custom_post_types' );
 								this.loadRankMathFields( 'custom_post_types' );
@@ -3726,6 +3794,15 @@ const ImportModule = {
 					options: [
 						{ value: 'sku', label: 'SKU', type: 'string' },
 						{
+							value: 'global_unique_id',
+							label: __(
+								'GTIN, UPC, EAN, or ISBN',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'GTIN, UPC, EAN, or ISBN',
+							type: 'string',
+						},
+						{
 							value: 'regular_price',
 							label: __(
 								'Regular Price',
@@ -5286,6 +5363,15 @@ const ImportModule = {
 								'import-export-by-rockstarlab'
 							),
 							labelEn: 'Parent Slug or Name',
+							type: 'string',
+						},
+						{
+							value: 'merge_into',
+							label: __(
+								'Merge Into (Slug or Name)',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Merge Into (Slug or Name)',
 							type: 'string',
 						},
 					],
@@ -8139,6 +8225,19 @@ const ImportModule = {
 			jQuery( '.rsl-ie-target-field[data-target-field^="acf_"]' ).length >
 			0;
 
+		// Venue and organizer columns of The Events Calendar arrive by AJAX.
+		if (
+			this.eventsCalendarRequest &&
+			this.eventsCalendarRequest.state &&
+			this.eventsCalendarRequest.state() === 'pending'
+		) {
+			this.eventsCalendarRequest.always( () => {
+				this.setAutoMapLoading( false, $button );
+				this.autoMapFields();
+			} );
+			return;
+		}
+
 		if ( hasAcfSourceFields && ! hasAcfTargetFields ) {
 			const request = this.loadACFFields( contentType );
 			if ( request && typeof request.always === 'function' ) {
@@ -8212,6 +8311,97 @@ const ImportModule = {
 					targetByName.set( name, $el );
 				}
 			} );
+
+			// Files made for Really Simple CSV Importer: post_category (slugs),
+			// post_tags, tax_<taxonomy>, post_thumbnail and post_id, and every
+			// other column is a custom field.
+			const rsColumns = jQuery( '.rsl-ie-field-card' )
+				.toArray()
+				.map( ( card ) =>
+					String( jQuery( card ).data( 'source-field' ) || '' )
+						.replace( /^﻿/, '' )
+						.trim()
+				);
+			const isRsCsv =
+				'post' ===
+					jQuery( 'input[name="content_type"]:checked' ).val() &&
+				rsColumns.includes( 'post_title' ) &&
+				rsColumns.some(
+					( column ) =>
+						[
+							'post_category',
+							'post_tags',
+							'post_thumbnail',
+							'post_id',
+							'post_author_login',
+						].includes( column ) ||
+						/^tax_[a-z0-9_-]+$/.test( column )
+				);
+			if ( isRsCsv ) {
+				const $taxonomyTemplate = jQuery(
+					'.rsl-ie-custom-field-template[data-field-type="taxonomy"]'
+				).first();
+				const $metaTemplate = jQuery(
+					'.rsl-ie-custom-field-template[data-field-type="meta"]'
+				).first();
+				const known = {
+					post_id: 'id',
+					post_thumbnail: 'featured_image_url',
+					post_author_login: 'author_login',
+				};
+				rsColumns.forEach( ( column ) => {
+					const lower = column.toLowerCase();
+					// post_type names the content type chosen on step 1, not a custom field.
+					if (
+						! column ||
+						'post_type' === lower ||
+						targetByName.has( lower )
+					)
+						return;
+					if ( known[ lower ] ) {
+						const $known = targetByName.get( known[ lower ] );
+						if ( $known && $known.length ) {
+							targetByName.set( lower, $known );
+						}
+						return;
+					}
+					let taxonomy = null;
+					let format = 'name';
+					if ( 'post_category' === lower ) {
+						taxonomy = 'category';
+						format = 'slug';
+					} else if ( 'post_tags' === lower ) {
+						taxonomy = 'post_tag';
+					} else if ( /^tax_/.test( lower ) ) {
+						taxonomy = column.slice( 4 );
+					}
+					let $new = null;
+					if ( taxonomy && $taxonomyTemplate.length ) {
+						$new = this.addCustomFieldToGroup(
+							$taxonomyTemplate,
+							taxonomy,
+							'taxonomy',
+							false,
+							format
+						);
+					} else if (
+						! taxonomy &&
+						$metaTemplate.length &&
+						/^[a-z0-9_-]+$/i.test( column )
+					) {
+						$new = this.addCustomFieldToGroup(
+							$metaTemplate,
+							column,
+							'meta',
+							false,
+							''
+						);
+					}
+					if ( $new && $new.length ) {
+						targetByName.set( lower, $new );
+					}
+				} );
+			}
 
 			// PASS 0: Auto-create target fields for prefixed source columns
 			// (taxonomy_*, meta_*, acf_*) that don't yet have a matching target.
@@ -8532,6 +8722,7 @@ const ImportModule = {
 					'registration date',
 				],
 				// Category and term spreadsheets.
+				merge_into: [ 'merge into', 'merge with', 'replace with' ],
 				parent_slug: [
 					'parent slug',
 					'parent category',
@@ -8679,6 +8870,52 @@ const ImportModule = {
 				  }
 				: {};
 			const aliasLookup = new Map();
+			// WP Store Locator: store lists name the store and its address
+			// fields in many ways; "Store" must not fall to a partial match
+			// such as rank_math_primary_wpsl_store_category.
+			if (
+				'wpsl_stores' === jQuery( '#rsl-ie-custom-post-type' ).val()
+			) {
+				Object.entries( {
+					post_title: [
+						'store',
+						'store name',
+						'location',
+						'location name',
+						'branch',
+					],
+					meta_wpsl_address: [
+						'address',
+						'street',
+						'address 1',
+						'address line 1',
+					],
+					meta_wpsl_address2: [ 'address 2', 'address line 2' ],
+					meta_wpsl_state: [ 'state', 'province', 'region' ],
+					meta_wpsl_zip: [
+						'zip',
+						'zip code',
+						'postcode',
+						'post code',
+						'postal code',
+					],
+					meta_wpsl_lat: [ 'lat', 'latitude' ],
+					meta_wpsl_lng: [ 'lng', 'lon', 'long', 'longitude' ],
+					meta_wpsl_phone: [ 'phone', 'telephone', 'tel' ],
+					meta_wpsl_fax: [ 'fax' ],
+					meta_wpsl_email: [ 'email', 'e-mail', 'store email' ],
+					meta_wpsl_url: [
+						'website',
+						'web site',
+						'url',
+						'store url',
+					],
+				} ).forEach( ( [ targetKey, aliases ] ) =>
+					aliases.forEach( ( alias ) =>
+						aliasLookup.set( alias, targetKey )
+					)
+				);
+			}
 			Object.keys( headerAliases ).forEach( ( targetKey ) => {
 				headerAliases[ targetKey ].forEach( ( entry ) => {
 					// Translated aliases keep their capitals; headers are compared in lower case.
@@ -9607,6 +9844,11 @@ const ImportModule = {
 		}
 		setChecked( '[name="download_images"]', options.download_images );
 		setChecked( '#rsl-ie-auto-import-media', options.auto_import_media );
+		setChecked(
+			'#rsl-ie-featured-from-content',
+			options.featured_from_content
+		);
+		setChecked( '#rsl-ie-change-post-type', options.change_post_type );
 		setChecked( '#rsl-ie-enable-replace-links', options.replace_links );
 		this.setRowFilters( options.row_filters, options.row_filters_match );
 		if ( options.default_taxonomy ) {
@@ -9875,13 +10117,23 @@ const ImportModule = {
 			if_not_exists:
 				jQuery( 'input[name="if_not_exists"]:checked' ).val() ||
 				'create',
-			post_status: jQuery( '[name="post_status"]' ).val(),
+			post_status: [ 'post', 'page', 'custom_post_types' ].includes(
+				jQuery( 'input[name="content_type"]:checked' ).val()
+			)
+				? jQuery( '[name="post_status"]' ).val()
+				: undefined,
 			post_type: jQuery( '[name="post_type"]' ).val(),
 			download_images: jQuery( '[name="download_images"]' ).is(
 				':checked'
 			),
 			batch_size: parseInt( jQuery( '[name="batch_size"]' ).val() ) || 1,
 			auto_import_media: jQuery( '#rsl-ie-auto-import-media' ).is(
+				':checked'
+			),
+			featured_from_content: jQuery( '#rsl-ie-featured-from-content' ).is(
+				':checked'
+			),
+			change_post_type: jQuery( '#rsl-ie-change-post-type' ).is(
 				':checked'
 			),
 			media_duplicate_mode:
@@ -11457,6 +11709,90 @@ const ImportModule = {
 	},
 
 	/**
+	 * Load The Events Calendar fields (dates, venue and organizer) for an import of events.
+	 */
+	loadEventsCalendarFields( contentType ) {
+		if (
+			typeof rslIeData === 'undefined' ||
+			contentType !== 'custom_post_types'
+		) {
+			return;
+		}
+		const postType = jQuery( '#rsl-ie-custom-post-type' ).val();
+		const groups = {
+			tribe_events: {
+				label: __(
+					'📅 The Events Calendar',
+					'import-export-by-rockstarlab'
+				),
+				icon: 'dashicons-calendar-alt',
+			},
+			wpsl_stores: {
+				label: __(
+					'📍 WP Store Locator',
+					'import-export-by-rockstarlab'
+				),
+				icon: 'dashicons-location',
+			},
+		};
+		// Other plugins (Pods) answer for any post type: the server names the group.
+		const group = groups[ postType ] || {
+			label: '',
+			icon: 'dashicons-admin-plugins',
+		};
+		if ( ! postType ) {
+			return;
+		}
+		this.eventsCalendarRequest = jQuery.ajax( {
+			url: rslIeData.ajaxUrl,
+			method: 'POST',
+			data: {
+				action: 'rsl_ie_get_events_calendar_fields',
+				nonce: rslIeData.nonce,
+				post_type: postType,
+			},
+			success: ( response ) => {
+				const fields =
+					( response.success && response.data.fields ) || [];
+				const missing = fields.filter(
+					( field ) =>
+						! jQuery(
+							`.rsl-ie-target-field[data-target-field="${ Utils.escapeHtml(
+								field.name
+							) }"]`
+						).length
+				);
+				if ( ! missing.length ) {
+					return;
+				}
+				let html = `<div class="rsl-ie-field-group rsl-ie-events-calendar-fields-group">`;
+				const groupLabel =
+					group.label ||
+					Utils.escapeHtml( response.data.group || '' );
+				html += `<div class="rsl-ie-field-group-label">${ groupLabel }</div>`;
+				missing.forEach( ( field ) => {
+					html += `
+						<div class="rsl-ie-target-field" data-target-field="${ Utils.escapeHtml(
+							field.name
+						) }" data-field-type="string">
+							<div class="rsl-ie-field-icon">
+								<span class="dashicons ${ group.icon }"></span>
+							</div>
+							<div class="rsl-ie-field-info">
+								<div class="rsl-ie-field-label">${ Utils.escapeHtml( field.label ) }</div>
+								<span class="rsl-ie-field-type-badge">${ Utils.escapeHtml( field.name ) }</span>
+							</div>
+						</div>
+					`;
+				} );
+				html += `</div>`;
+				jQuery( '#rsl-ie-target-fields' ).append( html );
+			},
+			error: () => {},
+		} );
+	},
+
+	/**
 	 * Load Elementor fields dynamically from server
 	 */
 	loadElementorFields( contentType ) {
@@ -11754,6 +12090,12 @@ const ImportModule = {
 		);
 		jQuery( '.rsl-ie-order-stock-option' ).toggle(
 			contentType === 'woo_order'
+		);
+		jQuery( '.rsl-ie-change-post-type-option' ).toggle(
+			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
+		);
+		jQuery( '.rsl-ie-post-status-option' ).toggle(
+			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
 		);
 		const $mediaDuplicateOption = jQuery(
 			'.rsl-ie-media-duplicate-option'

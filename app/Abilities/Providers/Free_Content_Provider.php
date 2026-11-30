@@ -89,7 +89,8 @@ class Free_Content_Provider {
 			// A source ID must not widen a Free import to an existing premium object.
 			if ( 'import' === $operation && in_array( $type, array( 'post', 'page' ), true ) && 'ID' === ( $options['duplicate_check'] ?? $options['unique_field'] ?? '' ) && ! empty( $record['ID'] ) ) {
 				$existing = get_post( (int) $record['ID'] );
-				if ( $existing && ( $type !== $existing->post_type || ! current_user_can( 'edit_post', $existing->ID ) ) ) {
+				$moving = ! empty( $options['change_post_type'] ) && $existing && \RockStarLab\ImportExport\Model\Import\Post_Importer::convertible_post_type( $existing->post_type );
+				if ( $existing && ( ( $type !== $existing->post_type && ! $moving ) || ! current_user_can( 'edit_post', $existing->ID ) ) ) {
 					return $this->error( 'rsl_ie_content_type_forbidden', __( 'An ID in the file belongs to another content type. When matching by ID, every ID must be an item of the content type you are importing. Nothing was imported.', 'import-export-by-rockstarlab' ) );
 				}
 			}
