@@ -8769,6 +8769,47 @@ const ImportModule = {
 				  }
 				: {};
 			const aliasLookup = new Map();
+			// WP Store Locator: store lists name the store and its address
+			// fields in many ways; "Store" must not fall to a partial match
+			// such as rank_math_primary_wpsl_store_category.
+			if (
+				'wpsl_stores' === jQuery( '#rsl-ie-custom-post-type' ).val()
+			) {
+				Object.entries( {
+					post_title: [
+						'store',
+						'store name',
+						'location',
+						'location name',
+						'branch',
+					],
+					meta_wpsl_address: [
+						'address',
+						'street',
+						'address 1',
+						'address line 1',
+					],
+					meta_wpsl_address2: [ 'address 2', 'address line 2' ],
+					meta_wpsl_state: [ 'state', 'province', 'region' ],
+					meta_wpsl_zip: [
+						'zip',
+						'zip code',
+						'postcode',
+						'post code',
+						'postal code',
+					],
+					meta_wpsl_lat: [ 'lat', 'latitude' ],
+					meta_wpsl_lng: [ 'lng', 'lon', 'long', 'longitude' ],
+					meta_wpsl_phone: [ 'phone', 'telephone', 'tel' ],
+					meta_wpsl_fax: [ 'fax' ],
+					meta_wpsl_email: [ 'email', 'e-mail', 'store email' ],
+					meta_wpsl_url: [ 'website', 'web site', 'url', 'store url' ],
+				} ).forEach( ( [ targetKey, aliases ] ) =>
+					aliases.forEach( ( alias ) =>
+						aliasLookup.set( alias, targetKey )
+					)
+				);
+			}
 			Object.keys( headerAliases ).forEach( ( targetKey ) => {
 				headerAliases[ targetKey ].forEach( ( entry ) => {
 					// Translated aliases keep their capitals; headers are compared in lower case.
@@ -9970,7 +10011,11 @@ const ImportModule = {
 			if_not_exists:
 				jQuery( 'input[name="if_not_exists"]:checked' ).val() ||
 				'create',
-			post_status: jQuery( '[name="post_status"]' ).val(),
+			post_status: [ 'post', 'page', 'custom_post_types' ].includes(
+				jQuery( 'input[name="content_type"]:checked' ).val()
+			)
+				? jQuery( '[name="post_status"]' ).val()
+				: undefined,
 			post_type: jQuery( '[name="post_type"]' ).val(),
 			download_images: jQuery( '[name="download_images"]' ).is(
 				':checked'
@@ -11568,7 +11613,18 @@ const ImportModule = {
 			return;
 		}
 		const postType = jQuery( '#rsl-ie-custom-post-type' ).val();
-		if ( postType !== 'tribe_events' ) {
+		const groups = {
+			tribe_events: {
+				label: __( '📅 The Events Calendar', 'import-export-by-rockstarlab' ),
+				icon: 'dashicons-calendar-alt',
+			},
+			wpsl_stores: {
+				label: __( '📍 WP Store Locator', 'import-export-by-rockstarlab' ),
+				icon: 'dashicons-location',
+			},
+		};
+		const group = groups[ postType ];
+		if ( ! group ) {
 			return;
 		}
 		this.eventsCalendarRequest = jQuery.ajax( {
@@ -11594,17 +11650,14 @@ const ImportModule = {
 					return;
 				}
 				let html = `<div class="rsl-ie-field-group rsl-ie-events-calendar-fields-group">`;
-				html += `<div class="rsl-ie-field-group-label">${ __(
-					'📅 The Events Calendar',
-					'import-export-by-rockstarlab'
-				) }</div>`;
+				html += `<div class="rsl-ie-field-group-label">${ group.label }</div>`;
 				missing.forEach( ( field ) => {
 					html += `
 						<div class="rsl-ie-target-field" data-target-field="${ Utils.escapeHtml(
 							field.name
 						) }" data-field-type="string">
 							<div class="rsl-ie-field-icon">
-								<span class="dashicons dashicons-calendar-alt"></span>
+								<span class="dashicons ${ group.icon }"></span>
 							</div>
 							<div class="rsl-ie-field-info">
 								<div class="rsl-ie-field-label">${ Utils.escapeHtml( field.label ) }</div>
@@ -11920,6 +11973,9 @@ const ImportModule = {
 			contentType === 'woo_order'
 		);
 		jQuery( '.rsl-ie-change-post-type-option' ).toggle(
+			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
+		);
+		jQuery( '.rsl-ie-post-status-option' ).toggle(
 			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
 		);
 		const $mediaDuplicateOption = jQuery(

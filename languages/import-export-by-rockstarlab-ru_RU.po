@@ -16339,3 +16339,33 @@ msgstr "Проверяйте существующие элементы по ID �
 #, php-format
 msgid "\"%1$s\" moved from post type %2$s to %3$s."
 msgstr "«%1$s» перенесена из типа записей %2$s в %3$s."
+
+msgid "Status of New Items"
+msgstr "Статус новых элементов"
+
+msgid "Pending Review"
+msgstr "На утверждении"
+
+msgid "Private"
+msgstr "Личное"
+
+msgid "Used for new items when the file has no Status column. A Status column in the file takes precedence."
+msgstr "Применяется к новым элементам, если в файле нет колонки Status. Колонка Status в файле важнее."
+
+msgid "Address line 2"
+msgstr "Адрес, строка 2"
+
+msgid "Zip code"
+msgstr "Почтовый индекс"
+
+msgid "Latitude"
+msgstr "Широта"
+
+msgid "Longitude"
+msgstr "Долгота"
+
+msgid "Fax"
+msgstr "Факс"
+
+msgid "Store website"
+msgstr "Сайт магазина"

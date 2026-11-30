@@ -261,7 +261,8 @@ class Import_Controller extends Base_Controller {
 	}
 
 	/**
-	 * The Events Calendar columns (dates, venue and organizer) for an import of events.
+	 * Plugin columns for an import of a custom post type: The Events Calendar
+	 * (dates, venue and organizer) and WP Store Locator (address and contact).
 	 */
 	public function get_events_calendar_fields() {
 		$verification = $this->verify_request();
@@ -269,7 +270,14 @@ class Import_Controller extends Base_Controller {
 			$this->send_error( $verification, null, 403 );
 		}
 		$post_type = sanitize_key( (string) $this->get_request_param( 'post_type', '', 'post' ) );
-		$this->send_success( [ 'fields' => \RockStarLab\ImportExport\Service\Events_Calendar_Fields::import_fields( $post_type ) ] );
+		$this->send_success(
+			[
+				'fields' => array_merge(
+					\RockStarLab\ImportExport\Service\Events_Calendar_Fields::import_fields( $post_type ),
+					\RockStarLab\ImportExport\Service\Store_Locator_Fields::import_fields( $post_type )
+				),
+			]
+		);
 	}
 
 	/**
