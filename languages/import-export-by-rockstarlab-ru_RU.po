@@ -16373,3 +16373,9 @@ msgstr "Сайт магазина"
 #, php-format
 msgid "Author \"%1$s\" was added to this site with the role %2$s."
 msgstr "Автор \"%1$s\" добавлен на этот сайт с ролью %2$s."
+
+msgid "The item could not be restored from the Trash."
+msgstr "Не удалось восстановить элемент из корзины."
+
+msgid "The item could not be moved to the Trash."
+msgstr "Не удалось переместить элемент в корзину."

@@ -1225,6 +1225,17 @@ class Post_Importer extends Abstract_Importer {
 		}
 		$fields_changed  = ! $before instanceof \WP_Post || $this->post_fields_differ( $before, $post_data );
 
+		// Moving to or out of the Trash goes through WordPress, which keeps the
+		// previous status for Restore and the time for the automatic purge.
+		$to_trash   = $before instanceof \WP_Post && 'trash' === ( $post_data['post_status'] ?? '' ) && 'trash' !== $before->post_status;
+		$from_trash = $before instanceof \WP_Post && 'trash' === $before->post_status && isset( $post_data['post_status'] ) && 'trash' !== $post_data['post_status'];
+		if ( $to_trash ) {
+			unset( $post_data['post_status'] );
+		}
+		if ( $from_trash && ! wp_untrash_post( $post_id ) ) {
+			return new \WP_Error( 'rsl_ie_untrash_failed', __( 'The item could not be restored from the Trash.', 'import-export-by-rockstarlab' ) );
+		}
+
 		// wp_update_post() expects slashed data; keep backslashes intact.
 		$result = $this->without_post_kses(
 			fn() => wp_update_post( wp_slash( $post_data ), true )
@@ -1232,6 +1243,9 @@ class Post_Importer extends Abstract_Importer {
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
+		}
+		if ( $to_trash && ! wp_trash_post( $post_id ) ) {
+			return new \WP_Error( 'rsl_ie_trash_failed', __( 'The item could not be moved to the Trash.', 'import-export-by-rockstarlab' ) );
 		}
 
 		$this->mark_post_import_job_action( (int) $post_id, 'updated' );
