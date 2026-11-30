@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.97 =
+* New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
+
 = 2.2.96 =
 * Fix: On a multisite network, an imported post's author who is a network user but not yet a member of the site (for example when part of a site is moved into a new subsite) is added to the site with the exported role, so they appear among the site's users.
 

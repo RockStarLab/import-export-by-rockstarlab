@@ -8303,6 +8303,96 @@ const ImportModule = {
 				}
 			} );
 
+			// Files made for Really Simple CSV Importer: post_category (slugs),
+			// post_tags, tax_<taxonomy>, post_thumbnail and post_id, and every
+			// other column is a custom field.
+			const rsColumns = jQuery( '.rsl-ie-field-card' )
+				.toArray()
+				.map( ( card ) =>
+					String( jQuery( card ).data( 'source-field' ) || '' )
+						.replace( /^﻿/, '' )
+						.trim()
+				);
+			const isRsCsv =
+				'post' ===
+					jQuery( 'input[name="content_type"]:checked' ).val() &&
+				rsColumns.includes( 'post_title' ) &&
+				rsColumns.some(
+					( column ) =>
+						[
+							'post_category',
+							'post_tags',
+							'post_thumbnail',
+							'post_id',
+							'post_author_login',
+						].includes( column ) || /^tax_[a-z0-9_-]+$/.test( column )
+				);
+			if ( isRsCsv ) {
+				const $taxonomyTemplate = jQuery(
+					'.rsl-ie-custom-field-template[data-field-type="taxonomy"]'
+				).first();
+				const $metaTemplate = jQuery(
+					'.rsl-ie-custom-field-template[data-field-type="meta"]'
+				).first();
+				const known = {
+					post_id: 'id',
+					post_thumbnail: 'featured_image_url',
+					post_author_login: 'author_login',
+				};
+				rsColumns.forEach( ( column ) => {
+					const lower = column.toLowerCase();
+					// post_type names the content type chosen on step 1, not a custom field.
+					if (
+						! column ||
+						'post_type' === lower ||
+						targetByName.has( lower )
+					)
+						return;
+					if ( known[ lower ] ) {
+						const $known = targetByName.get( known[ lower ] );
+						if ( $known && $known.length ) {
+							targetByName.set( lower, $known );
+						}
+						return;
+					}
+					let taxonomy = null;
+					let format = 'name';
+					if ( 'post_category' === lower ) {
+						taxonomy = 'category';
+						format = 'slug';
+					} else if ( 'post_tags' === lower ) {
+						taxonomy = 'post_tag';
+					} else if ( /^tax_/.test( lower ) ) {
+						taxonomy = column.slice( 4 );
+					}
+					let $new = null;
+					if ( taxonomy && $taxonomyTemplate.length ) {
+						$new = this.addCustomFieldToGroup(
+							$taxonomyTemplate,
+							taxonomy,
+							'taxonomy',
+							false,
+							format
+						);
+					} else if (
+						! taxonomy &&
+						$metaTemplate.length &&
+						/^[a-z0-9_-]+$/i.test( column )
+					) {
+						$new = this.addCustomFieldToGroup(
+							$metaTemplate,
+							column,
+							'meta',
+							false,
+							''
+						);
+					}
+					if ( $new && $new.length ) {
+						targetByName.set( lower, $new );
+					}
+				} );
+			}
+
 			// PASS 0: Auto-create target fields for prefixed source columns
 			// (taxonomy_*, meta_*, acf_*) that don't yet have a matching target.
 			// This lets Pass 1 (exact match) pick them up automatically.
