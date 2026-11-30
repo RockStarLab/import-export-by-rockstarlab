@@ -5365,6 +5365,15 @@ const ImportModule = {
 							labelEn: 'Parent Slug or Name',
 							type: 'string',
 						},
+						{
+							value: 'merge_into',
+							label: __(
+								'Merge Into (Slug or Name)',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Merge Into (Slug or Name)',
+							type: 'string',
+						},
 					],
 				},
 				{
@@ -8325,7 +8334,8 @@ const ImportModule = {
 							'post_thumbnail',
 							'post_id',
 							'post_author_login',
-						].includes( column ) || /^tax_[a-z0-9_-]+$/.test( column )
+						].includes( column ) ||
+						/^tax_[a-z0-9_-]+$/.test( column )
 				);
 			if ( isRsCsv ) {
 				const $taxonomyTemplate = jQuery(
@@ -8712,6 +8722,7 @@ const ImportModule = {
 					'registration date',
 				],
 				// Category and term spreadsheets.
+				merge_into: [ 'merge into', 'merge with', 'replace with' ],
 				parent_slug: [
 					'parent slug',
 					'parent category',
