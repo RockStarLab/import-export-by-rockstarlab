@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.2
+
+* Excel (XLSX) export: dates and date-times are written as real Excel dates with a yyyy-mm-dd format, so they sort, filter and group as dates; importing the file reads the same text back.
+
 ### 2.3.1
 
 * Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
@@ -357,10 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
 
-### 2.2.97
-
-* New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.1 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.2 |
 
 ---
 

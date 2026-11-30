@@ -547,6 +547,10 @@ class Spreadsheet_Format implements File_Format_Interface {
 			if ( null !== $decimals ) {
 				$number = (float) $text;
 			}
+			$date = null === $number && null === $decimals && $this->fixed_decimals && $row_index > 1 ? $this->date_cell( $text ) : null;
+			if ( null !== $date ) {
+				$number = $date[0];
+			}
 			$sheet->setCellValueExplicit(
 				$coordinate,
 				null === $number ? $text : $number,
@@ -554,6 +558,8 @@ class Spreadsheet_Format implements File_Format_Interface {
 			);
 			if ( null !== $decimals ) {
 				$sheet->getCell( $coordinate )->setXfIndex( $this->decimals_style( $sheet, $decimals ) );
+			} elseif ( null !== $date ) {
+				$sheet->getCell( $coordinate )->setXfIndex( $this->format_style( $sheet, $date[1] ) );
 			}
 			++$column_index;
 		}
@@ -584,15 +590,50 @@ class Spreadsheet_Format implements File_Format_Interface {
 	 * @return int
 	 */
 	private function decimals_style( $sheet, $decimals ) {
+		return $this->format_style( $sheet, '0.' . str_repeat( '0', $decimals ) );
+	}
+
+	/**
+	 * Workbook style index for a number format code, created once per workbook.
+	 *
+	 * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet Worksheet.
+	 * @param string                                        $code  Number format code.
+	 * @return int
+	 */
+	private function format_style( $sheet, $code ) {
 		$book = $sheet->getParent();
-		$key  = spl_object_id( $book ) . ':' . $decimals;
+		$key  = spl_object_id( $book ) . ':' . $code;
 		if ( ! isset( $this->decimal_styles[ $key ] ) ) {
 			$style = new \PhpOffice\PhpSpreadsheet\Style\Style();
-			$style->getNumberFormat()->setFormatCode( '0.' . str_repeat( '0', $decimals ) );
+			$style->getNumberFormat()->setFormatCode( $code );
 			$book->addCellXf( $style );
 			$this->decimal_styles[ $key ] = $style->getIndex();
 		}
 		return $this->decimal_styles[ $key ];
+	}
+
+	/**
+	 * A date (2026-03-15) or date and time (2026-03-15 09:30:00) as an Excel serial number
+	 * with a matching format, or null. Spreadsheets can then sort, filter and group by the
+	 * date, and the importer reads the same text back from the cell format.
+	 *
+	 * @param string $text Cell text.
+	 * @return array|null [ serial, format code ]
+	 */
+	private function date_cell( $text ) {
+		if ( ! is_string( $text ) || ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}):(\d{2}))?$/', $text, $m ) ) {
+			return null;
+		}
+		$year = (int) $m[1];
+		if ( $year < 1901 || $year > 9998 || ! checkdate( (int) $m[2], (int) $m[3], $year ) ) {
+			return null;
+		}
+		$time = isset( $m[4] );
+		if ( $time && ( (int) $m[4] > 23 || (int) $m[5] > 59 || (int) $m[6] > 59 ) ) {
+			return null;
+		}
+		$serial = \PhpOffice\PhpSpreadsheet\Shared\Date::formattedPHPToExcel( $year, (int) $m[2], (int) $m[3], $time ? (int) $m[4] : 0, $time ? (int) $m[5] : 0, $time ? (int) $m[6] : 0 );
+		return [ $serial, $time ? 'yyyy-mm-dd hh:mm:ss' : 'yyyy-mm-dd' ];
 	}
 
 	/**
