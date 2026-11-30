@@ -11735,8 +11735,12 @@ const ImportModule = {
 				icon: 'dashicons-location',
 			},
 		};
-		const group = groups[ postType ];
-		if ( ! group ) {
+		// Other plugins (Pods) answer for any post type: the server names the group.
+		const group = groups[ postType ] || {
+			label: '',
+			icon: 'dashicons-admin-plugins',
+		};
+		if ( ! postType ) {
 			return;
 		}
 		this.eventsCalendarRequest = jQuery.ajax( {
@@ -11762,7 +11766,9 @@ const ImportModule = {
 					return;
 				}
 				let html = `<div class="rsl-ie-field-group rsl-ie-events-calendar-fields-group">`;
-				html += `<div class="rsl-ie-field-group-label">${ group.label }</div>`;
+				const groupLabel =
+					group.label || Utils.escapeHtml( response.data.group || '' );
+				html += `<div class="rsl-ie-field-group-label">${ groupLabel }</div>`;
 				missing.forEach( ( field ) => {
 					html += `
 						<div class="rsl-ie-target-field" data-target-field="${ Utils.escapeHtml(

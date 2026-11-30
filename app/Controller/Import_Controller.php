@@ -274,8 +274,10 @@ class Import_Controller extends Base_Controller {
 			[
 				'fields' => array_merge(
 					\RockStarLab\ImportExport\Service\Events_Calendar_Fields::import_fields( $post_type ),
-					\RockStarLab\ImportExport\Service\Store_Locator_Fields::import_fields( $post_type )
+					\RockStarLab\ImportExport\Service\Store_Locator_Fields::import_fields( $post_type ),
+					\RockStarLab\ImportExport\Service\Pods_Fields::import_fields( $post_type )
 				),
+				'group'  => \RockStarLab\ImportExport\Service\Pods_Fields::import_fields( $post_type ) ? 'Pods' : '',
 			]
 		);
 	}
