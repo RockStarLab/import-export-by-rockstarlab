@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.98 =
+* New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
+
 = 2.2.97 =
 * New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
 

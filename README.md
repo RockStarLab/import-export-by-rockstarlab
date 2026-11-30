@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.2.98
+
+* New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
+
 ### 2.2.97
 
 * New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
@@ -359,10 +363,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * Fix: the "is empty" export filter treated a price, stock or other value of 0 as empty, so "Regular price is empty" also listed free products. Now only cells without a value match.
 
-### 2.2.93
-
-* New: "Change Post Type" import option. With items matched by ID and Update, a post, page or item of another public custom post type moves to the post type of the import and keeps its ID, content, comments, featured image and custom fields. Posts and pages are free; moving into a custom post type needs Import Export PRO.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -371,7 +371,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.2.97 |
+| 6.2+ | 7.2 | 7.4+ | 2.2.98 |
 
 ---
 
