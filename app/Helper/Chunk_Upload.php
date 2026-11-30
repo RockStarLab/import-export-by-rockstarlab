@@ -179,22 +179,37 @@ class Chunk_Upload {
 			wp_send_json_error( __( 'Insufficient permissions', 'import-export-by-rockstarlab' ), 403 );
 		}
 
-		// Get all public custom post types.
-		$args = array(
-			'public'   => true,
-			'_builtin' => false,
-		);
+		wp_send_json_success( self::importable_post_types() );
+	}
 
-		$post_types = get_post_types( $args, 'objects' );
+	/**
+	 * Custom post types offered on the Import screen.
+	 *
+	 * Types with an admin screen count too, not only public ones: plugins
+	 * such as WP Store Locator register their content as non-public types.
+	 *
+	 * @return array List of [ name, label ].
+	 */
+	public static function importable_post_types() {
+		$post_types = get_post_types(
+			array(
+				'show_ui'  => true,
+				'_builtin' => false,
+			),
+			'objects'
+		);
 		$result     = array();
 
 		foreach ( $post_types as $post_type ) {
+			if ( 0 === strpos( $post_type->name, 'wp_' ) || 0 === strpos( $post_type->name, 'shop_' ) ) {
+				continue;
+			}
 			$result[] = array(
 				'name'  => $post_type->name,
 				'label' => $post_type->label,
 			);
 		}
 
-		wp_send_json_success( $result );
+		return $result;
 	}
 }

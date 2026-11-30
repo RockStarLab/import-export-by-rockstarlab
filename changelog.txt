@@ -1,5 +1,10 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.2.95 =
+* New: Import of WP Store Locator stores. The address, coordinate and contact fields are listed for mapping before the site has any store, and columns such as Store, Address, ZIP, Latitude, Longitude, Phone, Email and Website map automatically.
+* New: "Status of New Items" option on the Options step of post, page and custom post type imports, for files without a Status column.
+* Fix: Custom post types without a public page (such as WP Store Locator stores) were missing from the post type list of the Import screen.
+
 = 2.2.94 =
 * Fix: the "is empty" export filter treated a price, stock or other value of 0 as empty, so "Regular price is empty" also listed free products. Now only cells without a value match.
 

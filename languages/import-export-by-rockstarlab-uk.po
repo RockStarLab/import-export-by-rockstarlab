@@ -16339,3 +16339,33 @@ msgstr "Перевіряйте наявні елементи за ID і вибе
 #, php-format
 msgid "\"%1$s\" moved from post type %2$s to %3$s."
 msgstr "«%1$s» перенесено з типу записів %2$s у %3$s."
+
+msgid "Status of New Items"
+msgstr "Статус нових елементів"
+
+msgid "Pending Review"
+msgstr "На затвердженні"
+
+msgid "Private"
+msgstr "Особисте"
+
+msgid "Used for new items when the file has no Status column. A Status column in the file takes precedence."
+msgstr "Застосовується до нових елементів, якщо у файлі немає колонки Status. Колонка Status у файлі важливіша."
+
+msgid "Address line 2"
+msgstr "Адреса, рядок 2"
+
+msgid "Zip code"
+msgstr "Поштовий індекс"
+
+msgid "Latitude"
+msgstr "Широта"
+
+msgid "Longitude"
+msgstr "Довгота"
+
+msgid "Fax"
+msgstr "Факс"
+
+msgid "Store website"
+msgstr "Сайт магазину"
