@@ -11767,7 +11767,8 @@ const ImportModule = {
 				}
 				let html = `<div class="rsl-ie-field-group rsl-ie-events-calendar-fields-group">`;
 				const groupLabel =
-					group.label || Utils.escapeHtml( response.data.group || '' );
+					group.label ||
+					Utils.escapeHtml( response.data.group || '' );
 				html += `<div class="rsl-ie-field-group-label">${ groupLabel }</div>`;
 				missing.forEach( ( field ) => {
 					html += `
