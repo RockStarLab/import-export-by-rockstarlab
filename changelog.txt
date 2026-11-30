@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.3 =
+* Export of users: new filters Comments Count and WooCommerce Orders Count (with Import Export PRO).
+
 = 2.3.2 =
 * Excel (XLSX) export: dates and date-times are written as real Excel dates with a yyyy-mm-dd format, so they sort, filter and group as dates; importing the file reads the same text back.
 

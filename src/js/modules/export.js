@@ -4338,6 +4338,22 @@ const ExportModule = {
 							type: 'number',
 						},
 						{
+							value: 'comments_count',
+							label: __(
+								'Comments Count',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
+							value: 'order_count',
+							label: __(
+								'WooCommerce Orders Count',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
 							value: 'user_registered',
 							label: window.rslIeData.i18n.fieldRegistrationDate,
 							type: 'date',
