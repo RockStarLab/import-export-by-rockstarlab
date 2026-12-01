@@ -16231,3 +16231,30 @@ msgstr ""
 #, php-format,js-format
 msgid "Images from the ZIP: %s files named in the data were added to the Media Library and linked."
 msgstr ""
+
+msgid "One .md file per post in a ZIP, for Hugo or Jekyll"
+msgstr ""
+
+msgid "Markdown Options"
+msgstr ""
+
+msgid "Site generator"
+msgstr ""
+
+msgid "Hugo: content/posts/slug.md"
+msgstr ""
+
+msgid "Jekyll: _posts/date-slug.md"
+msgstr ""
+
+msgid "The content becomes Markdown; title, date, slug, excerpt, categories, tags and the other chosen fields go into the front matter."
+msgstr ""
+
+msgid "The ZIP extension of PHP is needed for a Markdown export."
+msgstr ""
+
+msgid "Cannot write the Markdown export file."
+msgstr ""
+
+msgid "Markdown is an export format; it cannot be imported."
+msgstr ""

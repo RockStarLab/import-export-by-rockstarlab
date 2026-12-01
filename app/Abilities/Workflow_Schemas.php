@@ -369,7 +369,7 @@ class Workflow_Schemas {
 		$b        = [ 'type' => 'boolean' ];
 		$p        = [
 			'export_type'     => self::string( [ 'post', 'page', 'comment', 'media', 'urls', 'form_entries' ] ),
-			'format'          => self::string( [ 'csv', 'json', 'xml', 'xlsx', 'ods' ] ),
+			'format'          => self::string( [ 'csv', 'json', 'xml', 'xlsx', 'ods', 'markdown' ] ),
 			'fields'          => self::items( self::string() ),
 			'options'         => self::export_options(),
 			'filters'         => self::filters(),
@@ -409,6 +409,8 @@ class Workflow_Schemas {
 					'spreadsheet_include_header' => $b,
 					'json_pretty_print'          => $b,
 					'xml_pretty_print'           => $b,
+					// Markdown export: file layout for Hugo (content/posts/) or Jekyll (_posts/).
+					'markdown_flavor'            => self::string( [ 'hugo', 'jekyll' ] ),
 				]
 			),
 		];
@@ -437,7 +439,7 @@ class Workflow_Schemas {
 		$p['updated']         = self::integer();
 		$p['preparation']     = self::object(
 			[
-				'format'        => self::string( [ 'csv', 'json', 'xml', 'xlsx', 'ods' ] ),
+				'format'        => self::string( [ 'csv', 'json', 'xml', 'xlsx', 'ods', 'markdown' ] ),
 				'phase'         => self::string( [ 'indexing', 'preparing', 'ready' ] ),
 				'prepared_rows' => self::integer(),
 				'indexed_rows'  => self::integer(),
