@@ -435,6 +435,8 @@ class Workflow_Schemas {
 		$p['allowed_actions'] = self::items( self::string() );
 		$required             = array_keys( $p );
 		$p['is_favorite']     = [ 'type' => 'boolean' ];
+		// Login of the account that started the job.
+		$p['user']            = self::string();
 		$p['created']         = self::integer();
 		$p['updated']         = self::integer();
 		$p['preparation']     = self::object(
