@@ -932,14 +932,20 @@ const ImportModule = {
 
 				// A known third-party export was rewritten into native columns.
 				if (
-					[ 'shopify', 'shopify_customers', 'wix' ].includes(
+					[ 'shopify', 'shopify_customers', 'wix', 'squarespace' ].includes(
 						result.converted_from
 					) &&
 					result.conversion
 				) {
 					const counts = result.conversion;
 					const productsText =
-						result.converted_from === 'wix'
+						result.converted_from === 'squarespace'
+							? rslIeData.i18n.squarespaceExportConverted ||
+							  __(
+									'Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: result.converted_from === 'wix'
 							? rslIeData.i18n.wixExportConverted ||
 							  __(
 									'Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',

@@ -16383,3 +16383,7 @@ msgstr "Не вдалося перемістити елемент у кошик.
 #, php-format,js-format
 msgid "Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
 msgstr "Виявлено експорт товарів Wix Stores: %1$s рядків об'єднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
+
+#, php-format,js-format
+msgid "Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Виявлено експорт товарів Squarespace: %1$s рядків об'єднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
