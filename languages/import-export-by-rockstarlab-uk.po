@@ -16391,3 +16391,30 @@ msgstr "Виявлено експорт товарів Squarespace: %1$s ряд�
 #, php-format,js-format
 msgid "Images from the ZIP: %s files named in the data were added to the Media Library and linked."
 msgstr "Картинки з ZIP: %s файлів, названих у даних, додано до медіатеки й повʼязано."
+
+msgid "One .md file per post in a ZIP, for Hugo or Jekyll"
+msgstr "Один файл .md на запис у ZIP, для Hugo або Jekyll"
+
+msgid "Markdown Options"
+msgstr "Налаштування Markdown"
+
+msgid "Site generator"
+msgstr "Генератор сайту"
+
+msgid "Hugo: content/posts/slug.md"
+msgstr "Hugo: content/posts/slug.md"
+
+msgid "Jekyll: _posts/date-slug.md"
+msgstr "Jekyll: _posts/date-slug.md"
+
+msgid "The content becomes Markdown; title, date, slug, excerpt, categories, tags and the other chosen fields go into the front matter."
+msgstr "Текст стає Markdown; заголовок, дата, ярлик, уривок, рубрики, мітки та інші вибрані поля потрапляють у front matter."
+
+msgid "The ZIP extension of PHP is needed for a Markdown export."
+msgstr "Для вивантаження в Markdown потрібне розширення PHP ZIP."
+
+msgid "Cannot write the Markdown export file."
+msgstr "Не вдалося записати файл вивантаження Markdown."
+
+msgid "Markdown is an export format; it cannot be imported."
+msgstr "Markdown це формат вивантаження, його не можна імпортувати."

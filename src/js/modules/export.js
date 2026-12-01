@@ -2291,6 +2291,8 @@ const ExportModule = {
 					spreadsheet_include_header: jQuery(
 						'[name="spreadsheet_include_header"]'
 					).is( ':checked' ),
+					markdown_flavor:
+						jQuery( '[name="markdown_flavor"]' ).val() || 'hugo',
 				},
 				options: {
 					custom_export_file_name: customExportFileName,
