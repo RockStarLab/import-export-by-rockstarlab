@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.11 =
+* New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
+
 = 2.3.10 =
 * Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
 

@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.11
+
+* New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
+
 ### 2.3.10
 
 * Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
@@ -357,10 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * New: images in the ZIP. Upload a ZIP with one CSV or JSON file and the images it names by file name (cup.jpg or images/cup.jpg, also in lists such as a gallery): those images are added to the Media Library and the file gets their URLs, so featured images and galleries come from the ZIP. Images not named in the data are not added; the same image uploaded again reuses its attachment.
 
-### 2.3.6
-
-* New: a product export from Squarespace is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.10 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.11 |
 
 ---
 

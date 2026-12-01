@@ -207,6 +207,8 @@ class Job_Controller extends Base_Controller {
 
 			$job->job_name    = isset( $job->job_name ) ? (string) $job->job_name : '';
 			$job->is_favorite = in_array( (int) $job->id, $favorite_ids, true );
+			// Who started the job: a separate account for an AI agent shows up here.
+			$job->user_login = \RockStarLab\ImportExport\Service\Job_Service::user_login( (int) ( $job->user_id ?? 0 ) );
 
 			// Aliases for JS layer; prefer the canonical counters when present.
 			$job->success_items = (int) ( $job->success_items ?? $job->imported_items ?? 0 );

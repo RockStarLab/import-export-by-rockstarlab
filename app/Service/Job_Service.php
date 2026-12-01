@@ -269,6 +269,10 @@ class Job_Service {
 			'allowed_actions'    => apply_filters( 'rsl_ie_job_domain_actions', $actions, $job ),
 			'poll_after_seconds' => in_array( $job->status, [ 'pending', 'processing' ], true ) ? 2 : 0,
 		];
+		$login = self::user_login( (int) ( $job->user_id ?? 0 ) );
+		if ( '' !== $login ) {
+			$snapshot['user'] = $login;
+		}
 		// Imports also tell new items from updated ones, as the import screen does.
 		if ( 'import' === $job->type && is_array( $result ) ) {
 			foreach ( [ 'created', 'updated' ] as $key ) {
@@ -285,6 +289,24 @@ class Job_Service {
 			$snapshot['remote_upload'] = array_intersect_key( $result['remote_upload'], array_flip( [ 'status', 'server', 'path', 'size', 'error' ] ) );
 		}
 		return $snapshot;
+	}
+
+	/**
+	 * Login of the user who started a job, '' for system jobs and deleted users.
+	 *
+	 * @param int $user_id User ID.
+	 * @return string
+	 */
+	public static function user_login( $user_id ) {
+		static $logins = [];
+		if ( $user_id < 1 ) {
+			return '';
+		}
+		if ( ! isset( $logins[ $user_id ] ) ) {
+			$user                = get_userdata( $user_id );
+			$logins[ $user_id ] = $user ? (string) $user->user_login : '';
+		}
+		return $logins[ $user_id ];
 	}
 
 	/**
