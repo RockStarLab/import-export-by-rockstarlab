@@ -1009,7 +1009,9 @@ const ImportModule = {
 						)
 					).replace( '%s', parseInt( result.zip_media, 10 ) );
 					Utils.showNotice( Utils.escapeHtml( mediaText ), 'info' );
-					jQuery( '.rsl-ie-file-conversion' ).text( mediaText ).show();
+					jQuery( '.rsl-ie-file-conversion' )
+						.text( mediaText )
+						.show();
 				}
 
 				// Records found deeper in a JSON file (for example a Ghost export).
