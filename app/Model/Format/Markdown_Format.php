@@ -127,6 +127,11 @@ class Markdown_Format implements File_Format_Interface {
 			$slug = 'post-' . ( $index + 1 );
 		}
 		if ( 'jekyll' === $flavor ) {
+			// Jekyll publishes every file in _posts unless it says published: false.
+			if ( ! empty( $front['draft'] ) ) {
+				unset( $front['draft'] );
+				$front['published'] = false;
+			}
 			$front = [ 'layout' => 'post' ] + $front;
 			$day   = preg_match( '/^(\d{4}-\d{2}-\d{2})/', (string) ( $front['date'] ?? '' ), $m ) ? $m[1] : gmdate( 'Y-m-d' );
 			$name  = '_posts/' . $day . '-' . $slug . '.md';
