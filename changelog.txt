@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.10 =
+* Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
+
 = 2.3.9 =
 * New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
 
