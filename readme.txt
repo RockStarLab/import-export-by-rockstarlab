@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.6
+Stable tag: 2.3.7
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.7 =
+* New: images in the ZIP. Upload a ZIP with one CSV or JSON file and the images it names by file name (cup.jpg or images/cup.jpg, also in lists such as a gallery): those images are added to the Media Library and the file gets their URLs, so featured images and galleries come from the ZIP. Images not named in the data are not added; the same image uploaded again reuses its attachment.
+
 = 2.3.6 =
 * New: a product export from Squarespace is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
 
@@ -294,8 +297,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.3.3 =
 * Export of users: new filters Comments Count and WooCommerce Orders Count (with Import Export PRO).
-
-= 2.3.2 =
-* Excel (XLSX) export: dates and date-times are written as real Excel dates with a yyyy-mm-dd format, so they sort, filter and group as dates; importing the file reads the same text back.
 
 Older versions: see changelog.txt in the plugin folder.

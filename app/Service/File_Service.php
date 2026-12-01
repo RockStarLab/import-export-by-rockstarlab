@@ -570,6 +570,9 @@ class File_Service {
 					$record['file_name'] = $extracted['file_name'];
 					$record['format']    = $extracted['format'];
 					$path                = $extracted['path'];
+					if ( ! empty( $extracted['zip_media'] ) ) {
+						$record['zip_media'] = (int) $extracted['zip_media'];
+					}
 				}
 				$prepared = $this->prepare_source( $path, $dir, $record );
 				if ( is_wp_error( $prepared ) ) {
@@ -962,10 +965,13 @@ class File_Service {
 				wp_delete_file( $output );
 				return File_Store::error( 'zip_integrity' );
 			}
+			// Images packed next to a CSV or JSON file and named in it by file name.
+			$media = \RockStarLab\ImportExport\Helper\Zip_Media::link( $zip, $output, $entry['format'] );
 			return [
 				'path'      => $output,
 				'file_name' => sanitize_file_name( basename( $entry['name'] ) ),
 				'format'    => $entry['format'],
+				'zip_media' => $media,
 			];
 		} finally {
 			$zip->close();
@@ -1407,7 +1413,7 @@ class File_Service {
 	 * @return array
 	 */
 	private function describe( array $record ) {
-		$result = array_intersect_key( $record, array_flip( [ 'file_id', 'file_name', 'format', 'purpose', 'status', 'file_size', 'expected_bytes', 'total_chunks', 'converted_from', 'conversion', 'records_path' ] ) ) + [ 'received_chunks' => $record['received_chunks'] ?? count( $record['chunks'] ?? [] ) ];
+		$result = array_intersect_key( $record, array_flip( [ 'file_id', 'file_name', 'format', 'purpose', 'status', 'file_size', 'expected_bytes', 'total_chunks', 'converted_from', 'conversion', 'records_path', 'zip_media' ] ) ) + [ 'received_chunks' => $record['received_chunks'] ?? count( $record['chunks'] ?? [] ) ];
 		if ( 'export' === $record['purpose'] && 'ready' === $record['status'] ) {
 			$result['download_url']         = rest_url( 'rsl-ie/v1/files/' . $record['file_id'] . '/download' );
 			$result['browser_download_url'] = add_query_arg(

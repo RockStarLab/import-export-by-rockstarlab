@@ -932,9 +932,12 @@ const ImportModule = {
 
 				// A known third-party export was rewritten into native columns.
 				if (
-					[ 'shopify', 'shopify_customers', 'wix', 'squarespace' ].includes(
-						result.converted_from
-					) &&
+					[
+						'shopify',
+						'shopify_customers',
+						'wix',
+						'squarespace',
+					].includes( result.converted_from ) &&
 					result.conversion
 				) {
 					const counts = result.conversion;
@@ -994,6 +997,19 @@ const ImportModule = {
 					jQuery( '.rsl-ie-file-conversion' )
 						.text( conversionText )
 						.show();
+				}
+
+				// Images packed in the ZIP and named in the data file.
+				if ( parseInt( result.zip_media, 10 ) > 0 ) {
+					const mediaText = (
+						rslIeData.i18n.zipMediaLinked ||
+						__(
+							'Images from the ZIP: %s files named in the data were added to the Media Library and linked.',
+							'import-export-by-rockstarlab'
+						)
+					).replace( '%s', parseInt( result.zip_media, 10 ) );
+					Utils.showNotice( Utils.escapeHtml( mediaText ), 'info' );
+					jQuery( '.rsl-ie-file-conversion' ).text( mediaText ).show();
 				}
 
 				// Records found deeper in a JSON file (for example a Ghost export).
