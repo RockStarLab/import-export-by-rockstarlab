@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.13
+
+Import screen: shows a notice when a converted Magento product export is uploaded.
+
 ### 2.3.12
 
 Import screen: shows a notice when a converted Ecwid product export is uploaded.
@@ -357,10 +361,6 @@ Import screen: shows a notice when a converted Ecwid product export is uploaded.
 
 * New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
 
-### 2.3.8
-
-* Fix: WP-CLI and AI agent imports map a column named after a custom field (cta_url, as this plugin exports it) to that field when posts of the type already use it; before, such a column was skipped unless it was called meta_cta_url.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.12 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.13 |
 
 ---
 
