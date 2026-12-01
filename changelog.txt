@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.4 =
+* New: a product export from Wix Stores is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
+
 = 2.3.3 =
 * Export of users: new filters Comments Count and WooCommerce Orders Count (with Import Export PRO).
 
