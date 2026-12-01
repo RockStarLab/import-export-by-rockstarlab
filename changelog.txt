@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.5 =
+* New: Product export fields date_on_sale_from and date_on_sale_to, the scheduled sale dates as 2027-01-02 00:00:00 in the site time zone, the same format the product import reads.
+
 = 2.3.4 =
 * New: a product export from Wix Stores is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
 

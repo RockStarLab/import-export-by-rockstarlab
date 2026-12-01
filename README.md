@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.5
+
+* New: Product export fields date_on_sale_from and date_on_sale_to, the scheduled sale dates as 2027-01-02 00:00:00 in the site time zone, the same format the product import reads.
+
 ### 2.3.4
 
 * New: a product export from Wix Stores is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
@@ -357,10 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
 
-### 2.3.0
-
-* New: Pods post types. The fields of a Pods post type stored as post meta (text, number, date, Yes/No, simple lists and more) are listed for mapping before any item has data, and Auto Map matches them by label. Yes/No values and list labels such as "Washed" are saved as the values Pods expects.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.4 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.5 |
 
 ---
 

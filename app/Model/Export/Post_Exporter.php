@@ -209,6 +209,8 @@ class Post_Exporter extends Abstract_Exporter {
 			'sku',
 			'regular_price',
 			'sale_price',
+			'date_on_sale_from',
+			'date_on_sale_to',
 			'tax_status',
 			'tax_class',
 			'stock_quantity',
@@ -337,7 +339,7 @@ class Post_Exporter extends Abstract_Exporter {
 	 * @return string[]
 	 */
 	public static function product_default_fields() {
-		return [ 'product_type', 'sku', 'global_unique_id', 'regular_price', 'sale_price', 'tax_status', 'tax_class', 'manage_stock', 'stock_quantity', 'stock_status', 'backorders', 'weight', 'length', 'width', 'height', 'shipping_class', 'virtual', 'downloadable', 'product_url', 'button_text', 'featured', 'visibility', 'product_gallery', 'product_cat', 'product_tag', 'product_brand', 'product_attributes', 'variations', 'grouped_products', 'upsell_skus', 'crosssell_skus', 'default_attributes', 'parent_sku', '_product_image_gallery', '_sale_price_dates_from', '_sale_price_dates_to', '_downloadable_files', '_download_limit', '_download_expiry', '_purchase_note', '_sold_individually', '_low_stock_amount' ];
+		return [ 'product_type', 'sku', 'global_unique_id', 'regular_price', 'sale_price', 'date_on_sale_from', 'date_on_sale_to', 'tax_status', 'tax_class', 'manage_stock', 'stock_quantity', 'stock_status', 'backorders', 'weight', 'length', 'width', 'height', 'shipping_class', 'virtual', 'downloadable', 'product_url', 'button_text', 'featured', 'visibility', 'product_gallery', 'product_cat', 'product_tag', 'product_brand', 'product_attributes', 'variations', 'grouped_products', 'upsell_skus', 'crosssell_skus', 'default_attributes', 'parent_sku', '_product_image_gallery', '_sale_price_dates_from', '_sale_price_dates_to', '_downloadable_files', '_download_limit', '_download_expiry', '_purchase_note', '_sold_individually', '_low_stock_amount' ];
 	}
 
 	/**
@@ -3326,6 +3328,8 @@ class Post_Exporter extends Abstract_Exporter {
 							'_global_unique_id'      => 'get_global_unique_id',
 							'regular_price'          => 'get_regular_price',
 							'sale_price'             => 'get_sale_price',
+							'date_on_sale_from'      => 'get_date_on_sale_from',
+							'date_on_sale_to'        => 'get_date_on_sale_to',
 							'tax_status'             => 'get_tax_status',
 							'tax_class'              => 'get_tax_class',
 							'stock_quantity'         => 'get_stock_quantity',
@@ -3353,6 +3357,10 @@ class Post_Exporter extends Abstract_Exporter {
 							if ( method_exists( $wc_product, $method ) ) {
 								$value = $wc_product->$method();
 
+								// Sale schedule dates in the site time zone, as the importer reads them.
+								if ( $value instanceof \WC_DateTime ) {
+									$value = $value->date( 'Y-m-d H:i:s' );
+								}
 								// Convert boolean values to yes/no
 								if ( is_bool( $value ) ) {
 									$value = $value ? 'yes' : 'no';
