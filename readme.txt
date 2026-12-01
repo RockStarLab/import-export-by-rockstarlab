@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.11
+Stable tag: 2.3.12
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.12 =
+Import screen: shows a notice when a converted Ecwid product export is uploaded.
+
 = 2.3.11 =
 * New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
 
@@ -294,8 +297,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.3.8 =
 * Fix: WP-CLI and AI agent imports map a column named after a custom field (cta_url, as this plugin exports it) to that field when posts of the type already use it; before, such a column was skipped unless it was called meta_cta_url.
-
-= 2.3.7 =
-* New: images in the ZIP. Upload a ZIP with one CSV or JSON file and the images it names by file name (cup.jpg or images/cup.jpg, also in lists such as a gallery): those images are added to the Media Library and the file gets their URLs, so featured images and galleries come from the ZIP. Images not named in the data are not added; the same image uploaded again reuses its attachment.
 
 Older versions: see changelog.txt in the plugin folder.
