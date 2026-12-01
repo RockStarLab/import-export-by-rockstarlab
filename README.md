@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.8
+
+* Fix: WP-CLI and AI agent imports map a column named after a custom field (cta_url, as this plugin exports it) to that field when posts of the type already use it; before, such a column was skipped unless it was called meta_cta_url.
+
 ### 2.3.7
 
 * New: images in the ZIP. Upload a ZIP with one CSV or JSON file and the images it names by file name (cup.jpg or images/cup.jpg, also in lists such as a gallery): those images are added to the Media Library and the file gets their URLs, so featured images and galleries come from the ZIP. Images not named in the data are not added; the same image uploaded again reuses its attachment.
@@ -357,10 +361,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 * New: a product export from Wix Stores is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
 
-### 2.3.3
-
-* Export of users: new filters Comments Count and WooCommerce Orders Count (with Import Export PRO).
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.7 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.8 |
 
 ---
 
