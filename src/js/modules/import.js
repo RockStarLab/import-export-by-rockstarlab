@@ -932,21 +932,27 @@ const ImportModule = {
 
 				// A known third-party export was rewritten into native columns.
 				if (
-					[ 'shopify', 'shopify_customers' ].includes(
+					[ 'shopify', 'shopify_customers', 'wix' ].includes(
 						result.converted_from
 					) &&
 					result.conversion
 				) {
 					const counts = result.conversion;
-					const conversionText =
-						result.converted_from === 'shopify'
-							? (
-									rslIeData.i18n.shopifyExportConverted ||
-									__(
-										'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-										'import-export-by-rockstarlab'
-									)
+					const productsText =
+						result.converted_from === 'wix'
+							? rslIeData.i18n.wixExportConverted ||
+							  __(
+									'Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
 							  )
+							: rslIeData.i18n.shopifyExportConverted ||
+							  __(
+									'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  );
+					const conversionText =
+						result.converted_from !== 'shopify_customers'
+							? productsText
 									.replace(
 										'%1$s',
 										parseInt( counts.source_rows, 10 ) || 0

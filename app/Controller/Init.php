@@ -414,6 +414,7 @@ class Init {
 					'fileUploadedSuccessfully'          => __( 'File uploaded successfully', 'import-export-by-rockstarlab' ),
 					/* translators: 1: Shopify CSV rows, 2: products, 3: variations. */
 					'shopifyExportConverted'            => __( 'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.', 'import-export-by-rockstarlab' ),
+					'wixExportConverted'                => __( 'Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.', 'import-export-by-rockstarlab' ),
 					/* translators: 1: customers in the Shopify CSV, 2: customers without an email address. */
 					'fileUrlInvalid'                    => __( 'Enter a full http:// or https:// address of the file.', 'import-export-by-rockstarlab' ),
 					'fileUrlDownloading'                => __( 'Downloading the file...', 'import-export-by-rockstarlab' ),

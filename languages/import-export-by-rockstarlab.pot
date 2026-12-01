@@ -16213,3 +16213,9 @@ msgstr ""
 #, js-format
 msgid "Remote post #%s"
 msgstr ""
+
+#: app/Controller/Init.php
+#: assets/js/app.js:2
+#, php-format,js-format
+msgid "Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr ""
