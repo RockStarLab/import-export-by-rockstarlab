@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.7 =
+* New: images in the ZIP. Upload a ZIP with one CSV or JSON file and the images it names by file name (cup.jpg or images/cup.jpg, also in lists such as a gallery): those images are added to the Media Library and the file gets their URLs, so featured images and galleries come from the ZIP. Images not named in the data are not added; the same image uploaded again reuses its attachment.
+
 = 2.3.6 =
 * New: a product export from Squarespace is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
 

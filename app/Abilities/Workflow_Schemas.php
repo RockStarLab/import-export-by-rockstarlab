@@ -491,6 +491,8 @@ class Workflow_Schemas {
 		// Set when the upload was rewritten into native rows (Shopify exports, JSON records found deeper in the file).
 		$p['converted_from'] = self::string();
 		$p['records_path']   = self::string();
+		// Images from the ZIP named in the data file and added to the Media Library.
+		$p['zip_media']      = self::integer();
 		$p['conversion']     = [
 			'type'                 => 'object',
 			'additionalProperties' => self::integer(),
