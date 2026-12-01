@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.5
+Stable tag: 2.3.6
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.6 =
+* New: a product export from Squarespace is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
+
 = 2.3.5 =
 * New: Product export fields date_on_sale_from and date_on_sale_to, the scheduled sale dates as 2027-01-02 00:00:00 in the site time zone, the same format the product import reads.
 
@@ -294,8 +297,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.3.2 =
 * Excel (XLSX) export: dates and date-times are written as real Excel dates with a yyyy-mm-dd format, so they sort, filter and group as dates; importing the file reads the same text back.
-
-= 2.3.1 =
-* Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
 
 Older versions: see changelog.txt in the plugin folder.
