@@ -267,6 +267,16 @@ class Main_Command {
 	 *   - ods
 	 *   - json
 	 *   - xml
+	 *   - markdown
+	 * ---
+	 *
+	 * [--flavor=<flavor>]
+	 * : With --format=markdown: file layout for Hugo (content/posts/<slug>.md) or Jekyll (_posts/<date>-<slug>.md).
+	 * ---
+	 * default: hugo
+	 * options:
+	 *   - hugo
+	 *   - jekyll
 	 * ---
 	 *
 	 * [--fields=<fields>]
@@ -337,7 +347,10 @@ class Main_Command {
 			'format'      => (string) ( $assoc['format'] ?? 'csv' ),
 			'options'     => $options,
 			'request_id'  => Cli_Helper::request_id( 'export' ),
-		);
+		];
+		if ( 'markdown' === $input['format'] ) {
+			$input['format_options'] = [ 'markdown_flavor' => 'jekyll' === ( $assoc['flavor'] ?? '' ) ? 'jekyll' : 'hugo' ];
+		}
 		if ( isset( $assoc['fields'] ) ) {
 			$input['fields'] = Cli_Helper::csv_list( $assoc['fields'] );
 		}

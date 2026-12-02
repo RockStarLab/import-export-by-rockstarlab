@@ -932,21 +932,50 @@ const ImportModule = {
 
 				// A known third-party export was rewritten into native columns.
 				if (
-					[ 'shopify', 'shopify_customers' ].includes(
-						result.converted_from
-					) &&
+					[
+						'shopify',
+						'shopify_customers',
+						'wix',
+						'squarespace',
+						'ecwid',
+						'magento',
+					].includes( result.converted_from ) &&
 					result.conversion
 				) {
 					const counts = result.conversion;
-					const conversionText =
-						result.converted_from === 'shopify'
-							? (
-									rslIeData.i18n.shopifyExportConverted ||
-									__(
-										'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-										'import-export-by-rockstarlab'
-									)
+					const productsText =
+						result.converted_from === 'magento'
+							? rslIeData.i18n.magentoExportConverted ||
+							  __(
+									'Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
 							  )
+							: result.converted_from === 'ecwid'
+							? rslIeData.i18n.ecwidExportConverted ||
+							  __(
+									'Ecwid product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: result.converted_from === 'squarespace'
+							? rslIeData.i18n.squarespaceExportConverted ||
+							  __(
+									'Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: result.converted_from === 'wix'
+							? rslIeData.i18n.wixExportConverted ||
+							  __(
+									'Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: rslIeData.i18n.shopifyExportConverted ||
+							  __(
+									'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  );
+					const conversionText =
+						result.converted_from !== 'shopify_customers'
+							? productsText
 									.replace(
 										'%1$s',
 										parseInt( counts.source_rows, 10 ) || 0
@@ -981,6 +1010,21 @@ const ImportModule = {
 					// Keep the explanation next to the file after the notice fades.
 					jQuery( '.rsl-ie-file-conversion' )
 						.text( conversionText )
+						.show();
+				}
+
+				// Images packed in the ZIP and named in the data file.
+				if ( parseInt( result.zip_media, 10 ) > 0 ) {
+					const mediaText = (
+						rslIeData.i18n.zipMediaLinked ||
+						__(
+							'Images from the ZIP: %s files named in the data were added to the Media Library and linked.',
+							'import-export-by-rockstarlab'
+						)
+					).replace( '%s', parseInt( result.zip_media, 10 ) );
+					Utils.showNotice( Utils.escapeHtml( mediaText ), 'info' );
+					jQuery( '.rsl-ie-file-conversion' )
+						.text( mediaText )
 						.show();
 				}
 

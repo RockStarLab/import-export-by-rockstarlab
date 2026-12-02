@@ -369,10 +369,10 @@ class Workflow_Schemas {
 	 * @return array
 	 */
 	public static function export_input( $start = false ) {
-		$b        = array( 'type' => 'boolean' );
-		$p        = array(
-			'export_type'     => self::string( array( 'post', 'page', 'comment', 'media', 'urls', 'form_entries' ) ),
-			'format'          => self::string( array( 'csv', 'json', 'xml', 'xlsx', 'ods' ) ),
+		$b        = [ 'type' => 'boolean' ];
+		$p        = [
+			'export_type'     => self::string( [ 'post', 'page', 'comment', 'media', 'urls', 'form_entries' ] ),
+			'format'          => self::string( [ 'csv', 'json', 'xml', 'xlsx', 'ods', 'markdown' ] ),
 			'fields'          => self::items( self::string() ),
 			'options'         => self::export_options(),
 			'filters'         => self::filters(),
@@ -412,7 +412,9 @@ class Workflow_Schemas {
 					'spreadsheet_include_header' => $b,
 					'json_pretty_print'          => $b,
 					'xml_pretty_print'           => $b,
-				)
+					// Markdown export: file layout for Hugo (content/posts/) or Jekyll (_posts/).
+					'markdown_flavor'            => self::string( [ 'hugo', 'jekyll' ] ),
+				]
 			),
 		);
 		$required = array( 'export_type' );
@@ -435,13 +437,15 @@ class Workflow_Schemas {
 		$p['progress']        = array( 'type' => 'number' );
 		$p['allowed_actions'] = self::items( self::string() );
 		$required             = array_keys( $p );
-		$p['is_favorite']     = array( 'type' => 'boolean' );
+		$p['is_favorite']     = [ 'type' => 'boolean' ];
+		// Login of the account that started the job.
+		$p['user']            = self::string();
 		$p['created']         = self::integer();
 		$p['updated']         = self::integer();
 		$p['preparation']     = self::object(
-			array(
-				'format'        => self::string( array( 'csv', 'json', 'xml', 'xlsx', 'ods' ) ),
-				'phase'         => self::string( array( 'indexing', 'preparing', 'ready' ) ),
+			[
+				'format'        => self::string( [ 'csv', 'json', 'xml', 'xlsx', 'ods', 'markdown' ] ),
+				'phase'         => self::string( [ 'indexing', 'preparing', 'ready' ] ),
 				'prepared_rows' => self::integer(),
 				'indexed_rows'  => self::integer(),
 			),
@@ -494,7 +498,9 @@ class Workflow_Schemas {
 		// Set when the upload was rewritten into native rows (Shopify exports, JSON records found deeper in the file).
 		$p['converted_from'] = self::string();
 		$p['records_path']   = self::string();
-		$p['conversion']     = array(
+		// Images from the ZIP named in the data file and added to the Media Library.
+		$p['zip_media']      = self::integer();
+		$p['conversion']     = [
 			'type'                 => 'object',
 			'additionalProperties' => self::integer(),
 		);

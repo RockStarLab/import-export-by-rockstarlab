@@ -107,6 +107,7 @@ class Format_Factory {
 			'xlsx' => Spreadsheet_Format::class,
 			'ods'  => Spreadsheet_Format::class,
 			'xml'  => XML_Format::class,
+			'markdown' => Markdown_Format::class,
 		];
 
 		if ( ! isset( $class_map[ $format ] ) ) {
@@ -161,7 +162,7 @@ class Format_Factory {
 	 * @return array Array of format names
 	 */
 	public static function get_supported_formats() {
-		return [ 'csv', 'json', 'xlsx', 'ods', 'xml' ];
+		return [ 'csv', 'json', 'xlsx', 'ods', 'xml', 'markdown' ];
 	}
 
 	/**

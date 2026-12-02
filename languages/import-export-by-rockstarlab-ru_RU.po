@@ -16379,3 +16379,50 @@ msgstr "Не удалось восстановить элемент из кор�
 
 msgid "The item could not be moved to the Trash."
 msgstr "Не удалось переместить элемент в корзину."
+
+#, php-format,js-format
+msgid "Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Обнаружен экспорт товаров Wix Stores: %1$s строк объединены в %2$s товаров с %3$s вариациями. Импортируйте его как «Товары WooCommerce», и автосопоставление подберёт все столбцы."
+
+#, php-format,js-format
+msgid "Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Обнаружен экспорт товаров Squarespace: %1$s строк объединены в %2$s товаров с %3$s вариациями. Импортируйте его как «Товары WooCommerce», и автосопоставление подберёт все столбцы."
+
+#, php-format,js-format
+msgid "Images from the ZIP: %s files named in the data were added to the Media Library and linked."
+msgstr "Картинки из ZIP: %s файлов, названных в данных, добавлены в медиатеку и связаны."
+
+msgid "One .md file per post in a ZIP, for Hugo or Jekyll"
+msgstr "Один файл .md на запись в ZIP, для Hugo или Jekyll"
+
+msgid "Markdown Options"
+msgstr "Настройки Markdown"
+
+msgid "Site generator"
+msgstr "Генератор сайта"
+
+msgid "Hugo: content/posts/slug.md"
+msgstr "Hugo: content/posts/slug.md"
+
+msgid "Jekyll: _posts/date-slug.md"
+msgstr "Jekyll: _posts/date-slug.md"
+
+msgid "The content becomes Markdown; title, date, slug, excerpt, categories, tags and the other chosen fields go into the front matter."
+msgstr "Текст становится Markdown; заголовок, дата, ярлык, отрывок, рубрики, метки и другие выбранные поля попадают во front matter."
+
+msgid "The ZIP extension of PHP is needed for a Markdown export."
+msgstr "Для выгрузки в Markdown нужно расширение PHP ZIP."
+
+msgid "Cannot write the Markdown export file."
+msgstr "Не удалось записать файл выгрузки Markdown."
+
+msgid "Markdown is an export format; it cannot be imported."
+msgstr "Markdown это формат выгрузки, его нельзя импортировать."
+
+#, php-format,js-format
+msgid "Ecwid product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Обнаружен экспорт товаров Ecwid: %1$s строк объединены в %2$s товаров с %3$s вариациями. Импортируйте его как «Товары WooCommerce», и автосопоставление подберёт все столбцы."
+
+#, php-format,js-format
+msgid "Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Обнаружен экспорт товаров Magento: %1$s строк объединены в %2$s товаров с %3$s вариациями. Импортируйте его как «Товары WooCommerce», и автосопоставление подберёт все столбцы."
