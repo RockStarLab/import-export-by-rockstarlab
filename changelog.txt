@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.14 =
+Import screen: shows a notice when a converted Easy Digital Downloads export is uploaded.
+
 = 2.3.13 =
 Import screen: shows a notice when a converted Magento product export is uploaded.
 

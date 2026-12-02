@@ -939,12 +939,19 @@ const ImportModule = {
 						'squarespace',
 						'ecwid',
 						'magento',
+						'edd',
 					].includes( result.converted_from ) &&
 					result.conversion
 				) {
 					const counts = result.conversion;
 					const productsText =
-						result.converted_from === 'magento'
+						result.converted_from === 'edd'
+							? rslIeData.i18n.eddExportConverted ||
+							  __(
+									'Easy Digital Downloads export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: result.converted_from === 'magento'
 							? rslIeData.i18n.magentoExportConverted ||
 							  __(
 									'Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
