@@ -16426,3 +16426,7 @@ msgstr "Виявлено експорт товарів Ecwid: %1$s рядків 
 #, php-format,js-format
 msgid "Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
 msgstr "Виявлено експорт товарів Magento: %1$s рядків обʼєднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
+
+#, php-format,js-format
+msgid "Easy Digital Downloads export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Виявлено експорт Easy Digital Downloads: %1$s рядків обʼєднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."

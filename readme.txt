@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.13
+Stable tag: 2.3.14
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.14 =
+Import screen: shows a notice when a converted Easy Digital Downloads export is uploaded.
+
 = 2.3.13 =
 Import screen: shows a notice when a converted Magento product export is uploaded.
 
@@ -294,8 +297,5 @@ Import screen: shows a notice when a converted Ecwid product export is uploaded.
 
 = 2.3.10 =
 * Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
-
-= 2.3.9 =
-* New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
 
 Older versions: see changelog.txt in the plugin folder.
