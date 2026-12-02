@@ -388,7 +388,24 @@ class Workflow_Service {
 			return $header; }
 		if ( 0 === strpos( $header, 'meta_' ) && strlen( $header ) > 5 ) {
 			return $header; }
+		// A custom field exported by its own name ("cta_url"): the column updates that field when
+		// posts of this type already use it, so an export can be imported back without a mapping.
+		if ( preg_match( '/^[A-Za-z][A-Za-z0-9_\-]{0,190}$/', $header ) && self::post_type_uses_meta( $type, $header ) ) {
+			return 'meta_' . $header; }
 		return '';
+	}
+
+	/**
+	 * Whether any post of a type has a custom field with this key.
+	 *
+	 * @param string $type Post type.
+	 * @param string $key Meta key.
+	 * @return bool
+	 */
+	private static function post_type_uses_meta( $type, $key ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- One indexed lookup per unmatched column.
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND p.post_type = %s LIMIT 1", $key, $type ) );
 	}
 	/**
 	 * Decode a bounded JSON chunk into the File Service streaming interface.

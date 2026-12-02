@@ -333,7 +333,13 @@ const JobsLogModule = {
 						}
 					</div>
 				</td>
-				<td class="column-created">${ this.formatDate( job.created_at ) }</td>
+				<td class="column-created">${ this.formatDate( job.created_at ) }${
+					job.user_login
+						? `<div class="rsl-ie-job-user" style="color:#646970;font-size:12px;">${ this.escapeHtml(
+								job.user_login
+						  ) }</div>`
+						: ''
+				}</td>
 				<td class="column-elapsed">${ job.elapsed_time || '-' }</td>
 				<td class="column-actions">${ actions }</td>
 			</tr>

@@ -341,25 +341,25 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
-### 2.3.1
+### 2.3.13
 
-* Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
+Import screen: shows a notice when a converted Magento product export is uploaded.
 
-### 2.3.0
+### 2.3.12
 
-* New: Pods post types. The fields of a Pods post type stored as post meta (text, number, date, Yes/No, simple lists and more) are listed for mapping before any item has data, and Auto Map matches them by label. Yes/No values and list labels such as "Washed" are saved as the values Pods expects.
+Import screen: shows a notice when a converted Ecwid product export is uploaded.
 
-### 2.2.99
+### 2.3.11
 
-* New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
+* New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
 
-### 2.2.98
+### 2.3.10
 
-* New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
+* Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
 
-### 2.2.97
+### 2.3.9
 
-* New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
+* New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
 
 Older versions: see changelog.txt in the plugin folder.
 
@@ -369,7 +369,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.1 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.13 |
 
 ---
 

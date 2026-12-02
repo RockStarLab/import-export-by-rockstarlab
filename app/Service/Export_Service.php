@@ -426,6 +426,8 @@ class Export_Service {
 		$name = $name ? $name : 'export-' . $job_id;
 		// Tab-separated files get .tsv, the extension Google Merchant Center and spreadsheet apps expect.
 		$extension = ( 'csv' === $format && "\t" === ( $options['csv_delimiter'] ?? ',' ) ) ? 'tsv' : $format;
+		// A Markdown export is a ZIP with one .md file per post.
+		$extension = 'markdown' === $format ? 'zip' : $extension;
 		$info      = File_Service::export_target( $job_id, $name . '.' . $extension );
 		if ( is_wp_error( $info ) ) {
 			return $info;
@@ -467,6 +469,8 @@ class Export_Service {
 					// A byte order mark lets Excel recognise UTF-8 (accents, emojis) when it opens the file.
 					$formatter_options['use_bom'] = ! empty( $options['csv_use_bom'] );
 				}
+			} elseif ( 'markdown' === $format ) {
+				$formatter_options['flavor'] = 'jekyll' === ( $options['markdown_flavor'] ?? '' ) ? 'jekyll' : 'hugo';
 			} else {
 				$formatter_options['pretty_print'] = ! empty( $options[ $format . '_pretty_print' ] );
 			}

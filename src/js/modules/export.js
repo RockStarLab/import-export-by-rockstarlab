@@ -2291,6 +2291,8 @@ const ExportModule = {
 					spreadsheet_include_header: jQuery(
 						'[name="spreadsheet_include_header"]'
 					).is( ':checked' ),
+					markdown_flavor:
+						jQuery( '[name="markdown_flavor"]' ).val() || 'hugo',
 				},
 				options: {
 					custom_export_file_name: customExportFileName,
@@ -4335,6 +4337,22 @@ const ExportModule = {
 						{
 							value: 'posts_count',
 							label: window.rslIeData.i18n.fieldPostsCount,
+							type: 'number',
+						},
+						{
+							value: 'comments_count',
+							label: __(
+								'Comments Count',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
+							value: 'order_count',
+							label: __(
+								'WooCommerce Orders Count',
+								'import-export-by-rockstarlab'
+							),
 							type: 'number',
 						},
 						{

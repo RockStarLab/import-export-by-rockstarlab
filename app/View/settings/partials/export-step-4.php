@@ -61,6 +61,15 @@ defined( 'ABSPATH' ) || exit;
 					<p><?php esc_html_e( 'Structured XML format for portable data exchange', 'import-export-by-rockstarlab' ); ?></p>
 				</div>
 			</label>
+
+			<label class="rsl-ie-format-option">
+				<input type="radio" name="format" value="markdown">
+				<div class="rsl-ie-format-card">
+					<span class="dashicons dashicons-editor-code"></span>
+					<h3>Markdown</h3>
+					<p><?php esc_html_e( 'One .md file per post in a ZIP, for Hugo or Jekyll', 'import-export-by-rockstarlab' ); ?></p>
+				</div>
+			</label>
 		</div>
 
 		<div class="rsl-ie-format-options">
@@ -117,6 +126,22 @@ defined( 'ABSPATH' ) || exit;
 								<input type="checkbox" name="json_pretty_print" checked>
 								<?php esc_html_e( 'Format with indentation for readability', 'import-export-by-rockstarlab' ); ?>
 							</label>
+						</td>
+					</tr>
+				</table>
+			</div>
+
+			<div class="rsl-ie-markdown-options" style="display:none;">
+				<h3><?php esc_html_e( 'Markdown Options', 'import-export-by-rockstarlab' ); ?></h3>
+				<table class="form-table">
+					<tr>
+						<th><?php esc_html_e( 'Site generator', 'import-export-by-rockstarlab' ); ?></th>
+						<td>
+							<select name="markdown_flavor">
+								<option value="hugo"><?php esc_html_e( 'Hugo: content/posts/slug.md', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="jekyll"><?php esc_html_e( 'Jekyll: _posts/date-slug.md', 'import-export-by-rockstarlab' ); ?></option>
+							</select>
+							<p class="description"><?php esc_html_e( 'The content becomes Markdown; title, date, slug, excerpt, categories, tags and the other chosen fields go into the front matter.', 'import-export-by-rockstarlab' ); ?></p>
 						</td>
 					</tr>
 				</table>

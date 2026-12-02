@@ -1,5 +1,41 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.13 =
+Import screen: shows a notice when a converted Magento product export is uploaded.
+
+= 2.3.12 =
+Import screen: shows a notice when a converted Ecwid product export is uploaded.
+
+= 2.3.11 =
+* New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
+
+= 2.3.10 =
+* Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
+
+= 2.3.9 =
+* New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
+
+= 2.3.8 =
+* Fix: WP-CLI and AI agent imports map a column named after a custom field (cta_url, as this plugin exports it) to that field when posts of the type already use it; before, such a column was skipped unless it was called meta_cta_url.
+
+= 2.3.7 =
+* New: images in the ZIP. Upload a ZIP with one CSV or JSON file and the images it names by file name (cup.jpg or images/cup.jpg, also in lists such as a gallery): those images are added to the Media Library and the file gets their URLs, so featured images and galleries come from the ZIP. Images not named in the data are not added; the same image uploaded again reuses its attachment.
+
+= 2.3.6 =
+* New: a product export from Squarespace is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
+
+= 2.3.5 =
+* New: Product export fields date_on_sale_from and date_on_sale_to, the scheduled sale dates as 2027-01-02 00:00:00 in the site time zone, the same format the product import reads.
+
+= 2.3.4 =
+* New: a product export from Wix Stores is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
+
+= 2.3.3 =
+* Export of users: new filters Comments Count and WooCommerce Orders Count (with Import Export PRO).
+
+= 2.3.2 =
+* Excel (XLSX) export: dates and date-times are written as real Excel dates with a yyyy-mm-dd format, so they sort, filter and group as dates; importing the file reads the same text back.
+
 = 2.3.1 =
 * Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
 
