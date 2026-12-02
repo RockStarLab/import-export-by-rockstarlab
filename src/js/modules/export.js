@@ -2291,6 +2291,8 @@ const ExportModule = {
 					spreadsheet_include_header: jQuery(
 						'[name="spreadsheet_include_header"]'
 					).is( ':checked' ),
+					markdown_flavor:
+						jQuery( '[name="markdown_flavor"]' ).val() || 'hugo',
 				},
 				options: {
 					custom_export_file_name: customExportFileName,
@@ -4338,6 +4340,22 @@ const ExportModule = {
 							type: 'number',
 						},
 						{
+							value: 'comments_count',
+							label: __(
+								'Comments Count',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
+							value: 'order_count',
+							label: __(
+								'WooCommerce Orders Count',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
 							value: 'user_registered',
 							label: window.rslIeData.i18n.fieldRegistrationDate,
 							type: 'date',
@@ -5247,6 +5265,22 @@ const ExportModule = {
 						{
 							value: 'total_sales',
 							label: window.rslIeData.i18n.fieldTotalSales,
+							type: 'number',
+						},
+						{
+							value: 'last_sale_date',
+							label: __(
+								'Last Sale Date',
+								'import-export-by-rockstarlab'
+							),
+							type: 'date',
+						},
+						{
+							value: 'days_without_sale',
+							label: __(
+								'Days Without a Sale',
+								'import-export-by-rockstarlab'
+							),
 							type: 'number',
 						},
 					],

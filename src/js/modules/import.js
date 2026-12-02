@@ -932,21 +932,50 @@ const ImportModule = {
 
 				// A known third-party export was rewritten into native columns.
 				if (
-					[ 'shopify', 'shopify_customers' ].includes(
-						result.converted_from
-					) &&
+					[
+						'shopify',
+						'shopify_customers',
+						'wix',
+						'squarespace',
+						'ecwid',
+						'magento',
+					].includes( result.converted_from ) &&
 					result.conversion
 				) {
 					const counts = result.conversion;
-					const conversionText =
-						result.converted_from === 'shopify'
-							? (
-									rslIeData.i18n.shopifyExportConverted ||
-									__(
-										'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-										'import-export-by-rockstarlab'
-									)
+					const productsText =
+						result.converted_from === 'magento'
+							? rslIeData.i18n.magentoExportConverted ||
+							  __(
+									'Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
 							  )
+							: result.converted_from === 'ecwid'
+							? rslIeData.i18n.ecwidExportConverted ||
+							  __(
+									'Ecwid product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: result.converted_from === 'squarespace'
+							? rslIeData.i18n.squarespaceExportConverted ||
+							  __(
+									'Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: result.converted_from === 'wix'
+							? rslIeData.i18n.wixExportConverted ||
+							  __(
+									'Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  )
+							: rslIeData.i18n.shopifyExportConverted ||
+							  __(
+									'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+									'import-export-by-rockstarlab'
+							  );
+					const conversionText =
+						result.converted_from !== 'shopify_customers'
+							? productsText
 									.replace(
 										'%1$s',
 										parseInt( counts.source_rows, 10 ) || 0
@@ -981,6 +1010,21 @@ const ImportModule = {
 					// Keep the explanation next to the file after the notice fades.
 					jQuery( '.rsl-ie-file-conversion' )
 						.text( conversionText )
+						.show();
+				}
+
+				// Images packed in the ZIP and named in the data file.
+				if ( parseInt( result.zip_media, 10 ) > 0 ) {
+					const mediaText = (
+						rslIeData.i18n.zipMediaLinked ||
+						__(
+							'Images from the ZIP: %s files named in the data were added to the Media Library and linked.',
+							'import-export-by-rockstarlab'
+						)
+					).replace( '%s', parseInt( result.zip_media, 10 ) );
+					Utils.showNotice( Utils.escapeHtml( mediaText ), 'info' );
+					jQuery( '.rsl-ie-file-conversion' )
+						.text( mediaText )
 						.show();
 				}
 
@@ -5365,6 +5409,15 @@ const ImportModule = {
 							labelEn: 'Parent Slug or Name',
 							type: 'string',
 						},
+						{
+							value: 'merge_into',
+							label: __(
+								'Merge Into (Slug or Name)',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Merge Into (Slug or Name)',
+							type: 'string',
+						},
 					],
 				},
 				{
@@ -8303,6 +8356,97 @@ const ImportModule = {
 				}
 			} );
 
+			// Files made for Really Simple CSV Importer: post_category (slugs),
+			// post_tags, tax_<taxonomy>, post_thumbnail and post_id, and every
+			// other column is a custom field.
+			const rsColumns = jQuery( '.rsl-ie-field-card' )
+				.toArray()
+				.map( ( card ) =>
+					String( jQuery( card ).data( 'source-field' ) || '' )
+						.replace( /^﻿/, '' )
+						.trim()
+				);
+			const isRsCsv =
+				'post' ===
+					jQuery( 'input[name="content_type"]:checked' ).val() &&
+				rsColumns.includes( 'post_title' ) &&
+				rsColumns.some(
+					( column ) =>
+						[
+							'post_category',
+							'post_tags',
+							'post_thumbnail',
+							'post_id',
+							'post_author_login',
+						].includes( column ) ||
+						/^tax_[a-z0-9_-]+$/.test( column )
+				);
+			if ( isRsCsv ) {
+				const $taxonomyTemplate = jQuery(
+					'.rsl-ie-custom-field-template[data-field-type="taxonomy"]'
+				).first();
+				const $metaTemplate = jQuery(
+					'.rsl-ie-custom-field-template[data-field-type="meta"]'
+				).first();
+				const known = {
+					post_id: 'id',
+					post_thumbnail: 'featured_image_url',
+					post_author_login: 'author_login',
+				};
+				rsColumns.forEach( ( column ) => {
+					const lower = column.toLowerCase();
+					// post_type names the content type chosen on step 1, not a custom field.
+					if (
+						! column ||
+						'post_type' === lower ||
+						targetByName.has( lower )
+					)
+						return;
+					if ( known[ lower ] ) {
+						const $known = targetByName.get( known[ lower ] );
+						if ( $known && $known.length ) {
+							targetByName.set( lower, $known );
+						}
+						return;
+					}
+					let taxonomy = null;
+					let format = 'name';
+					if ( 'post_category' === lower ) {
+						taxonomy = 'category';
+						format = 'slug';
+					} else if ( 'post_tags' === lower ) {
+						taxonomy = 'post_tag';
+					} else if ( /^tax_/.test( lower ) ) {
+						taxonomy = column.slice( 4 );
+					}
+					let $new = null;
+					if ( taxonomy && $taxonomyTemplate.length ) {
+						$new = this.addCustomFieldToGroup(
+							$taxonomyTemplate,
+							taxonomy,
+							'taxonomy',
+							false,
+							format
+						);
+					} else if (
+						! taxonomy &&
+						$metaTemplate.length &&
+						/^[a-z0-9_-]+$/i.test( column )
+					) {
+						$new = this.addCustomFieldToGroup(
+							$metaTemplate,
+							column,
+							'meta',
+							false,
+							''
+						);
+					}
+					if ( $new && $new.length ) {
+						targetByName.set( lower, $new );
+					}
+				} );
+			}
+
 			// PASS 0: Auto-create target fields for prefixed source columns
 			// (taxonomy_*, meta_*, acf_*) that don't yet have a matching target.
 			// This lets Pass 1 (exact match) pick them up automatically.
@@ -8622,6 +8766,7 @@ const ImportModule = {
 					'registration date',
 				],
 				// Category and term spreadsheets.
+				merge_into: [ 'merge into', 'merge with', 'replace with' ],
 				parent_slug: [
 					'parent slug',
 					'parent category',
@@ -8769,6 +8914,52 @@ const ImportModule = {
 				  }
 				: {};
 			const aliasLookup = new Map();
+			// WP Store Locator: store lists name the store and its address
+			// fields in many ways; "Store" must not fall to a partial match
+			// such as rank_math_primary_wpsl_store_category.
+			if (
+				'wpsl_stores' === jQuery( '#rsl-ie-custom-post-type' ).val()
+			) {
+				Object.entries( {
+					post_title: [
+						'store',
+						'store name',
+						'location',
+						'location name',
+						'branch',
+					],
+					meta_wpsl_address: [
+						'address',
+						'street',
+						'address 1',
+						'address line 1',
+					],
+					meta_wpsl_address2: [ 'address 2', 'address line 2' ],
+					meta_wpsl_state: [ 'state', 'province', 'region' ],
+					meta_wpsl_zip: [
+						'zip',
+						'zip code',
+						'postcode',
+						'post code',
+						'postal code',
+					],
+					meta_wpsl_lat: [ 'lat', 'latitude' ],
+					meta_wpsl_lng: [ 'lng', 'lon', 'long', 'longitude' ],
+					meta_wpsl_phone: [ 'phone', 'telephone', 'tel' ],
+					meta_wpsl_fax: [ 'fax' ],
+					meta_wpsl_email: [ 'email', 'e-mail', 'store email' ],
+					meta_wpsl_url: [
+						'website',
+						'web site',
+						'url',
+						'store url',
+					],
+				} ).forEach( ( [ targetKey, aliases ] ) =>
+					aliases.forEach( ( alias ) =>
+						aliasLookup.set( alias, targetKey )
+					)
+				);
+			}
 			Object.keys( headerAliases ).forEach( ( targetKey ) => {
 				headerAliases[ targetKey ].forEach( ( entry ) => {
 					// Translated aliases keep their capitals; headers are compared in lower case.
@@ -9970,7 +10161,11 @@ const ImportModule = {
 			if_not_exists:
 				jQuery( 'input[name="if_not_exists"]:checked' ).val() ||
 				'create',
-			post_status: jQuery( '[name="post_status"]' ).val(),
+			post_status: [ 'post', 'page', 'custom_post_types' ].includes(
+				jQuery( 'input[name="content_type"]:checked' ).val()
+			)
+				? jQuery( '[name="post_status"]' ).val()
+				: undefined,
 			post_type: jQuery( '[name="post_type"]' ).val(),
 			download_images: jQuery( '[name="download_images"]' ).is(
 				':checked'
@@ -11568,7 +11763,28 @@ const ImportModule = {
 			return;
 		}
 		const postType = jQuery( '#rsl-ie-custom-post-type' ).val();
-		if ( postType !== 'tribe_events' ) {
+		const groups = {
+			tribe_events: {
+				label: __(
+					'📅 The Events Calendar',
+					'import-export-by-rockstarlab'
+				),
+				icon: 'dashicons-calendar-alt',
+			},
+			wpsl_stores: {
+				label: __(
+					'📍 WP Store Locator',
+					'import-export-by-rockstarlab'
+				),
+				icon: 'dashicons-location',
+			},
+		};
+		// Other plugins (Pods) answer for any post type: the server names the group.
+		const group = groups[ postType ] || {
+			label: '',
+			icon: 'dashicons-admin-plugins',
+		};
+		if ( ! postType ) {
 			return;
 		}
 		this.eventsCalendarRequest = jQuery.ajax( {
@@ -11594,17 +11810,17 @@ const ImportModule = {
 					return;
 				}
 				let html = `<div class="rsl-ie-field-group rsl-ie-events-calendar-fields-group">`;
-				html += `<div class="rsl-ie-field-group-label">${ __(
-					'📅 The Events Calendar',
-					'import-export-by-rockstarlab'
-				) }</div>`;
+				const groupLabel =
+					group.label ||
+					Utils.escapeHtml( response.data.group || '' );
+				html += `<div class="rsl-ie-field-group-label">${ groupLabel }</div>`;
 				missing.forEach( ( field ) => {
 					html += `
 						<div class="rsl-ie-target-field" data-target-field="${ Utils.escapeHtml(
 							field.name
 						) }" data-field-type="string">
 							<div class="rsl-ie-field-icon">
-								<span class="dashicons dashicons-calendar-alt"></span>
+								<span class="dashicons ${ group.icon }"></span>
 							</div>
 							<div class="rsl-ie-field-info">
 								<div class="rsl-ie-field-label">${ Utils.escapeHtml( field.label ) }</div>
@@ -11920,6 +12136,9 @@ const ImportModule = {
 			contentType === 'woo_order'
 		);
 		jQuery( '.rsl-ie-change-post-type-option' ).toggle(
+			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
+		);
+		jQuery( '.rsl-ie-post-status-option' ).toggle(
 			[ 'post', 'page', 'custom_post_types' ].includes( contentType )
 		);
 		const $mediaDuplicateOption = jQuery(

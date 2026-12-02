@@ -1225,6 +1225,17 @@ class Post_Importer extends Abstract_Importer {
 		}
 		$fields_changed  = ! $before instanceof \WP_Post || $this->post_fields_differ( $before, $post_data );
 
+		// Moving to or out of the Trash goes through WordPress, which keeps the
+		// previous status for Restore and the time for the automatic purge.
+		$to_trash   = $before instanceof \WP_Post && 'trash' === ( $post_data['post_status'] ?? '' ) && 'trash' !== $before->post_status;
+		$from_trash = $before instanceof \WP_Post && 'trash' === $before->post_status && isset( $post_data['post_status'] ) && 'trash' !== $post_data['post_status'];
+		if ( $to_trash ) {
+			unset( $post_data['post_status'] );
+		}
+		if ( $from_trash && ! wp_untrash_post( $post_id ) ) {
+			return new \WP_Error( 'rsl_ie_untrash_failed', __( 'The item could not be restored from the Trash.', 'import-export-by-rockstarlab' ) );
+		}
+
 		// wp_update_post() expects slashed data; keep backslashes intact.
 		$result = $this->without_post_kses(
 			fn() => wp_update_post( wp_slash( $post_data ), true )
@@ -1232,6 +1243,9 @@ class Post_Importer extends Abstract_Importer {
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
+		}
+		if ( $to_trash && ! wp_trash_post( $post_id ) ) {
+			return new \WP_Error( 'rsl_ie_trash_failed', __( 'The item could not be moved to the Trash.', 'import-export-by-rockstarlab' ) );
 		}
 
 		$this->mark_post_import_job_action( (int) $post_id, 'updated' );
@@ -1671,6 +1685,7 @@ class Post_Importer extends Abstract_Importer {
 
 		if ( $user ) {
 			$post_data['post_author'] = $user->ID;
+			$this->maybe_add_author_to_site( $user, $item );
 		} elseif ( '' !== $login || '' !== $email || '' !== $name ) {
 			// Say so instead of silently giving the post to the importing administrator.
 			$this->log_warning(
@@ -2684,6 +2699,52 @@ class Post_Importer extends Abstract_Importer {
 		// update_post_meta() unslashes its input; slash it so backslashes in JSON
 		// strings (escaped quotes, \u0000 sequences, Windows paths) survive the import.
 		update_post_meta( $post_id, $key, wp_slash( $value ) );
+	}
+
+	/**
+	 * Post type this import creates (for integrations that adjust rows).
+	 *
+	 * @return string
+	 */
+	public function target_post_type() {
+		return sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
+	}
+
+	/**
+	 * On a multisite network the author may be a network user who is not a member of this
+	 * site yet (content split off into a new subsite). Add them with the exported role, so
+	 * they appear among the site's users and can edit their posts.
+	 *
+	 * @param \WP_User $user Resolved author.
+	 * @param array    $item Import row.
+	 */
+	private function maybe_add_author_to_site( $user, array $item ): void {
+		$blog_id = get_current_blog_id();
+		if ( ! is_multisite() || is_user_member_of_blog( $user->ID, $blog_id ) || ! current_user_can( 'promote_users' ) ) {
+			return;
+		}
+		$roles    = isset( $item['author_roles'] ) ? ( is_array( $item['author_roles'] ) ? $item['author_roles'] : explode( ',', (string) $item['author_roles'] ) ) : [];
+		$roles    = array_values( array_filter( array_map( 'sanitize_key', $roles ) ) );
+		$editable = function_exists( 'get_editable_roles' ) ? get_editable_roles() : wp_roles()->roles;
+		$role     = 'author';
+		foreach ( $roles as $candidate ) {
+			if ( isset( $editable[ $candidate ] ) ) {
+				$role = $candidate;
+				break;
+			}
+		}
+		if ( ! isset( $editable[ $role ] ) ) {
+			return;
+		}
+		if ( true === add_user_to_blog( $blog_id, $user->ID, $role ) ) {
+			$this->log_info(
+				sprintf(
+					/* translators: %1$s: user login, %2$s: role. */ __( 'Author "%1$s" was added to this site with the role %2$s.', 'import-export-by-rockstarlab' ),
+					$user->user_login,
+					$role
+				)
+			);
+		}
 	}
 
 	/**

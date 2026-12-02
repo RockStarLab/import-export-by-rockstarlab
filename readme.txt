@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.2.93
+Stable tag: 2.3.13
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -37,7 +37,7 @@ Formerly named "Import Export by RockStarLab": same plugin, same settings, same 
 📖 Video Tutorials: [wpimportexport.com/import-export-video-tutorials-for-wordpress](https://wpimportexport.com/import-export-video-tutorials-for-wordpress/)
 📰 Blog: [wpimportexport.com/blog](https://wpimportexport.com/blog/)
 🚀 PRO version: New users can try PRO free for 1 month, no credit card required.
-⏳ **LIMITED OFFERS:** [Lifetime license for the first users](https://checkout.freemius.com/plugin/28907/plan/47555/licenses/4/) | [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)
+⏳ **LIMITED OFFER:** [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)
 
 Want to try it before installing? Open the Live Plugin Preview on WordPress.org to explore the admin screens in a temporary WordPress Playground site with sample content.
 
@@ -283,19 +283,19 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
-= 2.2.93 =
-* New: "Change Post Type" import option. With items matched by ID and Update, a post, page or item of another public custom post type moves to the post type of the import and keeps its ID, content, comments, featured image and custom fields. Posts and pages are free; moving into a custom post type needs Import Export PRO.
+= 2.3.13 =
+Import screen: shows a notice when a converted Magento product export is uploaded.
 
-= 2.2.92 =
-* New: "Embedded Videos and Frames" and "Embed Count" export columns for posts, pages and custom post types list the YouTube, Vimeo and other embeds, iframes and video files in the content, to find the posts that show videos, maps or other frames.
+= 2.3.12 =
+Import screen: shows a notice when a converted Ecwid product export is uploaded.
 
-= 2.2.91 =
-* New: a product export includes the GTIN, UPC, EAN or ISBN column (global_unique_id), also for each variation in the variations column; the Import screen offers it as a product field, and Auto Map matches WooCommerce's own "GTIN, UPC, EAN, or ISBN" column.
+= 2.3.11 =
+* New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
 
-= 2.2.90 =
-* New: The Events Calendar events keep their venue and organizers in export and import files. Export writes the venue and organizer names with the venue address and organizer contacts; import finds them by name or creates them and saves the event through The Events Calendar, so it shows in the calendar on the new site.
+= 2.3.10 =
+* Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
 
-= 2.2.89 =
-* New: import a Webflow CMS collection export (CSV) as posts. The file is recognized by Webflow's own columns; each item becomes a post with its title, slug, publish date (Webflow's date format, in site time), draft or published status, rich text body without Webflow's figure classes and wrappers, summary as the excerpt, main image as the featured image and categories. Images in the body are downloaded to the Media Library, archived items are left out, and the other fields go to webflow_* custom fields.
+= 2.3.9 =
+* New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
 
 Older versions: see changelog.txt in the plugin folder.

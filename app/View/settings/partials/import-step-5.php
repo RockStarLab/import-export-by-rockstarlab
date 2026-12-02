@@ -251,6 +251,24 @@ $rsl_ie_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::current_re
 				</td>
 			</tr>
 
+			<!-- Status of new items when the file has no status -->
+			<tr class="rsl-ie-post-status-option" style="display: none;">
+				<th scope="row">
+					<label for="rsl-ie-post-status"><?php esc_html_e( 'Status of New Items', 'import-export-by-rockstarlab' ); ?></label>
+				</th>
+				<td>
+					<select id="rsl-ie-post-status" name="post_status">
+						<option value="draft" selected><?php esc_html_e( 'Draft', 'import-export-by-rockstarlab' ); ?></option>
+						<option value="publish"><?php esc_html_e( 'Published', 'import-export-by-rockstarlab' ); ?></option>
+						<option value="pending"><?php esc_html_e( 'Pending Review', 'import-export-by-rockstarlab' ); ?></option>
+						<option value="private"><?php esc_html_e( 'Private', 'import-export-by-rockstarlab' ); ?></option>
+					</select>
+					<p class="description">
+						<?php esc_html_e( 'Used for new items when the file has no Status column. A Status column in the file takes precedence.', 'import-export-by-rockstarlab' ); ?>
+					</p>
+				</td>
+			</tr>
+
 			<!-- Media Duplicate Handling -->
 			<tr class="rsl-ie-media-duplicate-option" style="display: none;">
 				<th scope="row">

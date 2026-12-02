@@ -1,5 +1,67 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.13 =
+Import screen: shows a notice when a converted Magento product export is uploaded.
+
+= 2.3.12 =
+Import screen: shows a notice when a converted Ecwid product export is uploaded.
+
+= 2.3.11 =
+* New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
+
+= 2.3.10 =
+* Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
+
+= 2.3.9 =
+* New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
+
+= 2.3.8 =
+* Fix: WP-CLI and AI agent imports map a column named after a custom field (cta_url, as this plugin exports it) to that field when posts of the type already use it; before, such a column was skipped unless it was called meta_cta_url.
+
+= 2.3.7 =
+* New: images in the ZIP. Upload a ZIP with one CSV or JSON file and the images it names by file name (cup.jpg or images/cup.jpg, also in lists such as a gallery): those images are added to the Media Library and the file gets their URLs, so featured images and galleries come from the ZIP. Images not named in the data are not added; the same image uploaded again reuses its attachment.
+
+= 2.3.6 =
+* New: a product export from Squarespace is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
+
+= 2.3.5 =
+* New: Product export fields date_on_sale_from and date_on_sale_to, the scheduled sale dates as 2027-01-02 00:00:00 in the site time zone, the same format the product import reads.
+
+= 2.3.4 =
+* New: a product export from Wix Stores is recognised on upload (with Import Export PRO): the notice says how many rows were combined into products and variations.
+
+= 2.3.3 =
+* Export of users: new filters Comments Count and WooCommerce Orders Count (with Import Export PRO).
+
+= 2.3.2 =
+* Excel (XLSX) export: dates and date-times are written as real Excel dates with a yyyy-mm-dd format, so they sort, filter and group as dates; importing the file reads the same text back.
+
+= 2.3.1 =
+* Import: a post_status of trash moves existing posts to the Trash the WordPress way, so Restore and the automatic emptying work; another status in the file restores a trashed post.
+
+= 2.3.0 =
+* New: Pods post types. The fields of a Pods post type stored as post meta (text, number, date, Yes/No, simple lists and more) are listed for mapping before any item has data, and Auto Map matches them by label. Yes/No values and list labels such as "Washed" are saved as the values Pods expects.
+
+= 2.2.99 =
+* New: Product export fields Last Sale Date (latest completed, processing or on-hold order with the product or its variations) and Days Without a Sale (days since that order, or since publishing for products never sold), also as export filters.
+
+= 2.2.98 =
+* New: "Merge Into (Slug or Name)" field for Taxonomy Terms imports (with Import Export PRO), recognized from "Merge into" columns.
+
+= 2.2.97 =
+* New: Auto Map recognizes files made for Really Simple CSV Importer: post_id, post_category (category slugs), post_tags, tax_<taxonomy>, post_thumbnail and post_author_login go to their fields, and the other columns become custom fields.
+
+= 2.2.96 =
+* Fix: On a multisite network, an imported post's author who is a network user but not yet a member of the site (for example when part of a site is moved into a new subsite) is added to the site with the exported role, so they appear among the site's users.
+
+= 2.2.95 =
+* New: Import of WP Store Locator stores. The address, coordinate and contact fields are listed for mapping before the site has any store, and columns such as Store, Address, ZIP, Latitude, Longitude, Phone, Email and Website map automatically.
+* New: "Status of New Items" option on the Options step of post, page and custom post type imports, for files without a Status column.
+* Fix: Custom post types without a public page (such as WP Store Locator stores) were missing from the post type list of the Import screen.
+
+= 2.2.94 =
+* Fix: the "is empty" export filter treated a price, stock or other value of 0 as empty, so "Regular price is empty" also listed free products. Now only cells without a value match.
+
 = 2.2.93 =
 * New: "Change Post Type" import option. With items matched by ID and Update, a post, page or item of another public custom post type moves to the post type of the import and keeps its ID, content, comments, featured image and custom fields. Posts and pages are free; moving into a custom post type needs Import Export PRO.
 

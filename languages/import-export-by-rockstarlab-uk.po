@@ -16339,3 +16339,90 @@ msgstr "Перевіряйте наявні елементи за ID і вибе
 #, php-format
 msgid "\"%1$s\" moved from post type %2$s to %3$s."
 msgstr "«%1$s» перенесено з типу записів %2$s у %3$s."
+
+msgid "Status of New Items"
+msgstr "Статус нових елементів"
+
+msgid "Pending Review"
+msgstr "На затвердженні"
+
+msgid "Private"
+msgstr "Особисте"
+
+msgid "Used for new items when the file has no Status column. A Status column in the file takes precedence."
+msgstr "Застосовується до нових елементів, якщо у файлі немає колонки Status. Колонка Status у файлі важливіша."
+
+msgid "Address line 2"
+msgstr "Адреса, рядок 2"
+
+msgid "Zip code"
+msgstr "Поштовий індекс"
+
+msgid "Latitude"
+msgstr "Широта"
+
+msgid "Longitude"
+msgstr "Довгота"
+
+msgid "Fax"
+msgstr "Факс"
+
+msgid "Store website"
+msgstr "Сайт магазину"
+
+#, php-format
+msgid "Author \"%1$s\" was added to this site with the role %2$s."
+msgstr "Автора \"%1$s\" додано на цей сайт з роллю %2$s."
+
+msgid "The item could not be restored from the Trash."
+msgstr "Не вдалося відновити елемент із кошика."
+
+msgid "The item could not be moved to the Trash."
+msgstr "Не вдалося перемістити елемент у кошик."
+
+#, php-format,js-format
+msgid "Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Виявлено експорт товарів Wix Stores: %1$s рядків об'єднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
+
+#, php-format,js-format
+msgid "Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Виявлено експорт товарів Squarespace: %1$s рядків об'єднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
+
+#, php-format,js-format
+msgid "Images from the ZIP: %s files named in the data were added to the Media Library and linked."
+msgstr "Картинки з ZIP: %s файлів, названих у даних, додано до медіатеки й повʼязано."
+
+msgid "One .md file per post in a ZIP, for Hugo or Jekyll"
+msgstr "Один файл .md на запис у ZIP, для Hugo або Jekyll"
+
+msgid "Markdown Options"
+msgstr "Налаштування Markdown"
+
+msgid "Site generator"
+msgstr "Генератор сайту"
+
+msgid "Hugo: content/posts/slug.md"
+msgstr "Hugo: content/posts/slug.md"
+
+msgid "Jekyll: _posts/date-slug.md"
+msgstr "Jekyll: _posts/date-slug.md"
+
+msgid "The content becomes Markdown; title, date, slug, excerpt, categories, tags and the other chosen fields go into the front matter."
+msgstr "Текст стає Markdown; заголовок, дата, ярлик, уривок, рубрики, мітки та інші вибрані поля потрапляють у front matter."
+
+msgid "The ZIP extension of PHP is needed for a Markdown export."
+msgstr "Для вивантаження в Markdown потрібне розширення PHP ZIP."
+
+msgid "Cannot write the Markdown export file."
+msgstr "Не вдалося записати файл вивантаження Markdown."
+
+msgid "Markdown is an export format; it cannot be imported."
+msgstr "Markdown це формат вивантаження, його не можна імпортувати."
+
+#, php-format,js-format
+msgid "Ecwid product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Виявлено експорт товарів Ecwid: %1$s рядків об'єднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
+
+#, php-format,js-format
+msgid "Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Виявлено експорт товарів Magento: %1$s рядків обʼєднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
