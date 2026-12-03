@@ -5425,6 +5425,15 @@ const ImportModule = {
 							labelEn: 'Merge Into (Slug or Name)',
 							type: 'string',
 						},
+						{
+							value: 'move_to_taxonomy',
+							label: __(
+								'Move to Taxonomy (for example category)',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Move to Taxonomy (for example category)',
+							type: 'string',
+						},
 					],
 				},
 				{
@@ -8774,6 +8783,7 @@ const ImportModule = {
 				],
 				// Category and term spreadsheets.
 				merge_into: [ 'merge into', 'merge with', 'replace with' ],
+				move_to_taxonomy: [ 'move to taxonomy', 'move to', 'new taxonomy', 'change taxonomy' ],
 				parent_slug: [
 					'parent slug',
 					'parent category',

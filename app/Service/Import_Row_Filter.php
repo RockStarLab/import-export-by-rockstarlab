@@ -110,7 +110,7 @@ class Import_Row_Filter {
 				if ( '' === $a || '' === $w ) {
 					return false;
 				}
-				$cmp = self::compare( trim( $actual ), trim( $want ) );
+				$cmp = self::compare( trim( $actual ), self::relative_date( trim( $want ) ) );
 				if ( null === $cmp ) {
 					return false; }
 				return 'greater_than' === $filter['operator'] ? $cmp > 0 : $cmp < 0;
@@ -140,6 +140,35 @@ class Import_Row_Filter {
 			$text = str_replace( ',', '.', $text );
 		}
 		return is_numeric( $text ) ? (float) $text : null;
+	}
+
+	/**
+	 * A relative date in a greater_than / less_than filter, resolved in the site time zone
+	 * when the import runs, so a scheduled import compares against the day it runs:
+	 * "today", "tomorrow", "yesterday", "now", "today +3 days", "today -1 week".
+	 * Any other value is returned unchanged.
+	 *
+	 * @param string $value Filter value.
+	 * @return string
+	 */
+	public static function relative_date( $value ) {
+		$v = strtolower( trim( (string) $value ) );
+		if ( ! preg_match( '/^(today|tomorrow|yesterday|now)(?:\s*([+-])\s*(\d{1,4})\s*(day|days|week|weeks|month|months))?$/', $v, $m ) ) {
+			return $value;
+		}
+		$tz  = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		$now = new \DateTimeImmutable( 'now', $tz );
+		$day = 'now' === $m[1] ? $now : $now->setTime( 0, 0, 0 );
+		if ( 'tomorrow' === $m[1] ) {
+			$day = $day->modify( '+1 day' );
+		} elseif ( 'yesterday' === $m[1] ) {
+			$day = $day->modify( '-1 day' );
+		}
+		if ( ! empty( $m[2] ) ) {
+			$unit = rtrim( $m[4], 's' );
+			$day  = $day->modify( $m[2] . (int) $m[3] . ' ' . $unit );
+		}
+		return 'now' === $m[1] ? $day->format( 'Y-m-d H:i:s' ) : $day->format( 'Y-m-d' );
 	}
 
 	/** Numbers compare as numbers, dates as dates, everything else as text; null = not comparable. */

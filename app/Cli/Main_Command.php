@@ -203,6 +203,23 @@ class Main_Command {
 		if ( $options ) {
 			$input['options'] = $options;
 		}
+		// Some importers (WooCommerce orders) name the match options duplicate_check and duplicate_mode.
+		$known = Cli_Helper::known_options( $ns . 'import-start', 'import_type', $type );
+		if ( is_array( $known ) && in_array( 'duplicate_check', $known, true ) ) {
+			foreach ( [ 'unique_field' => 'duplicate_check', 'if_exists' => 'duplicate_mode' ] as $from => $to ) {
+				if ( isset( $options[ $from ] ) && ! in_array( $from, $known, true ) ) {
+					$options[ $to ] = $options[ $to ] ?? $options[ $from ];
+					unset( $options[ $from ] );
+				}
+			}
+			$input['options'] = $options;
+		}
+		// Database tables name the match mode duplicate_handling.
+		if ( is_array( $known ) && in_array( 'duplicate_handling', $known, true ) && isset( $options['if_exists'] ) && ! in_array( 'if_exists', $known, true ) ) {
+			$options['duplicate_handling'] = $options['duplicate_handling'] ?? $options['if_exists'];
+			unset( $options['if_exists'] );
+			$input['options'] = $options;
+		}
 		Cli_Helper::check_options( $ns . 'import-start', 'import_type', $type, $options );
 		$format = $assoc['format'] ?? 'table';
 		if ( ! empty( $assoc['dry-run'] ) ) {
@@ -243,7 +260,7 @@ class Main_Command {
 	 * ## OPTIONS
 	 *
 	 * [--type=<type>]
-	 * : What to export: post, page, comment, media, urls or form_entries. With the PRO plugin also product, order, coupon, customer, review, refund, attribute, shipping-zone, tax-rate, user, taxonomy, menu, custom_post_types and database_table.
+	 * : What to export: post, page, comment, media, urls, links (one row per link in post content) or form_entries. With the PRO plugin also product, order, coupon, customer, review, refund, attribute, shipping-zone, tax-rate, user, taxonomy, menu, custom_post_types and database_table.
 	 * ---
 	 * default: post
 	 * ---
@@ -296,6 +313,9 @@ class Main_Command {
 	 *
 	 * [--output=<path>]
 	 * : Copy the finished file here (a file path or a folder). Defaults to the current folder.
+	 *
+	 * [--zip-images]
+	 * : Save a ZIP with the CSV or JSON file and the images of this site it links to (featured images, galleries, images in the content) in an images folder; the file points to images/<name>. Import the ZIP on another site to bring the images along.
 	 *
 	 * [--[no-]wait]
 	 * : Run the job here until it finishes (default), or leave it to WP-Cron.
@@ -368,11 +388,13 @@ class Main_Command {
 		$flags           = $assoc;
 		$flags['format'] = $summary;
 		$output          = $assoc['output'] ?? getcwd();
+		$images          = ! empty( $assoc['zip-images'] );
+		unset( $flags['zip-images'] );
 		Cli_Helper::wait_and_finish(
 			(int) $started['job_id'],
 			$flags,
-			static function ( $result ) use ( $output ) {
-				return 'completed' === ( $result['status'] ?? '' ) ? [ 'file' => self::copy_export( (int) $result['job_id'], (string) $output ) ] : [];
+			static function ( $result ) use ( $output, $images ) {
+				return 'completed' === ( $result['status'] ?? '' ) ? [ 'file' => self::copy_export( (int) $result['job_id'], (string) $output, $images ) ] : [];
 			}
 		);
 	}
@@ -399,8 +421,24 @@ class Main_Command {
 	 * @param string $output File path or folder.
 	 * @return string Path written.
 	 */
-	public static function copy_export( $job_id, $output ) {
+	public static function copy_export( $job_id, $output, $images = false ) {
 		$file = Cli_Helper::call( 'rsl-ie/file-get', [ 'job_id' => (int) $job_id ] );
+		if ( $images ) {
+			$zip = ( new \RockStarLab\ImportExport\Service\File_Service() )->download( (string) $file['file_id'], true, true );
+			if ( is_wp_error( $zip ) ) {
+				WP_CLI::error( $zip->get_error_message() );
+			}
+			$target = is_dir( $output ) ? rtrim( $output, '/\\' ) . DIRECTORY_SEPARATOR . $zip['filename'] : $output;
+			$out    = fopen( $target, 'wb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			if ( ! $out ) {
+				fclose( $zip['stream'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+				WP_CLI::error( 'Cannot write the file: ' . $target );
+			}
+			stream_copy_to_stream( $zip['stream'], $out );
+			fclose( $zip['stream'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return $target;
+		}
 		$rec  = \RockStarLab\ImportExport\Service\File_Store::get( (string) $file['file_id'] );
 		if ( is_wp_error( $rec ) || empty( $rec['path'] ) || ! is_file( $rec['path'] ) ) {
 			WP_CLI::error( sprintf( 'The file of job %d is no longer available.', $job_id ) );

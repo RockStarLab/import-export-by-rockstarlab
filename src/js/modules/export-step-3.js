@@ -970,6 +970,7 @@ export default class ExportStep3 {
 			'menu',
 			'comment',
 			'form_entries',
+			'links',
 			'database_table',
 			'woo_attribute',
 		];
@@ -1014,6 +1015,7 @@ export default class ExportStep3 {
 		// Check if ACF is active and load ACF fields (skip for non-supported types)
 		const acfExcludedTypes = [
 			'form_entries',
+			'links',
 			'database_table',
 			'woo_attribute',
 			'woo_coupon',
@@ -1041,6 +1043,7 @@ export default class ExportStep3 {
 		// Check if Yoast is active and load Yoast fields (skip for non-content types)
 		const excludedTypes = [
 			'form_entries',
+			'links',
 			'media',
 			'user',
 			'menu',

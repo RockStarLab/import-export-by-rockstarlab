@@ -235,7 +235,7 @@ class Export_Request {
 			}
 		}
 		// A query filter may narrow a Free entity set but may not widen its type.
-		if ( null !== $free && 'urls' !== $type ) {
+		if ( null !== $free && ! in_array( $type, [ 'urls', 'links' ], true ) ) {
 			foreach ( $options['filters'] as $filter ) {
 				if ( in_array( $filter['field'], [ 'post_type', 'custom_post_type', 'comment_type' ], true ) && in_array( $filter['condition'], [ 'equals', 'in' ], true ) ) {
 					$values = is_array( $filter['value'] ?? null ) ? $filter['value'] : explode( ',', (string) ( $filter['value'] ?? '' ) );

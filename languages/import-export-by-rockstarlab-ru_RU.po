@@ -8453,8 +8453,8 @@ msgid "From email"
 msgstr "Email отправителя"
 
 #: app/Service/Form_Entries_Service.php:251
-msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms or Formidable Forms; the plugin must be active."
-msgstr "Выберите Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms или Formidable Forms; плагин должен быть активен."
+msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator or Everest Forms; the plugin must be active."
+msgstr "Выберите Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator или Everest Forms; плагин должен быть активен."
 
 #: app/Service/Form_Entries_Service.php:255
 #: app/Service/Form_Entries_Service.php:258
@@ -16430,3 +16430,49 @@ msgstr "Обнаружен экспорт товаров Magento: %1$s стро�
 #, php-format,js-format
 msgid "Easy Digital Downloads export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
 msgstr "Обнаружен экспорт Easy Digital Downloads: %1$s строк объединены в %2$s товаров с %3$s вариациями. Импортируйте его как «Товары WooCommerce», и автосопоставление подберёт все столбцы."
+
+msgid "Item Category"
+msgstr "Категория позиции"
+
+msgid "Export the links in posts and pages, one row per link"
+msgstr "Экспорт ссылок из записей и страниц, по строке на ссылку"
+
+msgid "Post types whose content is read (default: post and page)"
+msgstr "Типы записей, текст которых читается (по умолчанию записи и страницы)"
+
+msgid "Post statuses (default: publish)"
+msgstr "Статусы записей (по умолчанию опубликованные)"
+
+msgid "external (default), internal or all"
+msgstr "external (по умолчанию), internal или all"
+
+msgid "Conditions on the columns, for example link_host contains example.com"
+msgstr "Условия по колонкам, например link_host содержит example.com"
+
+msgid "link_scope must be external, internal or all."
+msgstr "link_scope должен быть external, internal или all."
+
+msgid "Links in Content"
+msgstr "Ссылки в тексте"
+
+msgid "One row per link in posts and pages"
+msgstr "По строке на каждую ссылку в записях и страницах"
+
+msgid "Donation ID"
+msgstr "ID пожертвования"
+
+msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator, Everest Forms or GiveWP; the plugin must be active."
+msgstr "Выберите Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator, Everest Forms или GiveWP; плагин должен быть активен."
+
+#, php-format
+msgid "Filter Status by one or more of: %s."
+msgstr "Фильтруйте Status по одному или нескольким значениям: %s."
+
+msgid "gravityforms, flamingo, fluentform, ninjaforms, formidable, forminator, everestforms or givewp (required)"
+msgstr "gravityforms, flamingo, fluentform, ninjaforms, formidable, forminator, everestforms или givewp (обязательно)"
+
+msgid "Put the images into the ZIP (CSV and JSON)"
+msgstr "Положить картинки в ZIP (CSV и JSON)"
+
+msgid "Images of this site the file links to (featured images, galleries, images in the content) go into an images folder in the ZIP, and the file points to them. Import the ZIP on another site to bring the images along."
+msgstr "Картинки этого сайта, на которые ссылается файл (обложки, галереи, картинки в тексте), попадают в папку images в ZIP, а файл ссылается на них. Импортируйте ZIP на другом сайте, и картинки перенесутся вместе с ним."

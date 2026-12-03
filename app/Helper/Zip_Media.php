@@ -192,6 +192,42 @@ class Zip_Media {
 	 * @return mixed
 	 */
 	public function value( $value ) {
+		// HTML (post content): a relative src/href that names an image of the archive, as written
+		// by the export with images (images/cup.jpg) or by another export (Tumblr's media/…),
+		// gets the URL of the imported image. Absolute URLs, root paths and anchors stay.
+		if ( is_string( $value ) && false !== strpos( $value, '<' ) && preg_match( '#\b(?:src|href)=["\'](?![a-z][a-z0-9+.-]*:|/|\#)#i', $value ) ) {
+			$out = preg_replace_callback(
+				'#\b(src|href)=(["\'])(?![a-z][a-z0-9+.-]*:|/|\#)(?:\./)?([^"\']+)\2#i',
+				function ( $m ) {
+					$key = strtolower( str_replace( '\\', '/', rawurldecode( $m[3] ) ) );
+					$url = isset( $this->names[ $key ] ) ? $this->url( $this->names[ $key ] ) : '';
+					return '' === $url ? $m[0] : $m[1] . '=' . $m[2] . $url . $m[2];
+				},
+				$value
+			);
+			if ( $out !== $value ) {
+				return $out;
+			}
+		}
+		// A JSON cell (featured image object, gallery list) written by the export with images.
+		$trim = is_string( $value ) ? ltrim( $value ) : '';
+		if ( '' !== $trim && ( '{' === $trim[0] || '[' === $trim[0] ) && false !== stripos( $value, 'images/' ) ) {
+			$data = json_decode( $value, true );
+			if ( is_array( $data ) ) {
+				$changed = false;
+				array_walk_recursive(
+					$data,
+					function ( &$leaf ) use ( &$changed ) {
+						if ( is_string( $leaf ) && 0 === stripos( ltrim( $leaf, './' ), 'images/' ) ) {
+							$new     = $this->value( $leaf );
+							$changed = $changed || $new !== $leaf;
+							$leaf    = $new;
+						}
+					}
+				);
+				return $changed ? (string) wp_json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) : $value;
+			}
+		}
 		if ( ! is_string( $value ) || '' === trim( $value ) || strlen( $value ) > 4000 || false !== strpos( $value, '://' ) ) {
 			return $value;
 		}
