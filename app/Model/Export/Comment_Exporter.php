@@ -456,7 +456,18 @@ class Comment_Exporter extends Abstract_Exporter {
 					continue;
 				}
 
-				$args['_comment_filters'][] = array(
+				// A status filter (equals or in) goes into the query itself: the default query
+				// ("all") leaves out spam and trash, so filtering the loaded comments found none.
+				if ( in_array( $filter['field'], [ 'comment_approved', 'status' ], true ) && in_array( $filter['condition'], [ 'equals', 'in' ], true ) ) {
+					$values = is_array( $filter['value'] ?? '' ) ? $filter['value'] : explode( ',', (string) ( $filter['value'] ?? '' ) );
+					$values = array_values( array_filter( array_map( [ $this, 'normalize_comment_status_value' ], array_map( 'trim', $values ) ) ) );
+					if ( $values ) {
+						$args['status'] = 1 === count( $values ) ? $values[0] : $values;
+						continue;
+					}
+				}
+
+				$args['_comment_filters'][] = [
 					'field'     => sanitize_text_field( $filter['field'] ),
 					'condition' => $filter['condition'],
 					'value'     => $filter['value'] ?? '',

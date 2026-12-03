@@ -8453,8 +8453,8 @@ msgid "From email"
 msgstr "Email відправника"
 
 #: app/Service/Form_Entries_Service.php:251
-msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms or Formidable Forms; the plugin must be active."
-msgstr "Виберіть Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms або Formidable Forms; плагін має бути активним."
+msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator or Everest Forms; the plugin must be active."
+msgstr "Виберіть Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator або Everest Forms; плагін має бути активним."
 
 #: app/Service/Form_Entries_Service.php:255
 #: app/Service/Form_Entries_Service.php:258
@@ -16426,3 +16426,53 @@ msgstr "Виявлено експорт товарів Ecwid: %1$s рядків 
 #, php-format,js-format
 msgid "Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
 msgstr "Виявлено експорт товарів Magento: %1$s рядків обʼєднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
+
+#, php-format,js-format
+msgid "Easy Digital Downloads export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr "Виявлено експорт Easy Digital Downloads: %1$s рядків обʼєднано в %2$s товарів з %3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення підбере всі стовпці."
+
+msgid "Item Category"
+msgstr "Категорія позиції"
+
+msgid "Export the links in posts and pages, one row per link"
+msgstr "Експорт посилань із записів і сторінок, по рядку на посилання"
+
+msgid "Post types whose content is read (default: post and page)"
+msgstr "Типи записів, текст яких читається (типово записи й сторінки)"
+
+msgid "Post statuses (default: publish)"
+msgstr "Статуси записів (типово опубліковані)"
+
+msgid "external (default), internal or all"
+msgstr "external (типово), internal або all"
+
+msgid "Conditions on the columns, for example link_host contains example.com"
+msgstr "Умови за колонками, наприклад link_host містить example.com"
+
+msgid "link_scope must be external, internal or all."
+msgstr "link_scope має бути external, internal або all."
+
+msgid "Links in Content"
+msgstr "Посилання в тексті"
+
+msgid "One row per link in posts and pages"
+msgstr "По рядку на кожне посилання в записах і сторінках"
+
+msgid "Donation ID"
+msgstr "ID пожертви"
+
+msgid "Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator, Everest Forms or GiveWP; the plugin must be active."
+msgstr "Оберіть Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator, Everest Forms або GiveWP; плагін має бути активним."
+
+#, php-format
+msgid "Filter Status by one or more of: %s."
+msgstr "Фільтруйте Status за одним або кількома значеннями: %s."
+
+msgid "gravityforms, flamingo, fluentform, ninjaforms, formidable, forminator, everestforms or givewp (required)"
+msgstr "gravityforms, flamingo, fluentform, ninjaforms, formidable, forminator, everestforms або givewp (обовʼязково)"
+
+msgid "Put the images into the ZIP (CSV and JSON)"
+msgstr "Покласти картинки в ZIP (CSV і JSON)"
+
+msgid "Images of this site the file links to (featured images, galleries, images in the content) go into an images folder in the ZIP, and the file points to them. Import the ZIP on another site to bring the images along."
+msgstr "Картинки цього сайту, на які посилається файл (обкладинки, галереї, картинки в тексті), потрапляють у теку images у ZIP, а файл посилається на них. Імпортуйте ZIP на іншому сайті, і картинки перенесуться разом із ним."

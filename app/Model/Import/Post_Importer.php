@@ -1236,15 +1236,26 @@ class Post_Importer extends Abstract_Importer {
 			return new \WP_Error( 'rsl_ie_untrash_failed', __( 'The item could not be restored from the Trash.', 'import-export-by-rockstarlab' ) );
 		}
 
+		// A post that is already empty (no title, content or excerpt) can still get
+		// a new status, author or date; WordPress refuses only updates that empty it.
+		$keeps_text = ! array_intersect_key( $post_data, array_flip( [ 'post_title', 'post_content', 'post_excerpt' ] ) );
+		if ( $keeps_text ) {
+			add_filter( 'wp_insert_post_empty_content', '__return_false', 99 );
+		}
 		// wp_update_post() expects slashed data; keep backslashes intact.
 		$result = $this->without_post_kses(
 			fn() => wp_update_post( wp_slash( $post_data ), true )
 		);
+		// wp_trash_post() saves the post again, so the empty check stays off for it too.
+		$trashed = is_wp_error( $result ) || ! $to_trash || wp_trash_post( $post_id );
+		if ( $keeps_text ) {
+			remove_filter( 'wp_insert_post_empty_content', '__return_false', 99 );
+		}
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		if ( $to_trash && ! wp_trash_post( $post_id ) ) {
+		if ( ! $trashed ) {
 			return new \WP_Error( 'rsl_ie_trash_failed', __( 'The item could not be moved to the Trash.', 'import-export-by-rockstarlab' ) );
 		}
 
@@ -1538,8 +1549,16 @@ class Post_Importer extends Abstract_Importer {
 
 		$post_data = array();
 
+		// On update an empty cell in these columns means "no change": a file that
+		// changes only some rows must not blank the title, slug or date of the rest.
+		// Content, excerpt and password can still be cleared with an empty cell.
+		$keep_when_empty = [ 'post_title', 'post_name', 'post_status', 'post_type', 'post_author', 'post_date', 'post_date_gmt', 'post_modified', 'post_modified_gmt', 'post_parent', 'menu_order', 'comment_status', 'ping_status' ];
+
 		foreach ( $allowed_fields as $field ) {
 			if ( isset( $item[ $field ] ) ) {
+				if ( $is_update && in_array( $field, $keep_when_empty, true ) && is_string( $item[ $field ] ) && '' === trim( $item[ $field ] ) ) {
+					continue;
+				}
 				$post_data[ $field ] = $item[ $field ];
 			}
 		}

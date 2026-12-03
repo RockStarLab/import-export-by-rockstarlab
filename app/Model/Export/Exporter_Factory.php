@@ -50,11 +50,12 @@ class Exporter_Factory {
 	private static function get_exporter_map() {
 		$default_map = array(
 			// Free plugin content types.
-			'post'         => Post_Exporter::class,
-			'page'         => Post_Exporter::class,
-			'urls'         => Urls_Exporter::class,
-			'comment'      => Comment_Exporter::class,
-			'media'        => Media_Exporter::class,
+			'post'    => Post_Exporter::class,
+			'page'    => Post_Exporter::class,
+			'urls'    => Urls_Exporter::class,
+			'links'   => Links_Exporter::class,
+			'comment' => Comment_Exporter::class,
+			'media'   => Media_Exporter::class,
 			'form_entries' => Form_Entry_Exporter::class,
 		);
 

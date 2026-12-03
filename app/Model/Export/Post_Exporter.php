@@ -205,6 +205,8 @@ class Post_Exporter extends Abstract_Exporter {
 			'total_sales',
 			'last_sale_date',
 			'days_without_sale',
+			// WooCommerce Cost of Goods Sold (WooCommerce 9.5+, Settings > Advanced > Features).
+			'cogs_value',
 			// WooCommerce Product fields (alternative names without underscore)
 			'sku',
 			'regular_price',
@@ -727,6 +729,7 @@ class Post_Exporter extends Abstract_Exporter {
 			'_sku'           => 'sku',
 			'global_unique_id'  => 'global_unique_id',
 			'_global_unique_id' => 'global_unique_id',
+			'cogs_value'     => 'cogs_value',
 			'regular_price'  => 'regular_price',
 			'_regular_price' => 'regular_price',
 			'sale_price'     => 'sale_price',
@@ -3338,6 +3341,7 @@ class Post_Exporter extends Abstract_Exporter {
 							'sku'                    => 'get_sku',
 							'global_unique_id'       => 'get_global_unique_id',
 							'_global_unique_id'      => 'get_global_unique_id',
+							'cogs_value'             => 'get_cogs_value',
 							'regular_price'          => 'get_regular_price',
 							'sale_price'             => 'get_sale_price',
 							'date_on_sale_from'      => 'get_date_on_sale_from',
@@ -3366,7 +3370,9 @@ class Post_Exporter extends Abstract_Exporter {
 						if ( isset( $woo_field_map[ $field ] ) || isset( $woo_field_map[ $meta_key ] ) ) {
 							$method = $woo_field_map[ $field ] ?? $woo_field_map[ $meta_key ];
 
-							if ( method_exists( $wc_product, $method ) ) {
+							if ( 'get_cogs_value' === $method && ! ( class_exists( '\\Automattic\\WooCommerce\\Utilities\\FeaturesUtil' ) && \Automattic\WooCommerce\Utilities\FeaturesUtil::feature_is_enabled( 'cost_of_goods_sold' ) ) ) {
+								$value = '';
+							} elseif ( method_exists( $wc_product, $method ) ) {
 								$value = $wc_product->$method();
 
 								// Sale schedule dates in the site time zone, as the importer reads them.

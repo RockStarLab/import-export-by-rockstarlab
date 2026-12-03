@@ -618,6 +618,17 @@ const ExportModule = {
 		$wizard.on( 'click', '.rsl-ie-download-file', ( e ) =>
 			this.downloadFile( e )
 		);
+		// Images travel only inside a ZIP: ticking one ticks the other, and the reverse.
+		$wizard.on( 'change', '[name="zip_images"]', ( e ) => {
+			if ( e.target.checked ) {
+				jQuery( '[name="download_zip"]' ).prop( 'checked', true );
+			}
+		} );
+		$wizard.on( 'change', '[name="download_zip"]', ( e ) => {
+			if ( ! e.target.checked ) {
+				jQuery( '[name="zip_images"]' ).prop( 'checked', false );
+			}
+		} );
 		$wizard.on( 'click', '.rsl-ie-new-export', () => this.newExport() );
 
 		// Form entries: choosing a form loads its columns.
@@ -882,6 +893,7 @@ const ExportModule = {
 			'woo_customer',
 			'database_table',
 			'form_entries',
+			'links',
 		];
 		if ( contentType === 'form_entries' ) {
 			jQuery( '.rsl-ie-form-entry-section' ).show();
@@ -2700,13 +2712,18 @@ const ExportModule = {
 		this.setDownloadButtonLoading( $button, true );
 
 		try {
-			const downloadAsZip = jQuery( '[name="download_zip"]' ).is(
+			const withImages = jQuery( '[name="zip_images"]' ).is(
 				':checked:not(:disabled)'
 			);
+			// Images only travel inside a ZIP.
+			const downloadAsZip =
+				withImages ||
+				jQuery( '[name="download_zip"]' ).is( ':checked:not(:disabled)' );
 
 			const response = await Utils.ajax( 'rsl_ie_export_download', {
 				job_id: this.jobId,
 				download_zip: downloadAsZip ? 1 : 0,
+				zip_images: withImages ? 1 : 0,
 			} );
 
 			if ( response.download_url ) {
@@ -3471,7 +3488,7 @@ const ExportModule = {
 	getFormEntrySelection() {
 		const value = String( jQuery( '#rsl-ie-form-entry-form' ).val() || '' );
 		const match = value.match(
-			/^(gravityforms|flamingo|fluentform|ninjaforms|formidable):(\d+)$/
+			/^(gravityforms|flamingo|fluentform|ninjaforms|formidable|forminator|everestforms|givewp):(\d+)$/
 		);
 		return match
 			? { form_source: match[ 1 ], form_id: parseInt( match[ 2 ], 10 ) }
@@ -3533,6 +3550,15 @@ const ExportModule = {
 						'Formidable Forms',
 						'import-export-by-rockstarlab'
 					),
+					forminator: __(
+						'Forminator',
+						'import-export-by-rockstarlab'
+					),
+					everestforms: __(
+						'Everest Forms',
+						'import-export-by-rockstarlab'
+					),
+					givewp: __( 'GiveWP', 'import-export-by-rockstarlab' ),
 				};
 				Object.keys( groups ).forEach( ( source ) => {
 					const items = forms.filter( ( f ) => f.source === source );
@@ -5629,8 +5655,24 @@ const ExportModule = {
 							type: 'number',
 						},
 						{
+							value: 'item_category',
+							label: __(
+								'Item Category',
+								'import-export-by-rockstarlab'
+							),
+							type: 'string',
+						},
+						{
 							value: 'item_count',
 							label: window.rslIeData.i18n.fieldItemCount,
+							type: 'number',
+						},
+						{
+							value: 'customer_order_number',
+							label: __(
+								'Customer Order Number (1 = first order)',
+								'import-export-by-rockstarlab'
+							),
 							type: 'number',
 						},
 						{
@@ -6633,6 +6675,39 @@ const ExportModule = {
 
 		if ( contentType === 'form_entries' ) {
 			return this.getFormEntryFieldGroups();
+		}
+
+		// Links in Content: one row per link; the post columns say where the link is.
+		if ( contentType === 'links' ) {
+			const opt = ( value, label, type = 'string' ) => ( {
+				value,
+				label,
+				type,
+			} );
+			return [
+				{
+					label: __( 'Link', 'import-export-by-rockstarlab' ),
+					options: [
+						opt( 'link_url', __( 'Link URL', 'import-export-by-rockstarlab' ) ),
+						opt( 'link_host', __( 'Link Domain', 'import-export-by-rockstarlab' ) ),
+						opt( 'link_text', __( 'Link Text', 'import-export-by-rockstarlab' ) ),
+						opt( 'link_type', __( 'Link Type (external or internal)', 'import-export-by-rockstarlab' ) ),
+						opt( 'link_rel', __( 'Link rel', 'import-export-by-rockstarlab' ) ),
+						opt( 'link_target', __( 'Link target', 'import-export-by-rockstarlab' ) ),
+						opt( 'nofollow', __( 'Nofollow (yes or no)', 'import-export-by-rockstarlab' ) ),
+					],
+				},
+				{
+					label: __( 'Where the Link Is', 'import-export-by-rockstarlab' ),
+					options: [
+						opt( 'post_id', __( 'Post ID', 'import-export-by-rockstarlab' ), 'number' ),
+						opt( 'post_title', __( 'Post Title', 'import-export-by-rockstarlab' ) ),
+						opt( 'post_type', __( 'Post Type', 'import-export-by-rockstarlab' ) ),
+						opt( 'post_status', __( 'Post Status', 'import-export-by-rockstarlab' ) ),
+						opt( 'permalink', __( 'Permalink', 'import-export-by-rockstarlab' ) ),
+					],
+				},
+			];
 		}
 
 		// Database Table - use dynamic columns from selected table
