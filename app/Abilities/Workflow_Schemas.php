@@ -335,7 +335,7 @@ class Workflow_Schemas {
 			100
 		);
 		$p['content_types']       = self::items( $s, 100 );
-		$p['form_source']         = self::string( [ 'gravityforms', 'flamingo', 'fluentform', 'ninjaforms', 'formidable' ] );
+		$p['form_source']         = self::string( [ 'gravityforms', 'flamingo', 'fluentform', 'ninjaforms', 'formidable', 'forminator', 'everestforms', 'givewp' ] );
 		$p['form_id']             = self::integer( 1 );
 		// Column names in the file (field => name) and fixed values for custom_* columns.
 		foreach ( array( 'column_headers', 'custom_values' ) as $map ) {
@@ -353,8 +353,13 @@ class Workflow_Schemas {
 			'pattern'     => '^(rsl-remote://[a-z0-9]{8,32}(/.*)?)?$',
 			'maxLength'   => 1000,
 			'description' => 'Upload the finished file to a saved FTP/FTPS/SFTP server: rsl-remote://<server id>/<folder>/ (keeps the file name) or rsl-remote://<server id>/<path/file.csv>. See rsl-ie/remote-servers.',
-		);
-		$p['variation_rows']     = array(
+		];
+		$p['link_scope'] = [
+			'type'        => 'string',
+			'enum'        => [ 'external', 'internal', 'all' ],
+			'description' => 'Links in Content export: external links (default), internal links or all.',
+		];
+		$p['variation_rows'] = [
 			'type'        => 'boolean',
 			'description' => 'WooCommerce products: one row per enabled variation instead of the variable product.',
 		);
@@ -371,7 +376,7 @@ class Workflow_Schemas {
 	public static function export_input( $start = false ) {
 		$b        = [ 'type' => 'boolean' ];
 		$p        = [
-			'export_type'     => self::string( [ 'post', 'page', 'comment', 'media', 'urls', 'form_entries' ] ),
+			'export_type'     => self::string( [ 'post', 'page', 'comment', 'media', 'urls', 'links', 'form_entries' ] ),
 			'format'          => self::string( [ 'csv', 'json', 'xml', 'xlsx', 'ods', 'markdown' ] ),
 			'fields'          => self::items( self::string() ),
 			'options'         => self::export_options(),

@@ -20,14 +20,15 @@ class Free_Content_Provider {
 	 * @return array
 	 */
 	public function get_definitions() {
-		return array(
-			'post'         => array( 'posts' ),
-			'page'         => array( 'pages' ),
-			'comment'      => array( 'comments' ),
-			'media'        => array( 'attachment', 'attachments' ),
-			'urls'         => array(),
-			'form_entries' => array( 'form_entry', 'forms', 'form' ),
-		);
+		return [
+			'post'    => [ 'posts' ],
+			'page'    => [ 'pages' ],
+			'comment' => [ 'comments' ],
+			'media'   => [ 'attachment', 'attachments' ],
+			'urls'    => [],
+			'links'   => [ 'link_rows' ],
+			'form_entries' => [ 'form_entry', 'forms', 'form' ],
+		];
 	}
 
 	/**
@@ -63,8 +64,8 @@ class Free_Content_Provider {
 		if ( in_array( $type, array( 'post', 'page' ), true ) ) {
 			$operations[] = 'ai_url_import';
 		}
-		if ( in_array( $type, array( 'urls', 'form_entries' ), true ) ) {
-			$operations = array( 'export' );
+		if ( in_array( $type, [ 'urls', 'links', 'form_entries' ], true ) ) {
+			$operations = [ 'export' ];
 		}
 		if ( ! in_array( $operation, $operations, true ) ) {
 			return $this->error( 'rsl_ie_unsupported_operation' );
@@ -76,9 +77,9 @@ class Free_Content_Provider {
 		$options    = isset( $context['options'] ) && is_array( $context['options'] ) ? $context['options'] : array();
 		$records    = isset( $context['records'] ) && is_array( $context['records'] ) ? $context['records'] : array();
 		$records[]  = $options;
-		$post_types = 'media' === $type ? array( 'attachment' ) : array( $type );
-		if ( in_array( $type, array( 'comment', 'urls' ), true ) ) {
-			$post_types = array( 'post', 'page' );
+		$post_types = 'media' === $type ? [ 'attachment' ] : [ $type ];
+		if ( in_array( $type, [ 'comment', 'urls', 'links' ], true ) ) {
+			$post_types = [ 'post', 'page' ];
 		}
 
 		foreach ( $records as $record ) {

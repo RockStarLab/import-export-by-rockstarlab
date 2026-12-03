@@ -17,7 +17,45 @@ defined( 'ABSPATH' ) || exit;
  * ip, user_agent and user. Only entries are read; nothing is written.
  */
 class Form_Entries_Service {
-	const SOURCES        = [ 'gravityforms', 'flamingo', 'fluentform', 'ninjaforms', 'formidable' ];
+	const SOURCES        = [ 'gravityforms', 'flamingo', 'fluentform', 'ninjaforms', 'formidable', 'forminator', 'everestforms', 'givewp' ];
+	/** GiveWP donation columns: label => donation meta key (form order). */
+	const GIVE_FIELDS    = [
+		'First name'      => '_give_donor_billing_first_name',
+		'Last name'       => '_give_donor_billing_last_name',
+		'Email'           => '_give_payment_donor_email',
+		'Amount'          => '_give_payment_total',
+		'Currency'        => '_give_payment_currency',
+		'Donation form'   => '_give_payment_form_title',
+		'Donor ID'        => '_give_payment_donor_id',
+		'Payment gateway' => '_give_payment_gateway',
+		'Transaction ID'  => '_give_payment_transaction_id',
+		'Mode'            => '_give_payment_mode',
+		'Anonymous'       => '_give_anonymous_donation',
+		'Company'         => '_give_donation_company',
+		'Phone'           => '_give_payment_donor_phone',
+		'Address'         => '_give_donor_billing_address1',
+		'Address 2'       => '_give_donor_billing_address2',
+		'City'            => '_give_donor_billing_city',
+		'State'           => '_give_donor_billing_state',
+		'Postcode'        => '_give_donor_billing_zip',
+		'Country'         => '_give_donor_billing_country',
+		'Comment'         => '_give_donation_comment',
+	];
+	/** GiveWP donation post status => status in the file. */
+	const GIVE_STATE     = [
+		'publish'           => 'complete',
+		'pending'           => 'pending',
+		'processing'        => 'processing',
+		'refunded'          => 'refunded',
+		'failed'            => 'failed',
+		'cancelled'         => 'cancelled',
+		'abandoned'         => 'abandoned',
+		'revoked'           => 'revoked',
+		'preapproval'       => 'preapproval',
+		'give_subscription' => 'renewal',
+	];
+	const SKIP_FMT_TYPES = [ 'html', 'section', 'page-break', 'captcha', 'stripe', 'stripe-ocs', 'paypal', 'password' ];
+	const SKIP_EVF_TYPES = [ 'html', 'title', 'captcha', 'recaptcha', 'divider', 'reset', 'private-note', 'credit-card', 'authorize-net' ];
 	const SKIP_FM_TYPES  = [ 'submit', 'html', 'divider', 'end_divider', 'break', 'captcha', 'summary', 'form' ];
 	const SKIP_NF_TYPES  = [ 'submit', 'html', 'hr', 'recaptcha', 'recaptcha_v3', 'hcaptcha', 'turnstile', 'note', 'spam', 'confirm', 'unknown' ];
 	/** Ninja Forms submission post status per export status (Ninja Forms has no spam status). */
@@ -107,6 +145,15 @@ class Form_Entries_Service {
 		if ( class_exists( 'FrmEntry' ) && self::fm_table_exists() ) {
 			$out['formidable'] = 'Formidable Forms';
 		}
+		if ( class_exists( 'Forminator_API' ) && post_type_exists( 'forminator_forms' ) && self::fmt_table_exists() ) {
+			$out['forminator'] = 'Forminator';
+		}
+		if ( function_exists( 'evf' ) && post_type_exists( 'everest_form' ) && self::evf_table_exists() ) {
+			$out['everestforms'] = 'Everest Forms';
+		}
+		if ( defined( 'GIVE_VERSION' ) && post_type_exists( 'give_forms' ) && self::give_table_exists() ) {
+			$out['givewp'] = 'GiveWP';
+		}
 		return $out;
 	}
 
@@ -186,6 +233,69 @@ class Form_Entries_Service {
 				];
 			}
 		}
+		if ( isset( self::available_sources()['forminator'] ) ) {
+			$forms = get_posts(
+				[
+					'post_type'      => 'forminator_forms',
+					'post_status'    => [ 'publish', 'draft', 'private' ],
+					'posts_per_page' => 500,
+					'orderby'        => 'title',
+					'order'          => 'ASC',
+				]
+			);
+			foreach ( $forms as $form ) {
+				// Forminator keeps the form name in its settings; post_title holds a slug.
+				$meta   = get_post_meta( $form->ID, 'forminator_form_meta', true );
+				$name   = is_array( $meta ) ? (string) ( $meta['settings']['formName'] ?? '' ) : '';
+				$out[] = [
+					'source'  => 'forminator',
+					'form_id' => (int) $form->ID,
+					'title'   => '' !== $name ? $name : (string) $form->post_title,
+					'active'  => 'publish' === $form->post_status,
+					'entries' => $this->fmt_count( (int) $form->ID, [ 'status' => 'active' ] ),
+				];
+			}
+		}
+		if ( isset( self::available_sources()['everestforms'] ) ) {
+			$forms = get_posts(
+				[
+					'post_type'      => 'everest_form',
+					'post_status'    => [ 'publish', 'draft', 'private' ],
+					'posts_per_page' => 500,
+					'orderby'        => 'title',
+					'order'          => 'ASC',
+				]
+			);
+			foreach ( $forms as $form ) {
+				$out[] = [
+					'source'  => 'everestforms',
+					'form_id' => (int) $form->ID,
+					'title'   => (string) $form->post_title,
+					'active'  => 'publish' === $form->post_status,
+					'entries' => $this->evf_count( (int) $form->ID, [ 'status' => 'active' ] ),
+				];
+			}
+		}
+		if ( isset( self::available_sources()['givewp'] ) ) {
+			$forms = get_posts(
+				[
+					'post_type'      => 'give_forms',
+					'post_status'    => [ 'publish', 'draft', 'private' ],
+					'posts_per_page' => 500,
+					'orderby'        => 'title',
+					'order'          => 'ASC',
+				]
+			);
+			foreach ( $forms as $form ) {
+				$out[] = [
+					'source'  => 'givewp',
+					'form_id' => (int) $form->ID,
+					'title'   => (string) $form->post_title,
+					'active'  => 'publish' === $form->post_status,
+					'entries' => $this->give_count( (int) $form->ID, [ 'status' => 'active' ] ),
+				];
+			}
+		}
 		return $out;
 	}
 
@@ -232,6 +342,11 @@ class Form_Entries_Service {
 			'user_agent'   => __( 'Browser (user agent)', 'import-export-by-rockstarlab' ),
 			'user'         => __( 'WordPress user', 'import-export-by-rockstarlab' ),
 		];
+		if ( 'givewp' === $source ) {
+			// GiveWP keeps no page URL or browser for a donation.
+			$labels['entry_id'] = __( 'Donation ID', 'import-export-by-rockstarlab' );
+			unset( $labels['source_url'], $labels['user_agent'] );
+		}
 		if ( 'flamingo' === $source ) {
 			$labels = array_slice( $labels, 0, 3, true ) + [
 				'subject'    => __( 'Subject', 'import-export-by-rockstarlab' ),
@@ -253,7 +368,7 @@ class Form_Entries_Service {
 	public function default_fields( $source, $form_id ) {
 		$fields = $this->fields( $source, $form_id );
 		// Ninja Forms keeps no page URL, so the column would always be empty.
-		$skip = 'ninjaforms' === $source ? [ 'source_url', 'ip', 'user_agent', 'user' ] : [ 'ip', 'user_agent', 'user' ];
+		$skip = in_array( $source, [ 'ninjaforms', 'forminator', 'givewp' ], true ) ? [ 'source_url', 'ip', 'user_agent', 'user' ] : [ 'ip', 'user_agent', 'user' ];
 		return is_wp_error( $fields ) ? $fields : array_values( array_diff( array_keys( $fields ), $skip ) );
 	}
 
@@ -281,6 +396,15 @@ class Form_Entries_Service {
 		}
 		if ( 'formidable' === $source ) {
 			return $this->fm_count( (int) $form_id, $query );
+		}
+		if ( 'forminator' === $source ) {
+			return $this->fmt_count( (int) $form_id, $query );
+		}
+		if ( 'everestforms' === $source ) {
+			return $this->evf_count( (int) $form_id, $query );
+		}
+		if ( 'givewp' === $source ) {
+			return $this->give_count( (int) $form_id, $query );
 		}
 		return $this->flamingo_count( (int) $form_id, $query );
 	}
@@ -314,6 +438,15 @@ class Form_Entries_Service {
 		if ( 'formidable' === $source ) {
 			return $this->fm_rows( (int) $form_id, $query, $map, max( 0, (int) $offset ), $limit );
 		}
+		if ( 'forminator' === $source ) {
+			return $this->fmt_rows( (int) $form_id, $query, $map, max( 0, (int) $offset ), $limit );
+		}
+		if ( 'everestforms' === $source ) {
+			return $this->evf_rows( (int) $form_id, $query, $map, max( 0, (int) $offset ), $limit );
+		}
+		if ( 'givewp' === $source ) {
+			return $this->give_rows( (int) $form_id, $query, $map, max( 0, (int) $offset ), $limit );
+		}
 		return 'gravityforms' === $source ? $this->gf_rows( (int) $form_id, $query, $map, max( 0, (int) $offset ), $limit ) : $this->flamingo_rows( (int) $form_id, $query, $map, max( 0, (int) $offset ), $limit );
 	}
 
@@ -330,7 +463,7 @@ class Form_Entries_Service {
 			return $access;
 		}
 		if ( ! isset( self::available_sources()[ $source ] ) ) {
-			return $this->error( 'form_source_unavailable', __( 'Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms or Formidable Forms; the plugin must be active.', 'import-export-by-rockstarlab' ) );
+			return $this->error( 'form_source_unavailable', __( 'Choose Gravity Forms, Contact Form 7 (Flamingo), Fluent Forms, Ninja Forms, Formidable Forms, Forminator, Everest Forms or GiveWP; the plugin must be active.', 'import-export-by-rockstarlab' ) );
 		}
 		if ( 'gravityforms' === $source ) {
 			$form = \GFAPI::get_form( (int) $form_id );
@@ -344,6 +477,15 @@ class Form_Entries_Service {
 		}
 		if ( 'formidable' === $source ) {
 			return self::fm_inputs( (int) $form_id, true ) ? true : $this->error( 'form_not_found', __( 'Form not found.', 'import-export-by-rockstarlab' ), 404 );
+		}
+		if ( 'forminator' === $source ) {
+			return 'forminator_forms' === get_post_type( (int) $form_id ) ? true : $this->error( 'form_not_found', __( 'Form not found.', 'import-export-by-rockstarlab' ), 404 );
+		}
+		if ( 'everestforms' === $source ) {
+			return 'everest_form' === get_post_type( (int) $form_id ) ? true : $this->error( 'form_not_found', __( 'Form not found.', 'import-export-by-rockstarlab' ), 404 );
+		}
+		if ( 'givewp' === $source ) {
+			return 'give_forms' === get_post_type( (int) $form_id ) ? true : $this->error( 'form_not_found', __( 'Form not found.', 'import-export-by-rockstarlab' ), 404 );
 		}
 		$term = get_term( (int) $form_id, self::FLAMINGO_TAX );
 		return $term && ! is_wp_error( $term ) ? true : $this->error( 'form_not_found', __( 'Form not found.', 'import-export-by-rockstarlab' ), 404 );
@@ -407,6 +549,24 @@ class Form_Entries_Service {
 			}
 			return $out;
 		}
+		if ( 'forminator' === $source ) {
+			foreach ( self::fmt_inputs( (int) $form_id ) as $element_id => $field ) {
+				$add( $field['label'], (string) $element_id );
+			}
+			return $out;
+		}
+		if ( 'everestforms' === $source ) {
+			foreach ( self::evf_inputs( (int) $form_id ) as $meta_key => $field ) {
+				$add( $field['label'], (string) $meta_key );
+			}
+			return $out;
+		}
+		if ( 'givewp' === $source ) {
+			foreach ( self::GIVE_FIELDS as $label => $meta_key ) {
+				$add( $label, $meta_key );
+			}
+			return $out;
+		}
 		// Flamingo keeps no form definition: collect field names from recent messages.
 		$ids = get_posts(
 			[
@@ -460,7 +620,15 @@ class Form_Entries_Service {
 			$cond  = (string) $filter['condition'];
 			$value = $filter['value'] ?? '';
 			$value = is_array( $value ) ? implode( ',', array_map( 'strval', $value ) ) : (string) $value;
-			if ( 'status' === $field ) {
+			if ( 'status' === $field && 'givewp' === $source ) {
+				$values = array_values( array_filter( array_map( 'trim', explode( ',', strtolower( $value ) ) ) ) );
+				$known  = array_values( self::GIVE_STATE );
+				if ( ! in_array( $cond, [ 'equals', 'in' ], true ) || ! $values || array_diff( $values, $known ) ) {
+					/* translators: %s: comma-separated list of donation statuses. */
+					return $this->error( 'form_status_filter', sprintf( __( 'Filter Status by one or more of: %s.', 'import-export-by-rockstarlab' ), implode( ', ', $known ) ) );
+				}
+				$q['status'] = $values;
+			} elseif ( 'status' === $field ) {
 				$values = array_values( array_filter( array_map( 'trim', explode( ',', strtolower( $value ) ) ) ) );
 				if ( ! in_array( $cond, [ 'equals', 'in' ], true ) || 1 !== count( $values ) || ! in_array( $values[0], self::STATUSES, true ) ) {
 					return $this->error( 'form_status_filter', __( 'Filter Status by one value: active, spam or trash.', 'import-export-by-rockstarlab' ) );
@@ -495,7 +663,7 @@ class Form_Entries_Service {
 				return $this->error( 'form_filter_field', sprintf( __( 'This form cannot be filtered by "%s".', 'import-export-by-rockstarlab' ), $field ) );
 			}
 		}
-		if ( in_array( $source, [ 'flamingo', 'fluentform', 'ninjaforms', 'formidable' ], true ) ) {
+		if ( in_array( $source, [ 'flamingo', 'fluentform', 'ninjaforms', 'formidable', 'forminator', 'everestforms', 'givewp' ], true ) ) {
 			return $q;
 		}
 		$search = [ 'status' => $q['status'] ];
@@ -1166,6 +1334,420 @@ class Form_Entries_Service {
 				'source_url' => (string) ( $desc['referrer'] ?? '' ),
 				'ip'         => (string) ( $entry['ip'] ?? '' ),
 				'user_agent' => (string) ( $desc['browser'] ?? '' ),
+				'user'       => $user ? $user->user_login : '',
+			];
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+
+	/** Whether the Forminator entries table exists. */
+	private static function fmt_table_exists() {
+		global $wpdb;
+		$table = $wpdb->prefix . 'frmt_form_entry';
+		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Input fields of a Forminator form in form order: element ID => label, type and option labels.
+	 *
+	 * @param int $form_id Form (forminator_forms post ID).
+	 * @return array
+	 */
+	private static function fmt_inputs( $form_id ) {
+		$meta = get_post_meta( (int) $form_id, 'forminator_form_meta', true );
+		$out  = [];
+		foreach ( is_array( $meta ) ? (array) ( $meta['fields'] ?? [] ) : [] as $field ) {
+			$id   = is_array( $field ) ? (string) ( $field['element_id'] ?? ( $field['id'] ?? '' ) ) : '';
+			$type = (string) ( $field['type'] ?? '' );
+			if ( '' === $id || in_array( $type, self::SKIP_FMT_TYPES, true ) ) {
+				continue;
+			}
+			$options = [];
+			foreach ( (array) ( $field['options'] ?? [] ) as $option ) {
+				if ( is_array( $option ) && isset( $option['value'] ) ) {
+					$options[ (string) $option['value'] ] = (string) ( $option['label'] ?? $option['value'] );
+				}
+			}
+			$label      = (string) ( $field['field_label'] ?? '' );
+			$out[ $id ] = [
+				'label'   => '' !== trim( wp_strip_all_tags( $label ) ) ? $label : $id,
+				'type'    => $type,
+				'options' => $options,
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * SQL WHERE (with values) for the entries of one Forminator form. Active means submitted and
+	 * not spam; drafts and abandoned entries are left out. Forminator deletes entries outright, so
+	 * the trash status matches nothing.
+	 *
+	 * @param int   $form_id Form.
+	 * @param array $q       Query description (status, from, to, ids, fields).
+	 * @return array|null [ sql, values ], or null when the status cannot match.
+	 */
+	private function fmt_where( $form_id, array $q ) {
+		global $wpdb;
+		$q += [ 'status' => 'active', 'from' => '', 'to' => '', 'ids' => [], 'fields' => [] ];
+		if ( 'trash' === $q['status'] ) {
+			return null;
+		}
+		$sql  = "e.form_id = %d AND e.entry_type = 'custom-forms'";
+		$sql .= 'spam' === $q['status'] ? " AND ( e.is_spam = 1 OR e.status = 'spam' )" : " AND e.is_spam = 0 AND e.status = 'active'";
+		$vals = [ (int) $form_id ];
+		// date_created is stored in site time.
+		if ( '' !== $q['from'] ) {
+			$sql   .= ' AND e.date_created >= %s';
+			$vals[] = $q['from'];
+		}
+		if ( '' !== $q['to'] ) {
+			$sql   .= ' AND e.date_created <= %s';
+			$vals[] = $q['to'];
+		}
+		if ( $q['ids'] ) {
+			$sql .= ' AND e.entry_id IN (' . implode( ',', array_map( 'absint', $q['ids'] ) ) . ')';
+		}
+		$ops    = [ 'equals' => '= %s', 'not_equals' => '= %s', 'contains' => 'LIKE %s', 'not_contains' => 'LIKE %s' ];
+		$inputs = $q['fields'] ? self::fmt_inputs( (int) $form_id ) : [];
+		foreach ( $q['fields'] as $f ) {
+			$value = in_array( $f['condition'], [ 'contains', 'not_contains' ], true ) ? '%' . $wpdb->esc_like( $f['value'] ) . '%' : $f['value'];
+			// A choice field stores the option value; accept its label as well.
+			$options = $inputs[ (string) $f['ref'] ]['options'] ?? [];
+			if ( $options && in_array( $f['condition'], [ 'equals', 'not_equals' ], true ) ) {
+				$found = array_search( (string) $f['value'], $options, true );
+				if ( false !== $found ) {
+					$value = (string) $found;
+				}
+			}
+			$not    = in_array( $f['condition'], [ 'not_equals', 'not_contains' ], true ) ? 'NOT ' : '';
+			$sql   .= " AND {$not}EXISTS (SELECT 1 FROM {$wpdb->prefix}frmt_form_entry_meta m WHERE m.entry_id = e.entry_id AND m.meta_key = %s AND m.meta_value " . $ops[ $f['condition'] ] . ')';
+			$vals[] = (string) $f['ref'];
+			$vals[] = $value;
+		}
+		return [ $sql, $vals ];
+	}
+
+	/** Number of Forminator entries matching a query description. */
+	private function fmt_count( $form_id, array $q ) {
+		global $wpdb;
+		$where = $this->fmt_where( $form_id, $q );
+		if ( null === $where ) {
+			return 0;
+		}
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}frmt_form_entry e WHERE {$where[0]}", $where[1] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Forminator entries as rows. Choice fields show the option labels, compound fields
+	 * (name, address) one cell, uploads the file URL.
+	 *
+	 * @param int   $form_id Form.
+	 * @param array $q       Query description.
+	 * @param array $map     Column => element ID.
+	 * @param int   $offset  Offset.
+	 * @param int   $limit   Limit.
+	 * @return array
+	 */
+	private function fmt_rows( $form_id, array $q, array $map, $offset, $limit ) {
+		global $wpdb;
+		$where = $this->fmt_where( $form_id, $q );
+		if ( null === $where ) {
+			return [];
+		}
+		$inputs  = self::fmt_inputs( (int) $form_id );
+		$vals    = array_merge( $where[1], [ (int) $limit, (int) $offset ] );
+		$entries = $wpdb->get_results( $wpdb->prepare( "SELECT e.* FROM {$wpdb->prefix}frmt_form_entry e WHERE {$where[0]} ORDER BY e.entry_id ASC LIMIT %d OFFSET %d", $vals ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows    = [];
+		foreach ( (array) $entries as $entry ) {
+			$metas = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$wpdb->prefix}frmt_form_entry_meta WHERE entry_id = %d", (int) $entry['entry_id'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$by    = [];
+			foreach ( (array) $metas as $meta ) {
+				$by[ (string) $meta['meta_key'] ] = maybe_unserialize( $meta['meta_value'] );
+			}
+			$row = [
+				'entry_id'     => (int) $entry['entry_id'],
+				'date_created' => (string) $entry['date_created'],
+				'status'       => ( ! empty( $entry['is_spam'] ) || 'spam' === $entry['status'] ) ? 'spam' : 'active',
+			];
+			foreach ( $map as $column => $element_id ) {
+				$value   = $by[ (string) $element_id ] ?? '';
+				$options = $inputs[ (string) $element_id ]['options'] ?? [];
+				if ( is_array( $value ) && isset( $value['file'] ) && is_array( $value['file'] ) ) {
+					$value = $value['file']['file_url'] ?? '';
+				} elseif ( $options ) {
+					$parts = is_array( $value ) ? $value : array_map( 'trim', explode( ',', (string) $value ) );
+					$value = array_map(
+						static function ( $v ) use ( $options ) {
+							return $options[ (string) $v ] ?? $v;
+						},
+						array_filter( array_map( 'strval', array_filter( (array) $parts, 'is_scalar' ) ), 'strlen' )
+					);
+				} elseif ( is_array( $value ) ) {
+					// Name and address keep their parts apart: one cell reads "Nino Beridze".
+					$value = implode( ' ', array_filter( array_map( 'strval', array_filter( $value, 'is_scalar' ) ), 'strlen' ) );
+				}
+				$row[ $column ] = $this->text( $value );
+			}
+			$user   = ! empty( $by['_forminator_user_id'] ) ? get_userdata( (int) $by['_forminator_user_id'] ) : false;
+			$row   += [
+				'source_url' => '',
+				'ip'         => (string) ( $by['_forminator_user_ip'] ?? '' ),
+				'user_agent' => '',
+				'user'       => $user ? $user->user_login : '',
+			];
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+
+	/** Whether the Everest Forms entries table exists. */
+	private static function evf_table_exists() {
+		global $wpdb;
+		$table = $wpdb->prefix . 'evf_entries';
+		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Input fields of an Everest Forms form in form order: meta key => label, type and choice labels.
+	 *
+	 * @param int $form_id Form (everest_form post ID).
+	 * @return array
+	 */
+	private static function evf_inputs( $form_id ) {
+		$data = json_decode( (string) get_post_field( 'post_content', (int) $form_id ), true );
+		$out  = [];
+		foreach ( is_array( $data ) ? (array) ( $data['form_fields'] ?? [] ) : [] as $field_id => $field ) {
+			$type = is_array( $field ) ? (string) ( $field['type'] ?? '' ) : '';
+			$key  = is_array( $field ) ? (string) ( $field['meta-key'] ?? '' ) : '';
+			if ( '' === $key || in_array( $type, self::SKIP_EVF_TYPES, true ) ) {
+				continue;
+			}
+			$options = [];
+			foreach ( (array) ( $field['choices'] ?? [] ) as $choice ) {
+				if ( is_array( $choice ) && isset( $choice['label'] ) ) {
+					$value             = isset( $choice['value'] ) && '' !== (string) $choice['value'] ? (string) $choice['value'] : (string) $choice['label'];
+					$options[ $value ] = (string) $choice['label'];
+				}
+			}
+			$label             = (string) ( $field['label'] ?? '' );
+			$out[ sanitize_key( $key ) ] = [
+				'label'   => '' !== trim( wp_strip_all_tags( $label ) ) ? $label : (string) $field_id,
+				'type'    => $type,
+				'options' => $options,
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * SQL WHERE (with values) for the entries of one Everest Forms form. Active means every
+	 * status but spam, trash and draft. Dates are stored in UTC.
+	 *
+	 * @param int   $form_id Form.
+	 * @param array $q       Query description (status, from, to, ids, fields).
+	 * @return array [ sql, values ]
+	 */
+	private function evf_where( $form_id, array $q ) {
+		global $wpdb;
+		$q   += [ 'status' => 'active', 'from' => '', 'to' => '', 'ids' => [], 'fields' => [] ];
+		$sql  = 'e.form_id = %d';
+		$vals = [ (int) $form_id ];
+		if ( 'active' === $q['status'] ) {
+			$sql .= " AND e.status NOT IN ( 'spam', 'trash', 'draft' )";
+		} else {
+			$sql   .= ' AND e.status = %s';
+			$vals[] = $q['status'];
+		}
+		if ( '' !== $q['from'] ) {
+			$sql   .= ' AND e.date_created >= %s';
+			$vals[] = get_gmt_from_date( $q['from'] );
+		}
+		if ( '' !== $q['to'] ) {
+			$sql   .= ' AND e.date_created <= %s';
+			$vals[] = get_gmt_from_date( $q['to'] );
+		}
+		if ( $q['ids'] ) {
+			$sql .= ' AND e.entry_id IN (' . implode( ',', array_map( 'absint', $q['ids'] ) ) . ')';
+		}
+		$ops = [ 'equals' => '= %s', 'not_equals' => '= %s', 'contains' => 'LIKE %s', 'not_contains' => 'LIKE %s' ];
+		$inputs = $q['fields'] ? self::evf_inputs( (int) $form_id ) : [];
+		foreach ( $q['fields'] as $f ) {
+			$value = in_array( $f['condition'], [ 'contains', 'not_contains' ], true ) ? '%' . $wpdb->esc_like( $f['value'] ) . '%' : $f['value'];
+			$not   = in_array( $f['condition'], [ 'not_equals', 'not_contains' ], true ) ? 'NOT ' : '';
+			$test  = 'm.meta_value ' . $ops[ $f['condition'] ];
+			$extra = [];
+			// Choice fields keep their labels, often in a stored list: match a label (or its value) as one item.
+			$options = $inputs[ (string) $f['ref'] ]['options'] ?? [];
+			if ( $options && in_array( $f['condition'], [ 'equals', 'not_equals' ], true ) ) {
+				$label = $options[ (string) $f['value'] ] ?? (string) $f['value'];
+				$test  = '( m.meta_value = %s OR m.meta_value LIKE %s )';
+				$value = $label;
+				$extra = [ '%' . $wpdb->esc_like( '"' . $label . '"' ) . '%' ];
+			}
+			$sql   .= " AND {$not}EXISTS (SELECT 1 FROM {$wpdb->prefix}evf_entrymeta m WHERE m.entry_id = e.entry_id AND m.meta_key = %s AND {$test})";
+			$vals[] = (string) $f['ref'];
+			$vals[] = $value;
+			$vals   = array_merge( $vals, $extra );
+		}
+		return [ $sql, $vals ];
+	}
+
+	/** Number of Everest Forms entries matching a query description. */
+	private function evf_count( $form_id, array $q ) {
+		global $wpdb;
+		$where = $this->evf_where( $form_id, $q );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}evf_entries e WHERE {$where[0]}", $where[1] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Everest Forms entries as rows, dates in site time. Choice fields show their labels.
+	 *
+	 * @param int   $form_id Form.
+	 * @param array $q       Query description.
+	 * @param array $map     Column => meta key.
+	 * @param int   $offset  Offset.
+	 * @param int   $limit   Limit.
+	 * @return array
+	 */
+	private function evf_rows( $form_id, array $q, array $map, $offset, $limit ) {
+		global $wpdb;
+		$where   = $this->evf_where( $form_id, $q );
+		$inputs  = self::evf_inputs( (int) $form_id );
+		$vals    = array_merge( $where[1], [ (int) $limit, (int) $offset ] );
+		$entries = $wpdb->get_results( $wpdb->prepare( "SELECT e.* FROM {$wpdb->prefix}evf_entries e WHERE {$where[0]} ORDER BY e.entry_id ASC LIMIT %d OFFSET %d", $vals ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows    = [];
+		foreach ( (array) $entries as $entry ) {
+			$metas = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$wpdb->prefix}evf_entrymeta WHERE entry_id = %d", (int) $entry['entry_id'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$by    = [];
+			foreach ( (array) $metas as $meta ) {
+				$by[ (string) $meta['meta_key'] ] = maybe_unserialize( $meta['meta_value'] );
+			}
+			$status = (string) $entry['status'];
+			$row    = [
+				'entry_id'     => (int) $entry['entry_id'],
+				'date_created' => get_date_from_gmt( (string) $entry['date_created'] ),
+				'status'       => in_array( $status, [ 'spam', 'trash' ], true ) ? $status : 'active',
+			];
+			foreach ( $map as $column => $meta_key ) {
+				$value   = $by[ (string) $meta_key ] ?? '';
+				$options = $inputs[ (string) $meta_key ]['options'] ?? [];
+				if ( is_array( $value ) && isset( $value['label'] ) ) {
+					$value = $value['label'];
+				} elseif ( is_array( $value ) && isset( $value['file_url'] ) ) {
+					$value = $value['file_url'];
+				} elseif ( $options && is_scalar( $value ) && isset( $options[ (string) $value ] ) ) {
+					$value = $options[ (string) $value ];
+				}
+				$row[ $column ] = $this->text( $value );
+			}
+			$user   = ! empty( $entry['user_id'] ) ? get_userdata( (int) $entry['user_id'] ) : false;
+			$row   += [
+				'source_url' => (string) ( $entry['referer'] ?? '' ),
+				'ip'         => (string) ( $entry['user_ip_address'] ?? '' ),
+				'user_agent' => (string) ( $entry['user_device'] ?? '' ),
+				'user'       => $user ? $user->user_login : '',
+			];
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+
+	/** Whether the GiveWP donation meta table exists. */
+	private static function give_table_exists() {
+		global $wpdb;
+		$table = $wpdb->prefix . 'give_donationmeta';
+		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * SQL WHERE (with values) for the donations of one GiveWP form. Active means every
+	 * donation status; a Status filter picks statuses (complete, pending, refunded ...).
+	 *
+	 * @param int   $form_id Form (give_forms post ID).
+	 * @param array $q       Query description (status, from, to, ids, fields).
+	 * @return array [ sql, values ]
+	 */
+	private function give_where( $form_id, array $q ) {
+		global $wpdb;
+		$q     += [ 'status' => 'active', 'from' => '', 'to' => '', 'ids' => [], 'fields' => [] ];
+		$sql    = "p.post_type = 'give_payment' AND EXISTS (SELECT 1 FROM {$wpdb->prefix}give_donationmeta f WHERE f.donation_id = p.ID AND f.meta_key = '_give_payment_form_id' AND f.meta_value = %s)";
+		$vals   = [ (string) (int) $form_id ];
+		$states = is_array( $q['status'] ) ? array_keys( array_intersect( self::GIVE_STATE, $q['status'] ) ) : array_keys( self::GIVE_STATE );
+		$sql   .= ' AND p.post_status IN (' . implode( ',', array_fill( 0, count( $states ), '%s' ) ) . ')';
+		$vals   = array_merge( $vals, $states );
+		if ( '' !== $q['from'] ) {
+			$sql   .= ' AND p.post_date >= %s';
+			$vals[] = $q['from'];
+		}
+		if ( '' !== $q['to'] ) {
+			$sql   .= ' AND p.post_date <= %s';
+			$vals[] = $q['to'];
+		}
+		if ( $q['ids'] ) {
+			$sql .= ' AND p.ID IN (' . implode( ',', array_map( 'absint', $q['ids'] ) ) . ')';
+		}
+		$ops = [ 'equals' => '= %s', 'not_equals' => '= %s', 'contains' => 'LIKE %s', 'not_contains' => 'LIKE %s' ];
+		foreach ( $q['fields'] as $f ) {
+			$value  = in_array( $f['condition'], [ 'contains', 'not_contains' ], true ) ? '%' . $wpdb->esc_like( $f['value'] ) . '%' : $f['value'];
+			$not    = in_array( $f['condition'], [ 'not_equals', 'not_contains' ], true ) ? 'NOT ' : '';
+			$sql   .= " AND {$not}EXISTS (SELECT 1 FROM {$wpdb->prefix}give_donationmeta m WHERE m.donation_id = p.ID AND m.meta_key = %s AND m.meta_value {$ops[ $f['condition'] ]})";
+			$vals[] = (string) $f['ref'];
+			$vals[] = $value;
+		}
+		return [ $sql, $vals ];
+	}
+
+	/** Number of GiveWP donations matching a query description. */
+	private function give_count( $form_id, array $q ) {
+		global $wpdb;
+		$where = $this->give_where( $form_id, $q );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where[0]}", $where[1] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * GiveWP donations as rows, oldest first; Amount without trailing zeros (50.00).
+	 *
+	 * @param int   $form_id Form.
+	 * @param array $q       Query description.
+	 * @param array $map     Column => meta key.
+	 * @param int   $offset  Offset.
+	 * @param int   $limit   Limit.
+	 * @return array
+	 */
+	private function give_rows( $form_id, array $q, array $map, $offset, $limit ) {
+		global $wpdb;
+		$where = $this->give_where( $form_id, $q );
+		$vals  = array_merge( $where[1], [ (int) $limit, (int) $offset ] );
+		$posts = $wpdb->get_results( $wpdb->prepare( "SELECT p.ID, p.post_status, p.post_date FROM {$wpdb->posts} p WHERE {$where[0]} ORDER BY p.post_date ASC, p.ID ASC LIMIT %d OFFSET %d", $vals ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows  = [];
+		foreach ( (array) $posts as $post ) {
+			$metas = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$wpdb->prefix}give_donationmeta WHERE donation_id = %d", (int) $post['ID'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$by    = [];
+			foreach ( (array) $metas as $meta ) {
+				$by[ (string) $meta['meta_key'] ] = maybe_unserialize( $meta['meta_value'] );
+			}
+			$row = [
+				'entry_id'     => (int) $post['ID'],
+				'date_created' => (string) $post['post_date'],
+				'status'       => self::GIVE_STATE[ $post['post_status'] ] ?? (string) $post['post_status'],
+			];
+			foreach ( $map as $column => $meta_key ) {
+				$value = $by[ (string) $meta_key ] ?? '';
+				if ( '_give_payment_total' === $meta_key && is_numeric( $value ) ) {
+					$value = number_format( (float) $value, 2, '.', '' );
+				} elseif ( '_give_anonymous_donation' === $meta_key ) {
+					$value = '' === (string) $value ? '' : ( (int) $value ? 'yes' : 'no' );
+				}
+				$row[ $column ] = $this->text( $value );
+			}
+			$donor_user = ! empty( $by['_give_payment_donor_id'] ) ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM {$wpdb->prefix}give_donors WHERE id = %d", (int) $by['_give_payment_donor_id'] ) ) : 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$user       = $donor_user ? get_userdata( $donor_user ) : false;
+			$row += [
+				'source_url' => '',
+				'ip'         => (string) ( $by['_give_payment_donor_ip'] ?? '' ),
+				'user_agent' => '',
 				'user'       => $user ? $user->user_login : '',
 			];
 			$rows[] = $row;

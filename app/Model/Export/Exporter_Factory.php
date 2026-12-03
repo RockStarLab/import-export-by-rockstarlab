@@ -53,6 +53,7 @@ class Exporter_Factory {
 			'post'    => Post_Exporter::class,
 			'page'    => Post_Exporter::class,
 			'urls'    => Urls_Exporter::class,
+			'links'   => Links_Exporter::class,
 			'comment' => Comment_Exporter::class,
 			'media'   => Media_Exporter::class,
 			'form_entries' => Form_Entry_Exporter::class,

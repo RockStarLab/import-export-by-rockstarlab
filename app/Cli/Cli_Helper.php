@@ -130,6 +130,32 @@ class Cli_Helper {
 	}
 
 	/**
+	 * Option names the schema branch of a type accepts, or null when it accepts any.
+	 *
+	 * @param string $ability_name Ability name.
+	 * @param string $type_key     Input key holding the type.
+	 * @param string $type         Chosen type.
+	 * @return array|null
+	 */
+	public static function known_options( $ability_name, $type_key, $type ) {
+		$ability = self::find_ability( $ability_name );
+		if ( ! $ability ) {
+			return null;
+		}
+		$schema   = (array) $ability->get_input_schema();
+		$branches = isset( $schema['oneOf'] ) && is_array( $schema['oneOf'] ) ? $schema['oneOf'] : [ $schema ];
+		foreach ( $branches as $branch ) {
+			$type_schema = $branch['properties'][ $type_key ] ?? [];
+			$allowed     = (array) ( $type_schema['enum'] ?? ( isset( $type_schema['const'] ) ? [ $type_schema['const'] ] : [] ) );
+			if ( in_array( $type, $allowed, true ) ) {
+				$option_schema = $branch['properties']['options'] ?? [];
+				return empty( $option_schema['properties'] ) ? null : array_keys( (array) $option_schema['properties'] );
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Stop with a clear message when the options do not fit the schema branch of the chosen type.
 	 *
 	 * The import/export abilities validate input against a oneOf list (one branch per content
@@ -520,12 +546,12 @@ class Cli_Helper {
 	 */
 	public static function resolve_type( $type, $export ) {
 		$type  = strtolower( trim( (string) $type ) );
-		$free  = $export ? array( 'post', 'page', 'comment', 'media', 'urls', 'form_entries' ) : array( 'post', 'page', 'comment', 'media' );
-		$alias = array(
-			'product'       => 'woo_product',
-			'order'         => 'woo_order',
-			'coupon'        => 'woo_coupon',
-			'customer'      => 'woo_customer',
+		$free  = $export ? [ 'post', 'page', 'comment', 'media', 'urls', 'links', 'form_entries' ] : [ 'post', 'page', 'comment', 'media' ];
+		$alias = [
+			'product'   => 'woo_product',
+			'order'     => 'woo_order',
+			'coupon'    => 'woo_coupon',
+			'customer'  => 'woo_customer',
 			'shipping-zone' => 'woo_shipping_zone',
 			'shipping_zone' => 'woo_shipping_zone',
 			'tax-rate'      => 'woo_tax_rate',
