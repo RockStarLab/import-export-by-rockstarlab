@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.13
+Stable tag: 2.3.15
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,24 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.15 =
+* New: Links in Content export type: one row per link in posts and pages (URL, host, text, internal or external, rel, target, nofollow), with filters. WP-CLI: --type=links.
+* New: Form Entries export reads Forminator, Everest Forms and GiveWP donations.
+* New: export with images: "Put the images into the ZIP" (and --zip-images) packs this site's images with the file; the ZIP imports on another site with its images.
+* New: ZIP import finds images of the archive in any folder, for example the media/ folder of a Tumblr export.
+* New: Tilda Feeds CSV export is recognized and imported as posts.
+* New: import row filters accept relative dates in greater than / less than: today, tomorrow, yesterday, now, "today +3 days", resolved when the import runs, so a scheduled import can act on rows due today.
+* New: product exports can include the WooCommerce Cost of Goods Sold value (cogs_value column); order exports get the Customer Order Number field.
+* New: post and page import maps a column named after a taxonomy (post_tag) to it automatically.
+* Fix: an update import no longer blanks the title and other fields of rows whose cell is empty.
+* Fix: a status-only import (for example to trash) works for posts with no title, content or excerpt.
+* Fix: a comment import from another site attaches comments to the right post when the source permalink does not open here.
+* Fix: comment export with a status filter returns spam and trashed comments too.
+* Fix: WP-CLI import accepts --unique-field and --if-exists for orders and database tables.
+
+= 2.3.14 =
+Import screen: shows a notice when a converted Easy Digital Downloads export is uploaded.
+
 = 2.3.13 =
 Import screen: shows a notice when a converted Magento product export is uploaded.
 
@@ -291,11 +309,5 @@ Import screen: shows a notice when a converted Ecwid product export is uploaded.
 
 = 2.3.11 =
 * New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
-
-= 2.3.10 =
-* Fix: Markdown export for Jekyll writes published: false for drafts, because Jekyll publishes every file in _posts.
-
-= 2.3.9 =
-* New: Markdown export format for posts and pages. The export is a ZIP with one .md file per post, laid out for Hugo (content/posts/slug.md) or Jekyll (_posts/date-slug.md). The content is converted to Markdown (headings, lists, links, images with captions, quotes, code, tables); title, date, slug, excerpt, categories, tags, featured image and the other chosen fields go into the YAML front matter. In WP-CLI: --format=markdown --flavor=hugo|jekyll.
 
 Older versions: see changelog.txt in the plugin folder.

@@ -16270,3 +16270,13 @@ msgstr ""
 #, php-format,js-format
 msgid "Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
 msgstr ""
+
+#: app/Controller/Init.php
+#: assets/js/app.js:2
+#, php-format,js-format
+msgid "Easy Digital Downloads export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column."
+msgstr ""
+
+#: assets/js/app.js:2
+msgid "Item Category"
+msgstr ""

@@ -91,6 +91,15 @@ defined( 'ABSPATH' ) || exit;
 				</div>
 			</label>
 
+			<label class="rsl-ie-content-type">
+				<input type="radio" name="content_type" value="links">
+				<div class="rsl-ie-content-type-card">
+					<span class="dashicons dashicons-external"></span>
+					<h3><?php esc_html_e( 'Links in Content', 'import-export-by-rockstarlab' ); ?></h3>
+					<p><?php esc_html_e( 'One row per link in posts and pages', 'import-export-by-rockstarlab' ); ?></p>
+				</div>
+			</label>
+
 			<?php if ( \RockStarLab\ImportExport\Service\Form_Entries_Service::available_sources() ) : ?>
 			<label class="rsl-ie-content-type">
 				<input type="radio" name="content_type" value="form_entries">

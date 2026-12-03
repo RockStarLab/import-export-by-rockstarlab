@@ -95,6 +95,18 @@ $rsl_ie_zip_supported = class_exists( 'ZipArchive' );
 						/>
 						<span><?php esc_html_e( 'Download as ZIP', 'import-export-by-rockstarlab' ); ?></span>
 					</label>
+					<label class="rsl-ie-download-zip-option rsl-ie-download-zip-images<?php echo $rsl_ie_zip_supported ? '' : ' is-disabled'; ?>">
+						<input
+							type="checkbox"
+							name="zip_images"
+							value="1"
+							<?php disabled( ! $rsl_ie_zip_supported ); ?>
+						/>
+						<span><?php esc_html_e( 'Put the images into the ZIP (CSV and JSON)', 'import-export-by-rockstarlab' ); ?></span>
+					</label>
+					<p class="description">
+						<?php esc_html_e( 'Images of this site the file links to (featured images, galleries, images in the content) go into an images folder in the ZIP, and the file points to them. Import the ZIP on another site to bring the images along.', 'import-export-by-rockstarlab' ); ?>
+					</p>
 					<p class="description">
 						<?php
 						if ( $rsl_ie_zip_supported ) {

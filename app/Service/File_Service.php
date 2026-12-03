@@ -682,6 +682,26 @@ class File_Service {
 				];
 			}
 		}
+		// A Tilda Feeds export (semicolon or comma CSV) becomes post rows the same way.
+		if ( 'csv' === $record['format'] && \RockStarLab\ImportExport\Helper\Tilda_Feeds_Csv::is_export( $path ) ) {
+			try {
+				$tilda = \RockStarLab\ImportExport\Helper\Tilda_Feeds_Csv::rows( $path );
+			} catch ( \Throwable $error ) {
+				$tilda = null;
+			}
+			if ( $tilda && $tilda['rows'] ) {
+				$target = $dir . '/records.json';
+				if ( false === file_put_contents( $target, wp_json_encode( $tilda['rows'] ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+					return File_Store::error( 'file_write', 500 );
+				}
+				return [
+					'path'   => realpath( $target ),
+					'format' => 'json',
+					'source' => 'tilda',
+					'counts' => [ 'records' => count( $tilda['rows'] ) ],
+				];
+			}
+		}
 		$prepared = apply_filters( 'rsl_ie_import_file_prepared', null, $path, $record['format'], $record );
 		if ( null === $prepared || false === $prepared ) {
 			return null;
@@ -1603,12 +1623,13 @@ class File_Service {
 	 *
 	 * @param string $id File ID.
 	 * @param bool   $zip_download Whether to wrap the export in ZIP.
+	 * @param bool   $with_images  Put this site's images the file uses into the ZIP (images/), CSV and JSON only.
 	 * @return array|\WP_Error
 	 */
-	public function download( $id, $zip_download = false ) {
+	public function download( $id, $zip_download = false, $with_images = false ) {
 		return $this->locked(
 			$id,
-			function () use ( $id, $zip_download ) {
+			function () use ( $id, $zip_download, $with_images ) {
 				$record = $this->resolve( $id, 'export' );
 				if ( is_wp_error( $record ) ) {
 					return $record;
@@ -1624,8 +1645,18 @@ class File_Service {
 					if ( true !== $zip->open( $path . '.tmp', \ZipArchive::CREATE | \ZipArchive::OVERWRITE ) ) {
 						return File_Store::error( 'zip_write', 500 );
 					}
-					$added  = $zip->addFile( $record['path'], $name );
+					if ( $with_images ) {
+						$format = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
+						( new \RockStarLab\ImportExport\Helper\Zip_Export_Images() )->add( $zip, $record['path'], $name, $format );
+						$added = true;
+					} else {
+						$added = $zip->addFile( $record['path'], $name );
+					}
 					$closed = $zip->close();
+					$temp   = \RockStarLab\ImportExport\Helper\Zip_Export_Images::temp_path( $record['path'] );
+					if ( file_exists( $temp ) ) {
+						wp_delete_file( $temp );
+					}
 					if ( ! $added || ! $closed || ! rename( $path . '.tmp', $path ) ) {
 						return File_Store::error( 'zip_write', 500 );
 					}

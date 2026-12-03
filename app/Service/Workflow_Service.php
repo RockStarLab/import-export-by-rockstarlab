@@ -153,7 +153,7 @@ class Workflow_Service {
 		if ( is_wp_error( $exporter ) ) {
 			return $exporter; }
 		$import = null;
-		if ( ! in_array( $type, array( 'urls', 'form_entries' ), true ) ) {
+		if ( ! in_array( $type, [ 'urls', 'links', 'form_entries' ], true ) ) {
 			$importer = Importer_Factory::get_importer( $type );
 			if ( is_wp_error( $importer ) ) {
 				return $importer; }
@@ -189,14 +189,14 @@ class Workflow_Service {
 				'custom_meta'    => $this->meta_fields( $type, $meta_offset ),
 				'taxonomies'     => $this->taxonomies( $type ),
 				'input_schema'   => Workflow_Schemas::export_input( true ),
-			),
-			'integrations' => array(
-				'acf'       => ! in_array( $type, array( 'urls', 'form_entries' ), true ) ? ACF_Fields::get_fields_for_content_type( $type ) : array(),
-				'yoast'     => in_array( $type, array( 'post', 'page' ), true ) && defined( 'WPSEO_VERSION' ) ? Seo_Fields::get_yoast_fields( $type ) : array(),
-				'rank_math' => in_array( $type, array( 'post', 'page' ), true ) && Seo_Fields::is_rank_math_active() ? Seo_Fields::get_rank_math_fields( $type ) : array(),
-				'elementor' => in_array( $type, array( 'post', 'page' ), true ) && Elementor_Fields::is_active() ? Elementor_Fields::get_fields() : array(),
-			),
-		);
+			],
+			'integrations' => [
+				'acf'       => ! in_array( $type, [ 'urls', 'links', 'form_entries' ], true ) ? ACF_Fields::get_fields_for_content_type( $type ) : [],
+				'yoast'     => in_array( $type, [ 'post', 'page' ], true ) && defined( 'WPSEO_VERSION' ) ? Seo_Fields::get_yoast_fields( $type ) : [],
+				'rank_math' => in_array( $type, [ 'post', 'page' ], true ) && Seo_Fields::is_rank_math_active() ? Seo_Fields::get_rank_math_fields( $type ) : [],
+				'elementor' => in_array( $type, [ 'post', 'page' ], true ) && Elementor_Fields::is_active() ? Elementor_Fields::get_fields() : [],
+			],
+		];
 	}
 	/**
 	 * Discover relation fields of a Free post type, not standalone term operations.
@@ -229,9 +229,9 @@ class Workflow_Service {
 	private function meta_fields( $type, $offset ) {
 		global $wpdb;
 		$offset = max( 0, (int) $offset );
-		if ( in_array( $type, array( 'urls', 'form_entries' ), true ) ) {
-			return array(
-				'fields'      => array(),
+		if ( in_array( $type, [ 'urls', 'links', 'form_entries' ], true ) ) {
+			return [
+				'fields'      => [],
 				'next_offset' => null,
 			); }
 		if ( 'comment' === $type ) {
@@ -314,7 +314,10 @@ class Workflow_Service {
 				// Term columns of this plugin's own export ("taxonomy_<taxonomy>"), including the language
 				// and translation group columns that WPML and Polylang sites add to every content type.
 				$target = $header;
-			} elseif ( in_array( $input['import_type'], array( 'post', 'page' ), true ) && 'category' === $header && taxonomy_exists( 'category' ) && in_array( 'taxonomies', $fields, true ) ) {
+			} elseif ( '' === $target && in_array( $input['import_type'], [ 'post', 'page' ], true ) && 'category' !== $header && taxonomy_exists( $header ) && is_object_in_taxonomy( $input['import_type'], $header ) && in_array( 'taxonomies', $fields, true ) ) {
+				// Term columns named by the taxonomy, as the export writes them ("post_tag").
+				$dynamic = 'taxonomy_' . $header;
+			} elseif ( in_array( $input['import_type'], [ 'post', 'page' ], true ) && 'category' === $header && taxonomy_exists( 'category' ) && in_array( 'taxonomies', $fields, true ) ) {
 				$dynamic = 'taxonomy_category';
 			} elseif ( in_array( $input['import_type'], array( 'post', 'page' ), true ) && 'tag' === $header && taxonomy_exists( 'post_tag' ) && in_array( 'taxonomies', $fields, true ) ) {
 				$dynamic = 'taxonomy_post_tag';

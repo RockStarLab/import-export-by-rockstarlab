@@ -756,10 +756,11 @@ class Comment_Importer extends Abstract_Importer {
 				}
 			}
 
-			// When a permalink is provided but cannot be mapped, do not trust raw IDs.
-			return 0;
 		}
 
+		// A permalink that does not map here (another permalink structure, a language
+		// prefix) still leaves the slug to try. Raw IDs are never trusted once a
+		// permalink or slug was given: they belong to the source site.
 		$post_slug = isset( $item['_aie_source_post_slug'] ) ? (string) $item['_aie_source_post_slug'] : ( (string) ( $item['post_slug'] ?? '' ) );
 		$post_type = isset( $item['_aie_source_post_type'] ) ? (string) $item['_aie_source_post_type'] : ( (string) ( $item['post_type'] ?? '' ) );
 		if ( $post_slug !== '' ) {
@@ -772,6 +773,9 @@ class Comment_Importer extends Abstract_Importer {
 			}
 
 			// A slug hint was provided but we couldn't map it; don't trust raw IDs.
+			return 0;
+		}
+		if ( $post_permalink !== '' ) {
 			return 0;
 		}
 
