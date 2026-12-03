@@ -47,7 +47,7 @@ class Workflow_Catalog {
 			'Read Free import/export fields, required mappings, integration fields and typed options. Custom metadata uses meta_ keys; consult the returned field catalogue. Use meta_offset with custom_meta.next_offset to page through custom fields. URLs support export only. form_entries (Gravity Forms and Contact Form 7/Flamingo entries) is export only; list forms with form-entry-forms and read the columns of one form with form-entry-fields.',
 			Workflow_Schemas::object(
 				[
-					'content_type' => Workflow_Schemas::string( [ 'post', 'page', 'comment', 'media', 'urls', 'form_entries' ] ),
+					'content_type' => Workflow_Schemas::string( [ 'post', 'page', 'comment', 'media', 'urls', 'links', 'form_entries' ] ),
 					'meta_offset'  => $n,
 				],
 				[ 'content_type' ]

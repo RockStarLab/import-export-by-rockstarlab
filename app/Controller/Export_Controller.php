@@ -216,12 +216,13 @@ class Export_Controller extends Base_Controller {
 			return; }
 		$job_id  = (int) $this->get_request_param( 'job_id' );
 		$zip     = (bool) $this->get_request_param( 'download_zip', false );
+		$images  = $zip && (bool) $this->get_request_param( 'zip_images', false );
 		$service = new \RockStarLab\ImportExport\Service\File_Service();
 		$file    = $service->from_job( $job_id );
 		if ( is_wp_error( $file ) ) {
 			$this->send_error( $file, null, $file->get_error_data()['status'] ?? 400 );
 			return; }
-		$download = $service->download( $file['file_id'], $zip );
+		$download = $service->download( $file['file_id'], $zip, $images );
 		if ( is_wp_error( $download ) ) {
 			$this->send_error( $download, null, $download->get_error_data()['status'] ?? 400 );
 			return; }
@@ -233,6 +234,7 @@ class Export_Controller extends Base_Controller {
 				'_wpnonce'     => wp_create_nonce( 'rsl_ie_download_' . $job_id ),
 				'nonce'        => Ajax_Security::create_nonce( 'rsl_ie_secure_download' ),
 				'download_zip' => $zip ? 1 : 0,
+				'zip_images'   => $images ? 1 : 0,
 			],
 			admin_url( 'admin-ajax.php' )
 		);
@@ -256,9 +258,11 @@ class Export_Controller extends Base_Controller {
 			wp_die( esc_html__( 'Security check failed', 'import-export-by-rockstarlab' ), '', [ 'response' => 403 ] ); }
 		// phpcs:ignore WordPress.Security.NonceVerification -- Authorized by the job-specific nonce above.
 		$zip     = isset( $_GET['download_zip'] ) && '1' === $_GET['download_zip'];
+		// phpcs:ignore WordPress.Security.NonceVerification -- Authorized by the job-specific nonce above.
+		$images  = $zip && isset( $_GET['zip_images'] ) && '1' === $_GET['zip_images'];
 		$service = new \RockStarLab\ImportExport\Service\File_Service();
 		$file    = $service->from_job( $job_id );
-		$result  = is_wp_error( $file ) ? $file : $service->download( $file['file_id'], $zip );
+		$result  = is_wp_error( $file ) ? $file : $service->download( $file['file_id'], $zip, $images );
 		if ( is_wp_error( $result ) ) {
 			wp_die( esc_html( $result->get_error_message() ), '', [ 'response' => $result->get_error_data()['status'] ?? 400 ] ); }
 		$response = new File_Download_Response( $result );

@@ -26,6 +26,7 @@ class Free_Content_Provider {
 			'comment' => [ 'comments' ],
 			'media'   => [ 'attachment', 'attachments' ],
 			'urls'    => [],
+			'links'   => [ 'link_rows' ],
 			'form_entries' => [ 'form_entry', 'forms', 'form' ],
 		];
 	}
@@ -63,7 +64,7 @@ class Free_Content_Provider {
 		if ( in_array( $type, [ 'post', 'page' ], true ) ) {
 			$operations[] = 'ai_url_import';
 		}
-		if ( in_array( $type, [ 'urls', 'form_entries' ], true ) ) {
+		if ( in_array( $type, [ 'urls', 'links', 'form_entries' ], true ) ) {
 			$operations = [ 'export' ];
 		}
 		if ( ! in_array( $operation, $operations, true ) ) {
@@ -77,7 +78,7 @@ class Free_Content_Provider {
 		$records    = isset( $context['records'] ) && is_array( $context['records'] ) ? $context['records'] : [];
 		$records[]  = $options;
 		$post_types = 'media' === $type ? [ 'attachment' ] : [ $type ];
-		if ( in_array( $type, [ 'comment', 'urls' ], true ) ) {
+		if ( in_array( $type, [ 'comment', 'urls', 'links' ], true ) ) {
 			$post_types = [ 'post', 'page' ];
 		}
 
