@@ -341,6 +341,17 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.16
+
+* New: product export columns attribute:<Name> (for example attribute:Size) give each product attribute a fixed column, for marketplaces and feeds.
+* New: Public feed option for exports: the file is also kept at a fixed URL in uploads/rsl-ie-feeds/ and replaced by every run, for Google Merchant Center, Meta or Pinterest.
+* New: schedules can repeat monthly or on the last day of each month.
+* New: "Put the images into the ZIP" works for Excel (XLSX) exports too; a ZIP imported back on the same site reuses the original images instead of adding copies.
+* New: product export fields price (the shown price, lowest for variable products), max_price and variation_image_url (the variation's own image).
+* New: labels for the new PRO order fields Item Brand, Item Cost of Goods and Order Cost of Goods.
+* Improved: product export search (s) finds products by SKU, like the WooCommerce product list.
+* Fix: a taxonomy file with only some Yoast SEO keys no longer erases the term's other Yoast settings.
+
 ### 2.3.15
 
 * New: Links in Content export type: one row per link in posts and pages (URL, host, text, internal or external, rel, target, nofollow), with filters. WP-CLI: --type=links.
@@ -369,10 +380,6 @@ Import screen: shows a notice when a converted Magento product export is uploade
 
 Import screen: shows a notice when a converted Ecwid product export is uploaded.
 
-### 2.3.11
-
-* New: the Jobs log shows the account that started each job under its date, and job-get and job-list return it as user, so the work of an AI agent with its own account is easy to tell apart.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -381,7 +388,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.15 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.16 |
 
 ---
 

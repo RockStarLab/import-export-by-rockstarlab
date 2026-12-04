@@ -135,6 +135,16 @@ class Export_Request {
 		} else {
 			unset( $options['remote_destination'] );
 		}
+		// Public feed name: a fixed file in uploads/rsl-ie-feeds/ that every run overwrites.
+		if ( isset( $options['public_feed'] ) && '' !== trim( (string) $options['public_feed'] ) ) {
+			$feed = sanitize_title( (string) $options['public_feed'] );
+			if ( '' === $feed || strlen( $feed ) > 60 ) {
+				return self::error();
+			}
+			$options['public_feed'] = $feed;
+		} else {
+			unset( $options['public_feed'] );
+		}
 		$transformations = Access_Policy::check_transformations( $options['field_functions'] ?? [] );
 		if ( is_wp_error( $transformations ) ) {
 			return $transformations; }

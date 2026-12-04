@@ -234,9 +234,11 @@ class Seo_Fields {
 	 * @param string        $taxonomy Taxonomy.
 	 * @param mixed         $data     Payload from export_yoast_term().
 	 * @param callable|null $resolve  Maps a value from the other site to this site.
+	 * @param bool          $merge    Keep the term's other Yoast settings (file import of a few keys).
+	 *                                Sync sends the full set and replaces it.
 	 * @return void
 	 */
-	public static function import_yoast_term( $term_id, $taxonomy, $data, $resolve = null ) {
+	public static function import_yoast_term( $term_id, $taxonomy, $data, $resolve = null, $merge = false ) {
 		if ( ! is_array( $data ) || ! $data || (int) $term_id <= 0 ) {
 			return;
 		}
@@ -262,7 +264,13 @@ class Seo_Fields {
 		}
 		$all = get_option( 'wpseo_taxonomy_meta', [] );
 		$all = is_array( $all ) ? $all : [];
-		$all[ $taxonomy ][ (int) $term_id ] = $clean;
+		$old = $merge && isset( $all[ $taxonomy ][ (int) $term_id ] ) && is_array( $all[ $taxonomy ][ (int) $term_id ] ) ? $all[ $taxonomy ][ (int) $term_id ] : [];
+		foreach ( array_keys( $clean ) as $key ) {
+			if ( preg_match( '/-image$/', $key ) ) {
+				unset( $old[ $key . '-id' ] ); // A new image URL must not keep the old image ID.
+			}
+		}
+		$all[ $taxonomy ][ (int) $term_id ] = array_merge( $old, $clean );
 		update_option( 'wpseo_taxonomy_meta', $all );
 		self::refresh_yoast_term_indexable( (int) $term_id );
 	}

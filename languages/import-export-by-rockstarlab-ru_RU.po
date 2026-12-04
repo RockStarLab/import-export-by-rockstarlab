@@ -16476,3 +16476,34 @@ msgstr "Положить картинки в ZIP (CSV и JSON)"
 
 msgid "Images of this site the file links to (featured images, galleries, images in the content) go into an images folder in the ZIP, and the file points to them. Import the ZIP on another site to bring the images along."
 msgstr "Картинки этого сайта, на которые ссылается файл (обложки, галереи, картинки в тексте), попадают в папку images в ZIP, а файл ссылается на них. Импортируйте ZIP на другом сайте, и картинки перенесутся вместе с ним."
+
+msgid "Monthly, on the day of the first execution"
+msgstr "Ежемесячно, в день первого запуска"
+
+msgid "On the last day of each month"
+msgstr "В последний день каждого месяца"
+
+msgid "Monthly"
+msgstr "Ежемесячно"
+
+msgid "Last day of the month"
+msgstr "Последний день месяца"
+
+msgid "Choose how often to repeat: once, hourly, twice daily, daily, weekly, monthly or on the last day of each month."
+msgstr "Выберите, как часто повторять: один раз, ежечасно, дважды в день, ежедневно, еженедельно, ежемесячно или в последний день каждого месяца."
+
+msgid "Put the images into the ZIP (CSV, JSON and Excel)"
+msgstr "Положить картинки в ZIP (CSV, JSON и Excel)"
+
+msgid "Images of this site the file links to (featured images, galleries, images in the content) go into an images folder in the ZIP, and the file points to them. Import the ZIP on another site to bring the images along; imported back on this site, it uses the images already in the Media Library."
+msgstr "Картинки этого сайта, на которые ссылается файл (миниатюры, галереи, картинки в тексте), попадают в папку images в ZIP, а файл ссылается на них. Импортируйте ZIP на другом сайте, чтобы перенести картинки; при импорте обратно на этот сайт используются картинки, которые уже есть в медиатеке."
+
+msgid "Public feed"
+msgstr "Публичный фид"
+
+msgid "Also publish the file at a fixed address, wp-content/uploads/rsl-ie-feeds/<name>.<extension>, replaced by every run of this export or its schedule. Give this address to Google Merchant Center, Meta, Pinterest or a price comparison site. Anyone with the address can open the file, so export only what may be public. Leave empty to keep the file private."
+msgstr "Также опубликовать файл по постоянному адресу wp-content/uploads/rsl-ie-feeds/<name>.<extension>, который заменяется при каждом запуске этого экспорта или его расписания. Дайте этот адрес Google Merchant Center, Meta, Pinterest или сайту сравнения цен. Открыть файл может любой, кто знает адрес, поэтому выгружайте только то, что можно показывать. Оставьте пустым, чтобы файл был закрытым."
+
+#, php-format
+msgid "The export file was created, but it could not be published as the feed %s."
+msgstr "Файл экспорта создан, но опубликовать его как фид %s не удалось."
