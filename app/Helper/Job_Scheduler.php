@@ -20,6 +20,82 @@ class Job_Scheduler {
 	/** Source errors a recurring schedule retries at its next run instead of stopping. */
 	const RETRY_NEXT_RUN = [ 'rsl_ie_url_download_failed', 'rsl_ie_url_not_a_file', 'rsl_ie_file_columns_missing' ];
 
+	/** Recurrences that follow the calendar instead of a fixed number of seconds. */
+	const CALENDAR = [ 'monthly', 'month_end' ];
+
+	/**
+	 * Whether a recurrence follows the calendar (same day each month, last day of each month).
+	 *
+	 * @param string $recurrence Recurrence key.
+	 * @return bool
+	 */
+	public static function is_calendar( $recurrence ) {
+		return in_array( (string) $recurrence, self::CALENDAR, true );
+	}
+
+	/**
+	 * Whether a recurrence can be used by a recurring schedule.
+	 *
+	 * @param string $recurrence Recurrence key.
+	 * @return bool
+	 */
+	public static function is_recurrence( $recurrence ) {
+		return self::is_calendar( $recurrence ) || ( 'once' !== $recurrence && ! empty( wp_get_schedules()[ $recurrence ]['interval'] ) );
+	}
+
+	/**
+	 * The run after $due: the next interval, or the next calendar date in the schedule's timezone,
+	 * skipping runs that were missed while the site was idle.
+	 *
+	 * @param object $schedule Schedule row.
+	 * @param int    $due      Timestamp of the run that is due now.
+	 * @return int Timestamp, 0 when the recurrence is unknown.
+	 */
+	public static function next_run( $schedule, $due ) {
+		if ( ! self::is_calendar( $schedule->recurrence ) ) {
+			$interval = wp_get_schedules()[ $schedule->recurrence ]['interval'] ?? 0;
+			return $interval ? $due + ( max( 0, (int) floor( ( time() - $due ) / $interval ) ) + 1 ) * $interval : 0;
+		}
+		$meta = get_option( 'rsl_ie_schedule_meta_' . (int) $schedule->id, [] );
+		try {
+			$zone = new \DateTimeZone( ! empty( $meta['timezone'] ) ? $meta['timezone'] : wp_timezone_string() );
+		} catch ( \Exception $error ) {
+			$zone = wp_timezone();
+		}
+		return self::next_calendar_run( $schedule->recurrence, strtotime( $schedule->start_at_gmt . ' UTC' ), $due, $zone );
+	}
+
+	/**
+	 * Next calendar run after $due and after now: the start's day of the month (the last day when the
+	 * month is shorter) or the last day of the month, at the start's local time.
+	 *
+	 * @param string        $recurrence monthly or month_end.
+	 * @param int           $start      First run timestamp.
+	 * @param int           $due        Run that is due now.
+	 * @param \DateTimeZone $zone       Schedule timezone.
+	 * @return int
+	 */
+	public static function next_calendar_run( $recurrence, $start, $due, \DateTimeZone $zone ) {
+		$first = ( new \DateTimeImmutable( '@' . (int) $start ) )->setTimezone( $zone );
+		$at    = ( new \DateTimeImmutable( '@' . (int) $due ) )->setTimezone( $zone );
+		$year  = (int) $at->format( 'Y' );
+		$month = (int) $at->format( 'n' );
+		$after = max( (int) $due, time() );
+		for ( $i = 0; $i < 1200; $i++ ) {
+			if ( ++$month > 12 ) {
+				$month = 1;
+				++$year;
+			}
+			$length = (int) ( new \DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $month ), $zone ) )->format( 't' );
+			$day    = 'month_end' === $recurrence ? $length : min( (int) $first->format( 'j' ), $length );
+			$run    = \DateTimeImmutable::createFromFormat( '!Y-n-j H:i', sprintf( '%d-%d-%d %s', $year, $month, $day, $first->format( 'H:i' ) ), $zone );
+			if ( $run && $run->getTimestamp() > $after ) {
+				return $run->getTimestamp();
+			}
+		}
+		return 0;
+	}
+
 	/**
 	 * Register the scheduler callback.
 	 *
@@ -56,7 +132,7 @@ class Job_Scheduler {
 		$due_timestamp = $timestamp;
 		$timestamp     = max( $timestamp, time() + 1 );
 
-		if ( 'recurring' === $schedule->schedule_type ) {
+		if ( 'recurring' === $schedule->schedule_type && ! self::is_calendar( $schedule->recurrence ) ) {
 			$scheduled = wp_schedule_event( $timestamp, $schedule->recurrence, self::CRON_HOOK, [ $schedule_id ], true );
 		} else {
 			$scheduled = wp_schedule_single_event( $timestamp, self::CRON_HOOK, [ $schedule_id ], true );
@@ -122,8 +198,8 @@ class Job_Scheduler {
 			);
 			$meta    = get_option( 'rsl_ie_schedule_meta_' . $schedule_id, [] );
 			if ( is_wp_error( $result ) && 'rsl_ie_schedule_overlap' === $result->get_error_code() ) {
-				$interval = 'recurring' === $schedule->schedule_type ? ( wp_get_schedules()[ $schedule->recurrence ]['interval'] ?? 60 ) : 60;
-				$next     = $due + ( max( 0, (int) floor( ( time() - $due ) / $interval ) ) + 1 ) * $interval;
+				$next = 'recurring' === $schedule->schedule_type ? self::next_run( $schedule, $due ) : 0;
+				$next = $next ? $next : $due + ( max( 0, (int) floor( ( time() - $due ) / 60 ) ) + 1 ) * 60;
 				$model->update(
 					$schedule_id,
 					[
@@ -138,15 +214,14 @@ class Job_Scheduler {
 				// The file at the URL was missing, unreachable or changed shape this time. A feed that is
 				// down for a moment must not stop a daily import for good: keep the schedule, try at the
 				// next run and show the reason in Schedules.
-				$interval              = wp_get_schedules()[ $schedule->recurrence ]['interval'] ?? 0;
+				$next                  = self::next_run( $schedule, $due );
 				$meta['error_code']    = $result->get_error_code();
 				$meta['error_message'] = wp_strip_all_tags( $result->get_error_message() );
 				// Runs happen in WP-Cron, in the site language: keep the parts so Schedules can show the reason in the reader's language.
 				$meta['error_reason']  = (string) ( ( (array) $result->get_error_data() )['reason'] ?? '' );
 				$meta['error_gmt']     = current_time( 'mysql', true );
 				update_option( 'rsl_ie_schedule_meta_' . $schedule_id, $meta, false );
-				if ( $interval ) {
-					$next = $due + ( max( 0, (int) floor( ( time() - $due ) / $interval ) ) + 1 ) * $interval;
+				if ( $next ) {
 					$model->update(
 						$schedule_id,
 						[
@@ -191,12 +266,11 @@ class Job_Scheduler {
 				$data['status']       = 'completed';
 				$data['next_run_gmt'] = null;
 			} else {
-				$interval = wp_get_schedules()[ $schedule->recurrence ]['interval'] ?? 0;
-				if ( ! $interval ) {
+				$next = self::next_run( $schedule, $due );
+				if ( ! $next ) {
 					$data['status']       = 'failed';
 					$data['next_run_gmt'] = null;
 				} else {
-					$next                 = $due + ( max( 0, (int) floor( ( time() - $due ) / $interval ) ) + 1 ) * $interval;
 					$data['next_run_gmt'] = gmdate( 'Y-m-d H:i:s', $next );
 				}
 			}

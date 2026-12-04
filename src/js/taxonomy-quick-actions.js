@@ -66,8 +66,8 @@ import { __, sprintf } from '@wordpress/i18n';
 				const $row = $( this ).closest( 'tr' );
 				terms.push( {
 					id: String( id ),
-					name: $.trim( $row.find( '.row-title' ).first().text() ),
-					slug: $.trim( $row.find( '.slug' ).first().text() ),
+					name: $row.find( '.row-title' ).first().text().trim(),
+					slug: $row.find( '.slug' ).first().text().trim(),
 				} );
 			}
 		);
