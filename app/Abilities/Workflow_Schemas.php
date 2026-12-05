@@ -351,6 +351,11 @@ class Workflow_Schemas {
 			'maxLength'   => 1000,
 			'description' => 'Upload the finished file to a saved FTP/FTPS/SFTP server: rsl-remote://<server id>/<folder>/ (keeps the file name) or rsl-remote://<server id>/<path/file.csv>. See rsl-ie/remote-servers.',
 		];
+		$p['public_feed'] = [
+			'type'        => 'string',
+			'pattern'     => '^[a-z0-9-]{0,60}$',
+			'description' => 'Also publish the finished file at a fixed public address, overwritten by every run: uploads/rsl-ie-feeds/<name>.<ext>. For product feeds that Google, Meta, Pinterest or a price site fetch by URL. Anyone with the address can read the file.',
+		];
 		$p['link_scope'] = [
 			'type'        => 'string',
 			'enum'        => [ 'external', 'internal', 'all' ],

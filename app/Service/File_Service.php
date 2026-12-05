@@ -1001,7 +1001,7 @@ class File_Service {
 				wp_delete_file( $output );
 				return File_Store::error( 'zip_integrity' );
 			}
-			// Images packed next to a CSV or JSON file and named in it by file name.
+			// Images packed next to a CSV, JSON or XLSX file and named in it by file name.
 			$media = \RockStarLab\ImportExport\Helper\Zip_Media::link( $zip, $output, $entry['format'] );
 			return [
 				'path'      => $output,
@@ -1623,7 +1623,7 @@ class File_Service {
 	 *
 	 * @param string $id File ID.
 	 * @param bool   $zip_download Whether to wrap the export in ZIP.
-	 * @param bool   $with_images  Put this site's images the file uses into the ZIP (images/), CSV and JSON only.
+	 * @param bool   $with_images  Put this site's images the file uses into the ZIP (images/), CSV, JSON and XLSX only.
 	 * @return array|\WP_Error
 	 */
 	public function download( $id, $zip_download = false, $with_images = false ) {

@@ -512,6 +512,9 @@ class Export_Service {
 				if ( ! empty( $request['options']['remote_destination'] ) ) {
 					$this->upload_to_server( $job_id, (string) $request['options']['remote_destination'], $info['path'] );
 				}
+				if ( ! empty( $request['options']['public_feed'] ) ) {
+					$this->publish_feed( $job_id, (string) $request['options']['public_feed'], $info['path'] );
+				}
 			}
 			return true;
 		} finally {
@@ -519,6 +522,46 @@ class Export_Service {
 				wp_delete_file( $info['path'] );
 			}
 		}
+	}
+
+	/**
+	 * Copy a finished export to its fixed public address, uploads/rsl-ie-feeds/<name>.<ext>.
+	 * The copy replaces the previous file in one step, so a reader never gets half a file.
+	 *
+	 * @param int    $job_id Job.
+	 * @param string $name   Feed name (sanitized slug).
+	 * @param string $path   Local export file.
+	 */
+	private function publish_feed( $job_id, $name, $path ) {
+		$name = sanitize_title( $name );
+		$ext  = strtolower( (string) pathinfo( $path, PATHINFO_EXTENSION ) );
+		$up   = wp_upload_dir();
+		$dir  = trailingslashit( $up['basedir'] ) . 'rsl-ie-feeds';
+		$ok   = '' !== $name && '' !== $ext && ! empty( $up['basedir'] ) && wp_mkdir_p( $dir );
+		if ( $ok && ! is_file( $dir . '/index.php' ) ) {
+			file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		}
+		$target = $dir . '/' . $name . '.' . $ext;
+		$tmp    = $target . '.' . wp_generate_password( 8, false ) . '.tmp';
+		$ok     = $ok && copy( $path, $tmp ) && rename( $tmp, $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
+		if ( ! $ok && is_file( $tmp ) ) {
+			wp_delete_file( $tmp );
+		}
+		$job = rsl_ie()->Model->job->find( $job_id );
+		if ( ! $job ) {
+			return;
+		}
+		$result = json_decode( (string) $job->result, true );
+		$result = is_array( $result ) ? $result : [];
+		if ( $ok ) {
+			$result['public_feed'] = [ 'url' => trailingslashit( $up['baseurl'] ) . 'rsl-ie-feeds/' . $name . '.' . $ext, 'updated' => current_time( 'mysql' ) ];
+		} else {
+			/* translators: %s: feed file name. */
+			$message          = sprintf( __( 'The export file was created, but it could not be published as the feed %s.', 'import-export-by-rockstarlab' ), $name . '.' . $ext );
+			$result['errors'] = array_merge( [ [ 'row' => 0, 'field' => 'public_feed', 'code' => 'feed_not_published', 'message' => $message ] ], is_array( $result['errors'] ?? null ) ? $result['errors'] : [] );
+			Job_Log::write( $job_id, 'error', $message );
+		}
+		rsl_ie()->Model->job->update( $job_id, [ 'result' => wp_json_encode( $result ) ] );
 	}
 
 	/**

@@ -315,7 +315,7 @@ class Main_Command {
 	 * : Copy the finished file here (a file path or a folder). Defaults to the current folder.
 	 *
 	 * [--zip-images]
-	 * : Save a ZIP with the CSV or JSON file and the images of this site it links to (featured images, galleries, images in the content) in an images folder; the file points to images/<name>. Import the ZIP on another site to bring the images along.
+	 * : Save a ZIP with the CSV, JSON or XLSX file and the images of this site it links to (featured images, galleries, images in the content) in an images folder; the file points to images/<name>. Import the ZIP on another site to bring the images along.
 	 *
 	 * [--[no-]wait]
 	 * : Run the job here until it finishes (default), or leave it to WP-Cron.
