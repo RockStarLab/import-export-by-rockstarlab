@@ -31,6 +31,19 @@ class Ability_Registry {
 	}
 
 	/**
+	 * Whether an input schema accepts an empty object (validated as an array, which core treats as {}).
+	 *
+	 * @param array $schema Input schema.
+	 * @return bool
+	 */
+	private static function accepts_empty_object( array $schema ) {
+		if ( ! isset( $schema['oneOf'] ) && ! isset( $schema['anyOf'] ) ) {
+			return true;
+		}
+		return function_exists( 'rest_validate_value_from_schema' ) && true === rest_validate_value_from_schema( [], $schema, 'input' );
+	}
+
+	/**
 	 * Register a workflow with explicit transport annotations and schemas.
 	 *
 	 * @param string   $name Namespaced name.
@@ -45,7 +58,10 @@ class Ability_Registry {
 		$input = $definition['input'];
 		// An ability whose parameters are all optional must also run with no input at all
 		// (a plain GET of /run, or an agent that omits "input"); core only allows that with a default.
-		if ( is_array( $input ) && 'object' === ( $input['type'] ?? '' ) && empty( $input['required'] ) && ! array_key_exists( 'default', $input ) ) {
+		// The default is added only when an empty object is valid input: with a top-level oneOf/anyOf that
+		// no variant of accepts {}, WordPress 7.2 validates the stdClass default and its combining-schema
+		// error path fails with a PHP TypeError (500 instead of a 400 "invalid input" answer).
+		if ( is_array( $input ) && 'object' === ( $input['type'] ?? '' ) && empty( $input['required'] ) && ! array_key_exists( 'default', $input ) && self::accepts_empty_object( $input ) ) {
 			$input['default'] = new \stdClass();
 		}
 		return wp_register_ability(

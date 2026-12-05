@@ -42,13 +42,13 @@ class Schedule_Catalog {
 		);
 		$fields      = array(
 			'source_job_id' => $id,
-			'name'          => $s + array( 'maxLength' => 190 ),
-			'schedule_type' => $s + array( 'enum' => array( 'once', 'recurring' ) ),
-			'recurrence'    => $s + array( 'enum' => array( 'once', 'hourly', 'twicedaily', 'daily', 'weekly' ) ),
-			'start_at'      => $s + array( 'pattern' => '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$' ),
-			'timezone'      => $s + array( 'maxLength' => 100 ),
-			'status'        => $s + array( 'enum' => array( 'active', 'paused' ) ),
-			'changed_only'  => array(
+			'name'          => $s + [ 'maxLength' => 190 ],
+			'schedule_type' => $s + [ 'enum' => [ 'once', 'recurring' ] ],
+			'recurrence'    => $s + [ 'enum' => [ 'once', 'hourly', 'twicedaily', 'daily', 'weekly', 'monthly', 'month_end' ] ],
+			'start_at'      => $s + [ 'pattern' => '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$' ],
+			'timezone'      => $s + [ 'maxLength' => 100 ],
+			'status'        => $s + [ 'enum' => [ 'active', 'paused' ] ],
+			'changed_only'  => [
 				'type'        => 'boolean',
 				'description' => 'Export sources only: each run after the first exports only posts, pages or WooCommerce orders modified since the previous completed run started.',
 			),
@@ -124,10 +124,10 @@ class Schedule_Catalog {
 					array( 'results', 'pagination' )
 				),
 				true,
-			),
-		) as $name => $contract ) {
-			$lead                 = array(
-				'schedule-options'          => 'Read what a schedule accepts: the site timezone, the current local time and the recurrences with their intervals.',
+			],
+		] as $name => $contract ) {
+			$lead                 = [
+				'schedule-options'          => 'Read what a schedule accepts: the site timezone, the current local time and the recurrences with their intervals. monthly and month_end have interval 0: monthly repeats on the first run\'s day of the month (the last day in shorter months), month_end on the last day of each month, both at the first run\'s local time.',
 				'schedule-list'             => 'List the job schedules with their status, next run and last job.',
 				'schedule-get'              => 'Read one job schedule.',
 				'schedule-create'           => 'Create a schedule that runs a finished import or export job again, once or at a fixed interval.',

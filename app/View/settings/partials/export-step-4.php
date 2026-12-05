@@ -233,6 +233,13 @@ defined( 'ABSPATH' ) || exit;
 								<?php endif; ?>
 							</td>
 						</tr>
+						<tr class="rsl-ie-public-feed-option">
+							<th><label for="rsl-ie-public-feed"><?php esc_html_e( 'Public feed', 'import-export-by-rockstarlab' ); ?></label></th>
+							<td>
+								<input type="text" name="public_feed" id="rsl-ie-public-feed" class="regular-text code" value="" placeholder="google-shopping" pattern="[A-Za-z0-9 _\-]{0,60}">
+								<p class="description"><?php esc_html_e( 'Also publish the file at a fixed address, wp-content/uploads/rsl-ie-feeds/<name>.<extension>, replaced by every run of this export or its schedule. Give this address to Google Merchant Center, Meta, Pinterest or a price comparison site. Anyone with the address can open the file, so export only what may be public. Leave empty to keep the file private.', 'import-export-by-rockstarlab' ); ?></p>
+							</td>
+						</tr>
 						<tr>
 							<th><?php esc_html_e( 'Batch size', 'import-export-by-rockstarlab' ); ?></th>
 							<td>

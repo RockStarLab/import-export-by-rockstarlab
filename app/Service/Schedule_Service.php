@@ -47,6 +47,15 @@ class Schedule_Service {
 					];
 				}
 			}
+			// Calendar recurrences have no fixed interval (0): monthly repeats on the first run's day of
+			// the month (the last day when a month is shorter), month_end on the last day of each month,
+			// both at the first run's local time.
+			foreach ( \RockStarLab\ImportExport\Helper\Job_Scheduler::CALENDAR as $key ) {
+				$recurrences[] = [
+					'value'    => $key,
+					'interval' => 0,
+				];
+			}
 			return [
 				'timezone'    => wp_timezone_string(),
 				'now'         => wp_date( 'Y-m-d\TH:i' ),
@@ -132,7 +141,7 @@ class Schedule_Service {
 		}
 		$type       = $input['schedule_type'] ?? $row->schedule_type ?? 'once';
 		$recurrence = 'once' === $type ? 'once' : ( $input['recurrence'] ?? $row->recurrence ?? 'daily' );
-		if ( 'recurring' === $type && ( 'once' === $recurrence || empty( wp_get_schedules()[ $recurrence ]['interval'] ) ) ) {
+		if ( 'recurring' === $type && ! \RockStarLab\ImportExport\Helper\Job_Scheduler::is_recurrence( $recurrence ) ) {
 			return $this->error( 'recurrence', 400 );
 		}
 		$status         = $input['status'] ?? ( $row ? $row->status : 'active' );
@@ -295,7 +304,7 @@ class Schedule_Service {
 			'timezone'               => __( 'Unknown time zone. Use a time zone name such as Europe/Berlin, or UTC.', 'import-export-by-rockstarlab' ),
 			'date'                   => __( 'The start time is not a valid date and time (YYYY-MM-DD HH:MM).', 'import-export-by-rockstarlab' ),
 			'ambiguous_time_use_utc' => __( 'This local time happens twice when the clocks change. Choose another time or use UTC.', 'import-export-by-rockstarlab' ),
-			'recurrence'             => __( 'Choose how often to repeat: once, hourly, twice daily, daily or weekly.', 'import-export-by-rockstarlab' ),
+			'recurrence'             => __( 'Choose how often to repeat: once, hourly, twice daily, daily, weekly, monthly or on the last day of each month.', 'import-export-by-rockstarlab' ),
 			'not_found'              => __( 'Schedule not found. It may have been deleted.', 'import-export-by-rockstarlab' ),
 			'busy'                   => __( 'This schedule is running or being changed right now. Try again in a moment.', 'import-export-by-rockstarlab' ),
 		];

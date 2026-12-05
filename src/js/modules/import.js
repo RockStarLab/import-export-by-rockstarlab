@@ -8783,7 +8783,12 @@ const ImportModule = {
 				],
 				// Category and term spreadsheets.
 				merge_into: [ 'merge into', 'merge with', 'replace with' ],
-				move_to_taxonomy: [ 'move to taxonomy', 'move to', 'new taxonomy', 'change taxonomy' ],
+				move_to_taxonomy: [
+					'move to taxonomy',
+					'move to',
+					'new taxonomy',
+					'change taxonomy',
+				],
 				parent_slug: [
 					'parent slug',
 					'parent category',

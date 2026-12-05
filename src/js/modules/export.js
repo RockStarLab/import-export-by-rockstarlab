@@ -2350,6 +2350,14 @@ const ExportModule = {
 					( folder ? folder + '/' : '' );
 			}
 
+			// Publish the finished file at a fixed public address (product feeds).
+			const publicFeed = String(
+				jQuery( '[name="public_feed"]' ).val() || ''
+			).trim();
+			if ( publicFeed ) {
+				data.options.public_feed = publicFeed;
+			}
+
 			// Renamed columns and fixed values for custom columns.
 			if (
 				this.step3Instance &&
@@ -2718,7 +2726,9 @@ const ExportModule = {
 			// Images only travel inside a ZIP.
 			const downloadAsZip =
 				withImages ||
-				jQuery( '[name="download_zip"]' ).is( ':checked:not(:disabled)' );
+				jQuery( '[name="download_zip"]' ).is(
+					':checked:not(:disabled)'
+				);
 
 			const response = await Utils.ajax( 'rsl_ie_export_download', {
 				job_id: this.jobId,
@@ -4977,6 +4987,22 @@ const ExportModule = {
 							type: 'number',
 						},
 						{
+							value: 'price',
+							label: __(
+								'Current Price (lowest for variable products)',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
+							value: 'max_price',
+							label: __(
+								'Highest Price (variable products)',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
 							value: 'tax_status',
 							label: window.rslIeData.i18n.fieldTaxStatus,
 							type: 'string',
@@ -5166,6 +5192,14 @@ const ExportModule = {
 									'Featured Image URL',
 									'import-export-by-rockstarlab'
 								),
+							type: 'url',
+						},
+						{
+							value: 'variation_image_url',
+							label: __(
+								'Variation Image URL (own image only)',
+								'import-export-by-rockstarlab'
+							),
 							type: 'url',
 						},
 						{
@@ -5661,6 +5695,30 @@ const ExportModule = {
 								'import-export-by-rockstarlab'
 							),
 							type: 'string',
+						},
+						{
+							value: 'item_brand',
+							label: __(
+								'Item Brand',
+								'import-export-by-rockstarlab'
+							),
+							type: 'string',
+						},
+						{
+							value: 'item_cogs',
+							label: __(
+								'Item Cost of Goods',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
+							value: 'order_cogs',
+							label: __(
+								'Order Cost of Goods',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
 						},
 						{
 							value: 'item_count',
@@ -6688,23 +6746,69 @@ const ExportModule = {
 				{
 					label: __( 'Link', 'import-export-by-rockstarlab' ),
 					options: [
-						opt( 'link_url', __( 'Link URL', 'import-export-by-rockstarlab' ) ),
-						opt( 'link_host', __( 'Link Domain', 'import-export-by-rockstarlab' ) ),
-						opt( 'link_text', __( 'Link Text', 'import-export-by-rockstarlab' ) ),
-						opt( 'link_type', __( 'Link Type (external or internal)', 'import-export-by-rockstarlab' ) ),
-						opt( 'link_rel', __( 'Link rel', 'import-export-by-rockstarlab' ) ),
-						opt( 'link_target', __( 'Link target', 'import-export-by-rockstarlab' ) ),
-						opt( 'nofollow', __( 'Nofollow (yes or no)', 'import-export-by-rockstarlab' ) ),
+						opt(
+							'link_url',
+							__( 'Link URL', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'link_host',
+							__( 'Link Domain', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'link_text',
+							__( 'Link Text', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'link_type',
+							__(
+								'Link Type (external or internal)',
+								'import-export-by-rockstarlab'
+							)
+						),
+						opt(
+							'link_rel',
+							__( 'Link rel', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'link_target',
+							__( 'Link target', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'nofollow',
+							__(
+								'Nofollow (yes or no)',
+								'import-export-by-rockstarlab'
+							)
+						),
 					],
 				},
 				{
-					label: __( 'Where the Link Is', 'import-export-by-rockstarlab' ),
+					label: __(
+						'Where the Link Is',
+						'import-export-by-rockstarlab'
+					),
 					options: [
-						opt( 'post_id', __( 'Post ID', 'import-export-by-rockstarlab' ), 'number' ),
-						opt( 'post_title', __( 'Post Title', 'import-export-by-rockstarlab' ) ),
-						opt( 'post_type', __( 'Post Type', 'import-export-by-rockstarlab' ) ),
-						opt( 'post_status', __( 'Post Status', 'import-export-by-rockstarlab' ) ),
-						opt( 'permalink', __( 'Permalink', 'import-export-by-rockstarlab' ) ),
+						opt(
+							'post_id',
+							__( 'Post ID', 'import-export-by-rockstarlab' ),
+							'number'
+						),
+						opt(
+							'post_title',
+							__( 'Post Title', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'post_type',
+							__( 'Post Type', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'post_status',
+							__( 'Post Status', 'import-export-by-rockstarlab' )
+						),
+						opt(
+							'permalink',
+							__( 'Permalink', 'import-export-by-rockstarlab' )
+						),
 					],
 				},
 			];
