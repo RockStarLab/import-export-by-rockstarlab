@@ -10,7 +10,7 @@ namespace RockStarLab\ImportExport\Helper;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * A ZIP can hold a CSV or JSON file and the images it names by file name
+ * A ZIP can hold a CSV, JSON or Excel (XLSX) file and the images it names by file name
  * (cup.jpg or images/cup.jpg). Each image named in the data is added to the
  * Media Library once, and the cell is rewritten to the attachment URL, so the
  * importer uses that attachment as for any image of this site.
@@ -60,16 +60,20 @@ class Zip_Media {
 	 *
 	 * @param \ZipArchive $zip Open archive.
 	 * @param string      $path Extracted data file.
-	 * @param string      $format csv or json.
+	 * @param string      $format csv, json or xlsx.
 	 * @return int Images linked.
 	 */
 	public static function link( \ZipArchive $zip, $path, $format ) {
-		if ( ! in_array( $format, [ 'csv', 'json' ], true ) ) {
+		if ( ! in_array( $format, [ 'csv', 'json', 'xlsx' ], true ) ) {
 			return 0;
 		}
 		$self = new self( $zip );
 		if ( ! $self->names ) {
 			return 0;
+		}
+		if ( 'xlsx' === $format ) {
+			Xlsx_Text::rewrite( $path, $path, [ $self, 'value' ] );
+			return $self->linked;
 		}
 		return 'csv' === $format ? $self->rewrite_csv( $path ) : $self->rewrite_json( $path );
 	}

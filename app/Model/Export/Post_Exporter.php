@@ -207,6 +207,9 @@ class Post_Exporter extends Abstract_Exporter {
 			'days_without_sale',
 			// WooCommerce Cost of Goods Sold (WooCommerce 9.5+, Settings > Advanced > Features).
 			'cogs_value',
+			// Current price as the shop shows it (sale price when on sale); max_price: highest variation price.
+			'price',
+			'max_price',
 			// WooCommerce Product fields (alternative names without underscore)
 			'sku',
 			'regular_price',
@@ -632,10 +635,11 @@ class Post_Exporter extends Abstract_Exporter {
 			if ( in_array( 'parent_sku', $fields, true ) ) {
 				$item['parent_sku'] = '';
 			}
-			if ( 'product' === $post->post_type && array_intersect( self::option_column_fields(), $fields ) && function_exists( 'wc_get_product' ) ) {
+			if ( 'product' === $post->post_type && ( array_intersect( self::option_column_fields(), $fields ) || self::attribute_column_fields( $fields ) ) && function_exists( 'wc_get_product' ) ) {
 				$wc_product = wc_get_product( $post->ID );
 				if ( $wc_product ) {
 					$item = array_merge( $item, array_intersect_key( self::product_option_columns( $wc_product ), array_flip( $fields ) ) );
+					$item = array_merge( $item, self::product_attribute_columns( $wc_product, null, $fields ) );
 				}
 			}
 			// Product feeds (Google Merchant Center, catalogs) list each variation as its own item.
@@ -719,6 +723,71 @@ class Post_Exporter extends Abstract_Exporter {
 	}
 
 	/**
+	 * Requested columns of the form attribute:Name, one per product attribute (for example attribute:Size),
+	 * for feeds and marketplaces that want each option in a column of its own whatever its position.
+	 *
+	 * @param array $fields Export fields.
+	 * @return string[]
+	 */
+	public static function attribute_column_fields( $fields ) {
+		return array_values(
+			array_filter(
+				(array) $fields,
+				static function ( $field ) {
+					return is_string( $field ) && 0 === strpos( $field, 'attribute:' ) && '' !== trim( substr( $field, 10 ) );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Values of attribute:Name columns. The name matches the attribute label or its slug (with or
+	 * without pa_), case-insensitive. A variation gets its own value (empty for "Any"), a variable
+	 * product all its options joined with " | ", other products the attribute values they show.
+	 *
+	 * @param \WC_Product      $product Product or variation.
+	 * @param \WC_Product|null $parent  Parent of a variation, if already loaded.
+	 * @param array            $fields  Export fields.
+	 * @return array
+	 */
+	public static function product_attribute_columns( $product, $parent, $fields ) {
+		$columns = [];
+		$wanted  = self::attribute_column_fields( $fields );
+		if ( ! $wanted || ! $product || ! is_object( $product ) ) {
+			return $columns;
+		}
+		$is_variation = $product->is_type( 'variation' );
+		if ( $is_variation && ! $parent ) {
+			$parent = wc_get_product( $product->get_parent_id() );
+		}
+		$source = $is_variation ? $parent : $product;
+		foreach ( $wanted as $field ) {
+			$columns[ $field ] = '';
+			if ( ! $source ) {
+				continue;
+			}
+			$key = strtolower( trim( substr( $field, 10 ) ) );
+			foreach ( $source->get_attributes() as $attribute ) {
+				if ( ! is_object( $attribute ) ) {
+					continue;
+				}
+				$name  = $attribute->get_name();
+				$names = [ strtolower( wc_attribute_label( $name, $source ) ), strtolower( $name ), strtolower( preg_replace( '/^pa_/', '', $name ) ), sanitize_title( $key ) === sanitize_title( preg_replace( '/^pa_/', '', $name ) ) ? $key : '' ];
+				if ( ! in_array( $key, $names, true ) ) {
+					continue;
+				}
+				if ( $is_variation ) {
+					$columns[ $field ] = (string) $product->get_attribute( $name );
+				} else {
+					$columns[ $field ] = implode( ' | ', array_map( 'trim', explode( ',', (string) $source->get_attribute( $name ) ) ) );
+				}
+				break;
+			}
+		}
+		return $columns;
+	}
+
+	/**
 	 * Product fields that a variation row takes from the variation itself, with their WC_Product getter.
 	 *
 	 * @return array
@@ -730,6 +799,8 @@ class Post_Exporter extends Abstract_Exporter {
 			'global_unique_id'  => 'global_unique_id',
 			'_global_unique_id' => 'global_unique_id',
 			'cogs_value'     => 'cogs_value',
+			'price'          => 'price',
+			'max_price'      => 'price',
 			'regular_price'  => 'regular_price',
 			'_regular_price' => 'regular_price',
 			'sale_price'     => 'sale_price',
@@ -772,6 +843,14 @@ class Post_Exporter extends Abstract_Exporter {
 		$getters = self::variation_getters();
 		foreach ( $filters as $filter ) {
 			$field = (string) ( $filter['field'] ?? '' );
+			if ( in_array( $field, self::VARIATION_IMAGE_FIELDS, true ) ) {
+				$image_id = (int) $variation->get_image_id( 'edit' );
+				$value    = $image_id ? ( 'variation_image_url' === $field ? (string) wp_get_attachment_url( $image_id ) : (string) $image_id ) : '';
+				if ( ! $this->evaluate_product_condition( $value, (string) ( $filter['condition'] ?? '' ), $filter['value'] ?? '' ) ) {
+					return false;
+				}
+				continue;
+			}
 			$prop  = $getters[ $field ] ?? '';
 			if ( '' === $prop || ! is_callable( array( $variation, 'get_' . $prop ) ) ) {
 				continue;
@@ -802,6 +881,11 @@ class Post_Exporter extends Abstract_Exporter {
 	 * @var bool
 	 */
 	private $variation_rows_enabled = false;
+
+	/**
+	 * Variation row columns with the variation's own image (empty on parent rows and when a variation has none).
+	 */
+	const VARIATION_IMAGE_FIELDS = [ 'variation_image_id', 'variation_image_url' ];
 
 	/**
 	 * One row per published variation, filled from the parent row where the variation has no value of its own.
@@ -850,7 +934,10 @@ class Post_Exporter extends Abstract_Exporter {
 				'variations'         => '',
 				'featured_image_id'  => $image_id ? $image_id : ( $parent_item['featured_image_id'] ?? '' ),
 				'featured_image_url' => $image_id ? (string) wp_get_attachment_url( $image_id ) : ( $parent_item['featured_image_url'] ?? '' ),
-			);
+				// The variation's own image only: empty when the variation shows the parent's image.
+				'variation_image_id'  => $image_id ? $image_id : '',
+				'variation_image_url' => $image_id ? (string) wp_get_attachment_url( $image_id ) : '',
+			];
 			if ( '' !== trim( (string) $variation->get_description( 'edit' ) ) ) {
 				$own['post_content'] = $variation->get_description( 'edit' );
 			}
@@ -863,6 +950,9 @@ class Post_Exporter extends Abstract_Exporter {
 				if ( array_key_exists( $field, $row ) ) {
 					$row[ $field ] = $value;
 				}
+			}
+			foreach ( self::product_attribute_columns( $variation, $parent, array_keys( $row ) ) as $field => $value ) {
+				$row[ $field ] = $value;
 			}
 			$rows[] = $row;
 		}
@@ -935,6 +1025,14 @@ class Post_Exporter extends Abstract_Exporter {
 		// Search query
 		if ( ! empty( $options['s'] ) ) {
 			$args['s'] = $options['s'];
+			// Products: search like the WooCommerce product list does (title, content, excerpt and SKU,
+			// including variation SKUs), so an export finds what the admin search found.
+			if ( 'product' === $post_type && class_exists( 'WC_Data_Store' ) ) {
+				$found = \WC_Data_Store::load( 'product' )->search_products( wc_clean( (string) $options['s'] ), '', true, true );
+				$found = array_values( array_filter( array_map( 'intval', (array) $found ) ) );
+				unset( $args['s'] );
+				$args['post__in'] = $found ? $found : [ 0 ];
+			}
 		}
 
 		// Children of one parent (the export schema accepts options.post_parent; it was ignored
@@ -1874,14 +1972,8 @@ class Post_Exporter extends Abstract_Exporter {
 		$parent_filters = $filters;
 		if ( $this->variation_rows_enabled ) {
 			// SKU keeps selecting the product itself, so a parent SKU still picks all its variations.
-			$variation_fields = array_diff_key(
-				self::variation_getters(),
-				array(
-					'sku'  => true,
-					'_sku' => true,
-				)
-			);
-			$parent_filters   = array();
+			$variation_fields = array_diff_key( self::variation_getters(), [ 'sku' => true, '_sku' => true ] ) + array_fill_keys( self::VARIATION_IMAGE_FIELDS, true );
+			$parent_filters   = [];
 			foreach ( (array) $filters as $filter ) {
 				if ( isset( $filter['field'] ) && isset( $variation_fields[ (string) $filter['field'] ] ) ) {
 					$this->variation_filters[] = $filter;
@@ -3342,6 +3434,9 @@ class Post_Exporter extends Abstract_Exporter {
 							'global_unique_id'       => 'get_global_unique_id',
 							'_global_unique_id'      => 'get_global_unique_id',
 							'cogs_value'             => 'get_cogs_value',
+							'price'                  => 'get_price',
+							'_price'                 => 'get_price',
+							'max_price'              => 'max_price',
 							'regular_price'          => 'get_regular_price',
 							'sale_price'             => 'get_sale_price',
 							'date_on_sale_from'      => 'get_date_on_sale_from',
@@ -3370,6 +3465,12 @@ class Post_Exporter extends Abstract_Exporter {
 						if ( isset( $woo_field_map[ $field ] ) || isset( $woo_field_map[ $meta_key ] ) ) {
 							$method = $woo_field_map[ $field ] ?? $woo_field_map[ $meta_key ];
 
+							if ( 'max_price' === $method ) {
+								// A variable product's highest variation price; other products have one price.
+								$max            = $wc_product->is_type( 'variable' ) ? $wc_product->get_variation_price( 'max' ) : $wc_product->get_price();
+								$data[ $field ] = '' === (string) $max ? '' : (string) wc_format_decimal( $max, false, true );
+								continue;
+							}
 							if ( 'get_cogs_value' === $method && ! ( class_exists( '\\Automattic\\WooCommerce\\Utilities\\FeaturesUtil' ) && \Automattic\WooCommerce\Utilities\FeaturesUtil::feature_is_enabled( 'cost_of_goods_sold' ) ) ) {
 								$value = '';
 							} elseif ( method_exists( $wc_product, $method ) ) {

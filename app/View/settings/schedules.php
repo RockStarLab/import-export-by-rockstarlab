@@ -117,6 +117,8 @@ $rsl_ie_format_job_label  = static function ( $job ) {
 								<option value="twicedaily" <?php selected( $rsl_ie_selected ? $rsl_ie_selected->recurrence : '', 'twicedaily' ); ?>><?php esc_html_e( 'Twice daily', 'import-export-by-rockstarlab' ); ?></option>
 								<option value="daily" <?php selected( $rsl_ie_selected ? $rsl_ie_selected->recurrence : 'daily', 'daily' ); ?>><?php esc_html_e( 'Daily', 'import-export-by-rockstarlab' ); ?></option>
 								<option value="weekly" <?php selected( $rsl_ie_selected ? $rsl_ie_selected->recurrence : '', 'weekly' ); ?>><?php esc_html_e( 'Weekly', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="monthly" <?php selected( $rsl_ie_selected ? $rsl_ie_selected->recurrence : '', 'monthly' ); ?>><?php esc_html_e( 'Monthly, on the day of the first execution', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="month_end" <?php selected( $rsl_ie_selected ? $rsl_ie_selected->recurrence : '', 'month_end' ); ?>><?php esc_html_e( 'On the last day of each month', 'import-export-by-rockstarlab' ); ?></option>
 							</select>
 							<p class="description"><?php esc_html_e( 'Ignored for a one-time schedule.', 'import-export-by-rockstarlab' ); ?></p>
 						</td>
@@ -207,6 +209,8 @@ $rsl_ie_format_job_label  = static function ( $job ) {
 							'twicedaily' => __( 'Twice daily', 'import-export-by-rockstarlab' ),
 							'daily'      => __( 'Daily', 'import-export-by-rockstarlab' ),
 							'weekly'     => __( 'Weekly', 'import-export-by-rockstarlab' ),
+							'monthly'    => __( 'Monthly', 'import-export-by-rockstarlab' ),
+							'month_end'  => __( 'Last day of the month', 'import-export-by-rockstarlab' ),
 						);
 						echo esc_html( 'recurring' === $rsl_ie_schedule->schedule_type ? ( $rsl_ie_recurrence_labels[ $rsl_ie_schedule->recurrence ] ?? ucfirst( $rsl_ie_schedule->recurrence ) ) : __( 'One time', 'import-export-by-rockstarlab' ) );
 						?>

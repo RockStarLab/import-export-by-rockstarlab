@@ -49,17 +49,21 @@ class Zip_Export_Images {
 	 * @param \ZipArchive $zip    Open archive.
 	 * @param string      $path   Export file.
 	 * @param string      $name   File name inside the archive.
-	 * @param string      $format csv or json (others are added unchanged).
+	 * @param string      $format csv, json or xlsx (others are added unchanged).
 	 * @return int Number of images added.
 	 */
 	public function add( \ZipArchive $zip, $path, $name, $format ) {
 		$format = strtolower( (string) $format );
-		if ( ! in_array( $format, [ 'csv', 'json' ], true ) ) {
+		if ( ! in_array( $format, [ 'csv', 'json', 'xlsx' ], true ) ) {
 			$zip->addFile( $path, $name );
 			return 0;
 		}
 		$tmp = $path . '.images';
-		$ok  = 'csv' === $format ? $this->rewrite_csv( $path, $tmp ) : $this->rewrite_json( $path, $tmp );
+		if ( 'xlsx' === $format ) {
+			$ok = Xlsx_Text::rewrite( $path, $tmp, [ $this, 'value' ] );
+		} else {
+			$ok = 'csv' === $format ? $this->rewrite_csv( $path, $tmp ) : $this->rewrite_json( $path, $tmp );
+		}
 		$zip->addFile( $ok ? $tmp : $path, $name );
 		foreach ( $this->files as $local => $entry ) {
 			$zip->addFile( $local, $entry );
@@ -222,6 +226,12 @@ class Zip_Export_Images {
 		}
 		$this->taken[ strtolower( $name ) ] = $local;
 		$this->files[ $local ]              = $name;
+		// The ZIP may come back to this site (a translation, an edit in Excel): let the import
+		// find the original attachment by the file's hash instead of adding a copy.
+		$attachment = attachment_url_to_postid( set_url_scheme( (string) strtok( trim( $url ), '?#' ) ) );
+		if ( $attachment && ! get_post_meta( $attachment, 'rsl_ie_zip_md5', true ) ) {
+			update_post_meta( $attachment, 'rsl_ie_zip_md5', md5_file( $local ) );
+		}
 		$this->bytes                       += $size;
 		return $name;
 	}

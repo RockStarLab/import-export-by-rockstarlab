@@ -102,10 +102,10 @@ $rsl_ie_zip_supported = class_exists( 'ZipArchive' );
 							value="1"
 							<?php disabled( ! $rsl_ie_zip_supported ); ?>
 						/>
-						<span><?php esc_html_e( 'Put the images into the ZIP (CSV and JSON)', 'import-export-by-rockstarlab' ); ?></span>
+						<span><?php esc_html_e( 'Put the images into the ZIP (CSV, JSON and Excel)', 'import-export-by-rockstarlab' ); ?></span>
 					</label>
 					<p class="description">
-						<?php esc_html_e( 'Images of this site the file links to (featured images, galleries, images in the content) go into an images folder in the ZIP, and the file points to them. Import the ZIP on another site to bring the images along.', 'import-export-by-rockstarlab' ); ?>
+						<?php esc_html_e( 'Images of this site the file links to (featured images, galleries, images in the content) go into an images folder in the ZIP, and the file points to them. Import the ZIP on another site to bring the images along; imported back on this site, it uses the images already in the Media Library.', 'import-export-by-rockstarlab' ); ?>
 					</p>
 					<p class="description">
 						<?php
