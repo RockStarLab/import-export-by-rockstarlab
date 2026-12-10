@@ -998,6 +998,9 @@ class Post_Exporter extends Abstract_Exporter {
 			'order'               => $options['order'] ?? 'DESC',
 			'ignore_sticky_posts' => true,
 			'suppress_filters'    => true,
+			// The Events Calendar limits front-end event queries to upcoming events in pre_get_posts,
+			// which suppress_filters does not stop; an export (WP-CLI, cron, agents) needs past ones too.
+			'tribe_suppress_query_filters' => true,
 			// Every language: Polylang otherwise limits the query to the language picked in the admin
 			// bar (or to the default language in REST and agent requests). A Language filter narrows it.
 			'lang'                => '',
