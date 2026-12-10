@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.18 =
+* Fix (Polylang): a file with "translations" or "pll_translations" next to "language", imported with WP-CLI or by an AI agent, now links the rows as translations; before, the column was not mapped and the rows got only their language.
+
 = 2.3.17 =
 * Fix: an import row with status publish and a future date is now scheduled with the date from the file, as in the editor, instead of being published at once with the import time.
 * Fix: an update import matched by a custom field (a meta_, acf_ or _ column) no longer asks for a post_title column.
