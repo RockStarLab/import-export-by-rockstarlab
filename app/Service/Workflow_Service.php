@@ -314,6 +314,11 @@ class Workflow_Service {
 				// Term columns of this plugin's own export ("taxonomy_<taxonomy>"), including the language
 				// and translation group columns that WPML and Polylang sites add to every content type.
 				$target = $header;
+			} elseif ( '' === $target && in_array( strtolower( $header ), [ 'translations', 'pll_translations', 'pll_language' ], true ) && taxonomy_exists( 'post_translations' ) && in_array( 'taxonomies', $fields, true ) ) {
+				// Polylang column names that the import itself reads ("translations" next to "language"):
+				// without a target the CLI and AI agent imports dropped them, so rows got a language but
+				// no translation group.
+				$dynamic = 'pll_language' === strtolower( $header ) ? 'taxonomy_language' : 'taxonomy_post_translations';
 			} elseif ( '' === $target && in_array( $input['import_type'], [ 'post', 'page' ], true ) && 'category' !== $header && taxonomy_exists( $header ) && is_object_in_taxonomy( $input['import_type'], $header ) && in_array( 'taxonomies', $fields, true ) ) {
 				// Term columns named by the taxonomy, as the export writes them ("post_tag").
 				$dynamic = 'taxonomy_' . $header;

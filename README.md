@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.18
+
+* Fix (Polylang): a file with "translations" or "pll_translations" next to "language", imported with WP-CLI or by an AI agent, now links the rows as translations; before, the column was not mapped and the rows got only their language.
+
 ### 2.3.17
 
 * Fix: an import row with status publish and a future date is now scheduled with the date from the file, as in the editor, instead of being published at once with the import time.
@@ -379,10 +383,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 Import screen: shows a notice when a converted Easy Digital Downloads export is uploaded.
 
-### 2.3.13
-
-Import screen: shows a notice when a converted Magento product export is uploaded.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -391,7 +391,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.17 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.18 |
 
 ---
 

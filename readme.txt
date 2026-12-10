@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.17
+Stable tag: 2.3.18
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.18 =
+* Fix (Polylang): a file with "translations" or "pll_translations" next to "language", imported with WP-CLI or by an AI agent, now links the rows as translations; before, the column was not mapped and the rows got only their language.
+
 = 2.3.17 =
 * Fix: an import row with status publish and a future date is now scheduled with the date from the file, as in the editor, instead of being published at once with the import time.
 * Fix: an update import matched by a custom field (a meta_, acf_ or _ column) no longer asks for a post_title column.
@@ -316,8 +319,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.3.14 =
 Import screen: shows a notice when a converted Easy Digital Downloads export is uploaded.
-
-= 2.3.13 =
-Import screen: shows a notice when a converted Magento product export is uploaded.
 
 Older versions: see changelog.txt in the plugin folder.
