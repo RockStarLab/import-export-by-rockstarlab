@@ -341,6 +341,10 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.19
+
+* Fix (comments): importing comments from a file whose dates are not written as YYYY-MM-DD HH:MM:SS (for example 15/02/2024 10:15, 3 Dec 2026 10:15 PM or a Unix timestamp) no longer saves the date as 0000-00-00, which WordPress shows as "November 30, -0001". The converted date is kept.
+
 ### 2.3.18
 
 * Fix (Polylang): a file with "translations" or "pll_translations" next to "language", imported with WP-CLI or by an AI agent, now links the rows as translations; before, the column was not mapped and the rows got only their language.
@@ -379,10 +383,6 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: comment export with a status filter returns spam and trashed comments too.
 * Fix: WP-CLI import accepts --unique-field and --if-exists for orders and database tables.
 
-### 2.3.14
-
-Import screen: shows a notice when a converted Easy Digital Downloads export is uploaded.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -391,7 +391,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.18 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.19 |
 
 ---
 

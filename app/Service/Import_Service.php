@@ -2434,15 +2434,20 @@ class Import_Service {
 			return;
 		}
 
+		// Only values already in MySQL format are written. The importer has converted other
+		// notations (15/02/2024, timestamps, "3 Dec 2026 10:15 PM") and stored them; the raw
+		// text from the file would be saved by MySQL as 0000-00-00 00:00:00.
 		$update  = [];
 		$formats = [];
-		if ( isset( $item['comment_date'] ) && '' !== (string) $item['comment_date'] ) {
-			$update['comment_date'] = (string) $item['comment_date'];
-			$formats[]              = '%s';
-		}
-		if ( isset( $item['comment_date_gmt'] ) && '' !== (string) $item['comment_date_gmt'] ) {
-			$update['comment_date_gmt'] = (string) $item['comment_date_gmt'];
-			$formats[]                  = '%s';
+		foreach ( [ 'comment_date', 'comment_date_gmt' ] as $date_field ) {
+			if ( ! isset( $item[ $date_field ] ) || ! is_scalar( $item[ $date_field ] ) ) {
+				continue;
+			}
+			$value = trim( (string) $item[ $date_field ] );
+			if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2}) \d{2}:\d{2}:\d{2}$/', $value, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+				$update[ $date_field ] = $value;
+				$formats[]             = '%s';
+			}
 		}
 		if ( empty( $update ) ) {
 			return;
