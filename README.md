@@ -341,6 +341,13 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 ## Changelog
 
+### 2.3.17
+
+* Fix: an import row with status publish and a future date is now scheduled with the date from the file, as in the editor, instead of being published at once with the import time.
+* Fix: an update import matched by a custom field (a meta_, acf_ or _ column) no longer asks for a post_title column.
+* Fix: media import saves custom field (meta_) columns; before, the dry run listed them but the import did not save them.
+* Fix: an export of The Events Calendar events from WP-CLI, a schedule or an AI agent includes past events.
+
 ### 2.3.16
 
 * New: product export columns attribute:<Name> (for example attribute:Size) give each product attribute a fixed column, for marketplaces and feeds.
@@ -376,10 +383,6 @@ Import screen: shows a notice when a converted Easy Digital Downloads export is 
 
 Import screen: shows a notice when a converted Magento product export is uploaded.
 
-### 2.3.12
-
-Import screen: shows a notice when a converted Ecwid product export is uploaded.
-
 Older versions: see changelog.txt in the plugin folder.
 
 Older versions: see [changelog.txt](changelog.txt).
@@ -388,7 +391,7 @@ Older versions: see [changelog.txt](changelog.txt).
 
 | WordPress | Tested up to | PHP | Stable version |
 |---|---|---|---|
-| 6.2+ | 7.2 | 7.4+ | 2.3.16 |
+| 6.2+ | 7.2 | 7.4+ | 2.3.17 |
 
 ---
 
