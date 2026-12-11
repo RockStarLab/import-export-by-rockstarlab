@@ -809,6 +809,23 @@ class Media_Importer extends Abstract_Importer {
 			update_post_meta( $attachment_id, 'rsl_ie_source_url_hash', $this->get_source_url_hash( $source_url ) );
 		}
 
+		// Custom fields (meta_ prefix), as in the post import. The import mapped these columns
+		// but never saved them. WordPress' own attachment keys stay as the upload made them.
+		$core_keys = [ '_wp_attached_file', '_wp_attachment_metadata', '_wp_attachment_image_alt', '_wp_attachment_backup_sizes', '_edit_lock', '_edit_last' ];
+		foreach ( $item as $field_key => $field_value ) {
+			if ( ! is_string( $field_key ) || 0 !== strpos( $field_key, 'meta_' ) ) {
+				continue;
+			}
+			$meta_key = substr( $field_key, 5 );
+			if ( '' === $meta_key || in_array( $meta_key, $core_keys, true ) || 0 === strpos( $meta_key, '_rsl_ie_' ) || null === $field_value || '' === $field_value ) {
+				continue;
+			}
+			if ( is_string( $field_value ) && is_serialized( $field_value ) ) {
+				$field_value = \RockStarLab\ImportExport\Helper\Serialized::maybe( $field_value );
+			}
+			update_post_meta( $attachment_id, $meta_key, wp_slash( $field_value ) );
+		}
+
 		// Handle ACF fields (with acf_ prefix)
 		foreach ( $item as $field_key => $field_value ) {
 			if ( strpos( $field_key, 'acf_' ) === 0 ) {
