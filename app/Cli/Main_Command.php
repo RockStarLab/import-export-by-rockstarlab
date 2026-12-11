@@ -231,6 +231,29 @@ class Main_Command {
 					$column = $map['source_field'] ?? ( $headers[ (int) ( $map['source_index'] ?? -1 ) ] ?? ( '#' . ( $map['source_index'] ?? '?' ) ) );
 					WP_CLI::log( '  ' . $column . ' -> ' . $map['target_field'] );
 				}
+				// Columns that match no field are left out of the import: name them, so a header such as
+				// "Content" (instead of post_content) is not dropped without a word.
+				$used     = [];
+				foreach ( $mapping as $map ) {
+					if ( isset( $map['source_index'] ) ) {
+						$used[ (int) $map['source_index'] ] = true;
+					} elseif ( isset( $map['source_field'] ) ) {
+						$idx = array_search( (string) $map['source_field'], array_map( 'strval', $headers ), true );
+						if ( false !== $idx ) {
+							$used[ (int) $idx ] = true;
+						}
+					}
+				}
+				$unmapped = [];
+				foreach ( $headers as $idx => $header ) {
+					if ( empty( $used[ $idx ] ) && '' !== trim( (string) $header ) ) {
+						$unmapped[] = (string) $header;
+						WP_CLI::log( '  ' . $header . ' -> (not imported: no field with this name)' );
+					}
+				}
+				if ( $unmapped ) {
+					WP_CLI::warning( 1 === count( $unmapped ) ? '1 column matches no field and will be skipped. Rename it to a field name or map it with --mapping.' : sprintf( '%d columns match no field and will be skipped. Rename them to field names or map them with --mapping.', count( $unmapped ) ) );
+				}
 				WP_CLI::success( 'The file and the mapping are valid. Nothing was imported.' );
 			} else {
 				WP_CLI::print_value(
@@ -306,7 +329,7 @@ class Main_Command {
 	 * : Only items that contain this text.
 	 *
 	 * [--options=<json>]
-	 * : Export options and filters as JSON, @file.json or -. See: wp rsl-ie ability export-start --help-schema
+	 * : Export options, filters and (PRO) field_functions as JSON, @file.json or -, for example {"field_functions":{"product_cat":["term_names"]}}. See: wp rsl-ie ability export-start --help-schema
 	 *
 	 * [--name=<name>]
 	 * : File name without extension. Defaults to <type>-export-<date>.
@@ -374,10 +397,13 @@ class Main_Command {
 		if ( isset( $assoc['fields'] ) ) {
 			$input['fields'] = Cli_Helper::csv_list( $assoc['fields'] );
 		}
-		// Filters given in --options go where the ability takes them (PRO types read a top-level "filters").
-		if ( isset( $input['options']['filters'] ) && Cli_Helper::takes_top_level( $ns . 'export-start', 'export_type', $type, 'filters' ) ) {
-			$input['filters'] = $input['options']['filters'];
-			unset( $input['options']['filters'] );
+		// Filters, field functions and custom fields given in --options go where the ability takes them
+		// (top-level inputs of export-start, next to "options").
+		foreach ( [ 'filters', 'field_functions', 'custom_fields' ] as $top_key ) {
+			if ( isset( $input['options'][ $top_key ] ) && Cli_Helper::takes_top_level( $ns . 'export-start', 'export_type', $type, $top_key ) ) {
+				$input[ $top_key ] = $input['options'][ $top_key ];
+				unset( $input['options'][ $top_key ] );
+			}
 		}
 		Cli_Helper::check_options( $ns . 'export-start', 'export_type', $type, (array) ( $input['options'] ?? [] ) );
 		$started = Cli_Helper::call( $ns . 'export-start', $input );
