@@ -83,7 +83,9 @@ class Post_Importer extends Abstract_Importer {
 	public function validate( $data ) {
 		$match = (string) $this->get_option( 'duplicate_check', 'post_title' );
 		$match = 'slug' === $match ? 'post_name' : $match;
-		if ( 'update' === $this->get_option( 'duplicate_mode', 'skip' ) && in_array( $match, array( 'ID', 'post_name' ), true ) && ! empty( $data ) && is_array( $data ) ) {
+		// A custom field match (meta_joomla_id, acf_code, _sku) identifies the post as well as an ID.
+		$by_key = in_array( $match, [ 'ID', 'post_name' ], true ) || '' !== $this->match_meta_key( $match );
+		if ( 'update' === $this->get_option( 'duplicate_mode', 'skip' ) && $by_key && ! empty( $data ) && is_array( $data ) ) {
 			$first = reset( $data );
 			if ( is_array( $first ) && isset( $first[ $match ] ) && '' !== (string) $first[ $match ] ) {
 				return true;
@@ -1810,12 +1812,14 @@ class Post_Importer extends Abstract_Importer {
 			return $post_data;
 		}
 
+		// "publish" with a date in the future schedules the post, as in the editor and in
+		// wp_insert_post(). Replacing the date with the import time published scheduled
+		// content at once and lost the date from the file.
 		$requested_status = isset( $post_data['post_status'] ) ? (string) $post_data['post_status'] : '';
 		if ( 'publish' === $requested_status ) {
 			$now_gmt = new \DateTimeImmutable( 'now', new \DateTimeZone( 'UTC' ) );
 			if ( $gmt_dt->getTimestamp() > $now_gmt->getTimestamp() + MINUTE_IN_SECONDS ) {
-				$gmt_dt   = $now_gmt;
-				$local_dt = $gmt_dt->setTimezone( $timezone );
+				$post_data['post_status'] = 'future';
 			}
 		}
 
