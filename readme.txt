@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.19
+Stable tag: 2.3.20
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,12 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.20 =
+* New: XLSX export makes web addresses (permalinks, image URLs) clickable links in Excel.
+* Fix: Product export now fills "Category Names" and "Tag Names" with product categories and tags; variation rows show their product's.
+* Fix: WP-CLI export passes field_functions and custom_fields given in --options.
+* Improved: WP-CLI import --dry-run lists the columns that match no field.
+
 = 2.3.19 =
 * Fix (comments): importing comments from a file whose dates are not written as YYYY-MM-DD HH:MM:SS (for example 15/02/2024 10:15, 3 Dec 2026 10:15 PM or a Unix timestamp) no longer saves the date as 0000-00-00, which WordPress shows as "November 30, -0001". The converted date is kept.
 
@@ -304,20 +310,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * New: labels for the new PRO order fields Item Brand, Item Cost of Goods and Order Cost of Goods.
 * Improved: product export search (s) finds products by SKU, like the WooCommerce product list.
 * Fix: a taxonomy file with only some Yoast SEO keys no longer erases the term's other Yoast settings.
-
-= 2.3.15 =
-* New: Links in Content export type: one row per link in posts and pages (URL, host, text, internal or external, rel, target, nofollow), with filters. WP-CLI: --type=links.
-* New: Form Entries export reads Forminator, Everest Forms and GiveWP donations.
-* New: export with images: "Put the images into the ZIP" (and --zip-images) packs this site's images with the file; the ZIP imports on another site with its images.
-* New: ZIP import finds images of the archive in any folder, for example the media/ folder of a Tumblr export.
-* New: Tilda Feeds CSV export is recognized and imported as posts.
-* New: import row filters accept relative dates in greater than / less than: today, tomorrow, yesterday, now, "today +3 days", resolved when the import runs, so a scheduled import can act on rows due today.
-* New: product exports can include the WooCommerce Cost of Goods Sold value (cogs_value column); order exports get the Customer Order Number field.
-* New: post and page import maps a column named after a taxonomy (post_tag) to it automatically.
-* Fix: an update import no longer blanks the title and other fields of rows whose cell is empty.
-* Fix: a status-only import (for example to trash) works for posts with no title, content or excerpt.
-* Fix: a comment import from another site attaches comments to the right post when the source permalink does not open here.
-* Fix: comment export with a status filter returns spam and trashed comments too.
-* Fix: WP-CLI import accepts --unique-field and --if-exists for orders and database tables.
 
 Older versions: see changelog.txt in the plugin folder.

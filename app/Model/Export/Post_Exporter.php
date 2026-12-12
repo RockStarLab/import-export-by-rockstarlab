@@ -3015,12 +3015,13 @@ class Post_Exporter extends Abstract_Exporter {
 		if ( in_array( 'permalink', $fields, true ) ) {
 			$data['permalink'] = (string) get_permalink( $post );
 		}
-		foreach ( array(
-			'category_names' => 'category',
-			'tag_names'      => 'post_tag',
-		) as $names_field => $names_taxonomy ) {
+		// Products keep their categories and tags in product_cat and product_tag; a variation has the parent's.
+		$is_product   = in_array( $post->post_type, [ 'product', 'product_variation' ], true );
+		$names_object = 'product_variation' === $post->post_type && $post->post_parent ? (int) $post->post_parent : (int) $post->ID;
+		$names_map    = $is_product ? [ 'category_names' => 'product_cat', 'tag_names' => 'product_tag' ] : [ 'category_names' => 'category', 'tag_names' => 'post_tag' ];
+		foreach ( $names_map as $names_field => $names_taxonomy ) {
 			if ( in_array( $names_field, $fields, true ) ) {
-				$names                = is_object_in_taxonomy( $post->post_type, $names_taxonomy ) ? wp_get_object_terms( (int) $post->ID, $names_taxonomy, array( 'fields' => 'names' ) ) : array();
+				$names                 = $is_product ? ( taxonomy_exists( $names_taxonomy ) ? wp_get_object_terms( $names_object, $names_taxonomy, [ 'fields' => 'names' ] ) : [] ) : ( is_object_in_taxonomy( $post->post_type, $names_taxonomy ) ? wp_get_object_terms( (int) $post->ID, $names_taxonomy, [ 'fields' => 'names' ] ) : [] );
 				$data[ $names_field ] = is_wp_error( $names ) ? '' : implode( ', ', array_map( 'html_entity_decode', (array) $names ) );
 			}
 		}
