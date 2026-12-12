@@ -33,13 +33,13 @@ class XLSX_Row_Stream {
 			} $parts->close(); }
 	}
 
-	public static function headers( $path, array $options = [] ) {
+	public static function headers( $path, array $options = array() ) {
 		foreach ( self::scan( $path, $options, true ) as $headers ) {
 			return $headers; }
 	}
 
 	/** Return complete worksheet metadata and a bounded sample from one staging pass. */
-	public static function preview( $path, array $options = [] ) {
+	public static function preview( $path, array $options = array() ) {
 		foreach ( self::scan( $path, $options, false, true ) as $summary ) {
 			return $summary;
 		}
