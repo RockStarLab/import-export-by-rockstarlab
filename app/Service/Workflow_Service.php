@@ -299,12 +299,21 @@ class Workflow_Service {
 		foreach ( $fields as $field ) {
 			$field_by_name[ Import_Header_Aliases::normalize( $field ) ] = $field_by_name[ Import_Header_Aliases::normalize( $field ) ] ?? (string) $field;
 		}
+		// A column named like an ACF field ("ws_seats" for acf_ws_seats) maps to that field, as Auto Map
+		// does in the admin; a field or column of WordPress with the same name wins.
+		$acf_by_name = [];
+		foreach ( self::acf_columns( $schema ) as $acf_column ) {
+			$acf_by_name[ Import_Header_Aliases::normalize( substr( $acf_column, 4 ) ) ] = $acf_column;
+		}
 		$mapped_targets = [];
 		foreach ( $headers as $index => $header ) {
 			if ( in_array( $columns[ $index ], $rest_skip, true ) ) {
 				continue;
 			}
 			$target = $field_by_name[ $columns[ $index ] ] ?? $this->relation_target( $input['import_type'], $header );
+			if ( '' === $target && isset( $acf_by_name[ $columns[ $index ] ] ) && ! in_array( $acf_by_name[ $columns[ $index ] ], $headers, true ) ) {
+				$target = $acf_by_name[ $columns[ $index ] ];
+			}
 			// WordPress exports: "Meta: key" custom fields, "category"/"tag" and "category:<taxonomy>"
 			// term lists (the same targets Auto Map creates in the admin).
 			$dynamic = '';

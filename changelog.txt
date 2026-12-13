@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.22 =
+* Fix: wp rsl-ie import and the AI import tools map a column named like an ACF field (for example ws_seats) to that field, as Auto Map does in the admin.
+
 = 2.3.21 =
 * New: Dry run on import step 5: see how many records would be created, updated, skipped or fail, with row errors, before anything is written.
 * New: Backup before import: one checkbox on step 5 makes an UpdraftPlus backup (database, plus uploads when the import loads media) before the first row.
