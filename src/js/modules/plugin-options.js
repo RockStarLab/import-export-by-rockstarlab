@@ -11,6 +11,8 @@ const PluginOptionsModule = {
 	 * Initialize module.
 	 */
 	init() {
+		this.initSettingsTransfer();
+
 		if (
 			! jQuery( '#rsl-ie-plugin-options' ).length &&
 			! jQuery( '#rsl-ie-button-settings' ).length
@@ -47,6 +49,19 @@ const PluginOptionsModule = {
 			}
 		} );
 
+		// Remove the stored key explicitly (the field itself is never pre-filled).
+		$( document ).on( 'click', '.rsl-ie-remove-api-key', function () {
+			if (
+				! window.confirm( window.rslIeData.i18n.confirmRemoveApiKey )
+			) {
+				return;
+			}
+			$( '#rsl-ie-openai-api-key' ).val( '' );
+			$( '#rsl-ie-settings-form' )
+				.data( 'clearKey', 1 )
+				.trigger( 'submit' );
+		} );
+
 		// Save settings.
 		$( document ).on( 'submit', '#rsl-ie-settings-form', function ( e ) {
 			e.preventDefault();
@@ -65,6 +80,7 @@ const PluginOptionsModule = {
 					action: 'rsl_ie_settings_save',
 					nonce: window.rslIeData.nonce,
 					openai_api_key: $( '#rsl-ie-openai-api-key' ).val(),
+					clear_key: $form.data( 'clearKey' ) ? 1 : '',
 				},
 			} )
 				.done( function ( response ) {
@@ -143,6 +159,276 @@ const PluginOptionsModule = {
 				} )
 				.then( function () {
 					$btn.prop( 'disabled', false );
+				} );
+		} );
+	},
+
+	/**
+	 * Settings file: upload, preview the changes, then load them (Plugin Options → Settings).
+	 * All texts come from the page (data-i18n) or the server; values are inserted as text.
+	 */
+	initSettingsTransfer() {
+		const $ = jQuery;
+		const $box = $( '#rsl-ie-settings-transfer' );
+
+		if ( ! $box.length ) {
+			return;
+		}
+
+		const i18n = $box.data( 'i18n' ) || {};
+		const maxBytes = parseInt( $box.data( 'maxBytes' ), 10 ) || 0;
+		const $file = $( '#rsl-ie-transfer-file' );
+		const $replace = $( '#rsl-ie-transfer-replace' );
+		const $upload = $( '#rsl-ie-transfer-upload' );
+		const $spinner = $( '#rsl-ie-transfer-spinner' );
+		const $message = $( '#rsl-ie-transfer-message' );
+		const $preview = $( '#rsl-ie-transfer-preview' );
+
+		const notice = function ( type, text ) {
+			$message
+				.empty()
+				.append(
+					$( '<div>' )
+						.addClass( `notice notice-${ type } inline` )
+						.append( $( '<p>' ).text( text ) )
+				);
+		};
+
+		const busy = function ( on ) {
+			$upload.prop( 'disabled', on );
+			$preview.find( 'button' ).prop( 'disabled', on );
+			$spinner.toggleClass( 'is-active', on );
+		};
+
+		const chosenFile = function () {
+			const input = $file.get( 0 );
+			return input && input.files && input.files[ 0 ]
+				? input.files[ 0 ]
+				: null;
+		};
+
+		const send = function ( action, extra ) {
+			const file = chosenFile();
+			const data = new FormData();
+			data.append( 'action', action );
+			data.append( 'settings_file', file );
+			data.append( 'replace', $replace.is( ':checked' ) ? '1' : '' );
+			Object.keys( extra || {} ).forEach( function ( key ) {
+				data.append( key, extra[ key ] );
+			} );
+			return $.ajax( {
+				url: window.rslIeData.ajaxUrl,
+				type: 'POST',
+				data,
+				processData: false,
+				contentType: false,
+			} );
+		};
+
+		const errorText = function ( xhr ) {
+			const body = xhr && xhr.responseJSON;
+			return (
+				( body && ( body.message || body.data?.message ) ) ||
+				i18n.failed
+			);
+		};
+
+		const renderTable = function ( data, withPasswords ) {
+			const $table = $( '<table>' ).addClass(
+				'widefat striped rsl-ie-transfer-table'
+			);
+			$table.append(
+				$( '<thead>' ).append(
+					$( '<tr>' )
+						.append( $( '<th>' ).text( i18n.section ) )
+						.append( $( '<th>' ).text( i18n.item ) )
+						.append( $( '<th>' ).text( i18n.action ) )
+						.append( $( '<th>' ).text( i18n.details ) )
+				)
+			);
+			const $body = $( '<tbody>' );
+			( data.rows || [] ).forEach( function ( row ) {
+				const $details = $( '<td>' ).text( row.note || '' );
+				if (
+					withPasswords &&
+					row.needs_password &&
+					row.server_ref &&
+					( row.action === 'add' || row.action === 'replace' )
+				) {
+					$details.append(
+						$( '<div>' ).append(
+							$( '<label>' )
+								.text( i18n.password + ' ' )
+								.append(
+									$( '<input>' )
+										.attr( {
+											type: 'password',
+											autocomplete: 'new-password',
+											class: 'regular-text rsl-ie-transfer-password',
+										} )
+										.attr( 'data-ref', row.server_ref )
+								)
+						)
+					);
+				}
+				if ( row.secret ) {
+					$details.append(
+						$( '<div>' )
+							.text( i18n.token + ' ' )
+							.append( $( '<code>' ).text( row.secret ) )
+					);
+				}
+				$body.append(
+					$( '<tr>' )
+						.addClass( `rsl-ie-transfer-${ row.action }` )
+						.append( $( '<td>' ).text( row.section_label || '' ) )
+						.append( $( '<td>' ).text( row.name || '' ) )
+						.append(
+							$( '<td>' ).append(
+								$( '<strong>' ).text( row.action_label || '' )
+							)
+						)
+						.append( $details )
+				);
+			} );
+			return $table.append( $body );
+		};
+
+		const sourceLine = function ( data ) {
+			const source = data.source || {};
+			if ( ! source.site_url ) {
+				return null;
+			}
+			return $( '<p>' ).text(
+				String( i18n.from || '' )
+					.replace( '%1$s', source.site_url )
+					.replace( '%2$s', data.created_at || '' )
+			);
+		};
+
+		const showPreview = function ( data ) {
+			$preview.empty();
+			const rows = data.rows || [];
+			if ( ! rows.length ) {
+				notice( 'warning', i18n.nothing );
+				return;
+			}
+			$message.empty();
+			$preview
+				.append( $( '<h3>' ).text( i18n.previewTitle ) )
+				.append( sourceLine( data ) )
+				.append( renderTable( data, true ) )
+				.append(
+					$( '<p>' )
+						.append(
+							$( '<button>' )
+								.attr( {
+									type: 'button',
+									id: 'rsl-ie-transfer-apply',
+								} )
+								.addClass( 'button button-primary' )
+								.text( i18n.apply )
+						)
+						.append( ' ' )
+						.append(
+							$( '<button>' )
+								.attr( {
+									type: 'button',
+									id: 'rsl-ie-transfer-cancel',
+								} )
+								.addClass( 'button' )
+								.text( i18n.cancel )
+						)
+				);
+		};
+
+		const showResult = function ( data ) {
+			$preview
+				.empty()
+				.append( $( '<h3>' ).text( i18n.resultTitle ) )
+				.append( sourceLine( data ) )
+				.append( renderTable( data, false ) );
+		};
+
+		const preview = function () {
+			const file = chosenFile();
+			$preview.empty();
+			if ( ! file ) {
+				notice( 'error', i18n.chooseFile );
+				return;
+			}
+			if ( maxBytes && file.size > maxBytes ) {
+				notice( 'error', i18n.tooLarge );
+				return;
+			}
+			busy( true );
+			send( 'rsl_ie_settings_transfer_preview' )
+				.done( function ( response ) {
+					if ( response && response.success ) {
+						showPreview( response.data || {} );
+					} else {
+						notice(
+							'error',
+							( response && response.message ) || i18n.failed
+						);
+					}
+				} )
+				.fail( function ( xhr ) {
+					notice( 'error', errorText( xhr ) );
+				} )
+				.always( function () {
+					busy( false );
+				} );
+		};
+
+		$upload.on( 'click', preview );
+		$file.on( 'change', function () {
+			$preview.empty();
+			$message.empty();
+		} );
+		$replace.on( 'change', function () {
+			if ( $preview.find( '#rsl-ie-transfer-apply' ).length ) {
+				preview();
+			}
+		} );
+
+		$( document ).on( 'click', '#rsl-ie-transfer-cancel', function () {
+			$preview.empty();
+			$message.empty();
+		} );
+
+		$( document ).on( 'click', '#rsl-ie-transfer-apply', function () {
+			// eslint-disable-next-line no-alert
+			if ( ! window.confirm( i18n.confirm ) ) {
+				return;
+			}
+			const extra = {};
+			$preview.find( '.rsl-ie-transfer-password' ).each( function () {
+				const value = $( this ).val();
+				if ( value ) {
+					extra[ `server_passwords[${ $( this ).data( 'ref' ) }]` ] =
+						value;
+				}
+			} );
+			busy( true );
+			send( 'rsl_ie_settings_transfer_apply', extra )
+				.done( function ( response ) {
+					if ( response && response.success ) {
+						$message.empty();
+						showResult( response.data || {} );
+						$file.val( '' );
+					} else {
+						notice(
+							'error',
+							( response && response.message ) || i18n.failed
+						);
+					}
+				} )
+				.fail( function ( xhr ) {
+					notice( 'error', errorText( xhr ) );
+				} )
+				.always( function () {
+					busy( false );
 				} );
 		} );
 	},

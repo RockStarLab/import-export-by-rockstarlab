@@ -1,5 +1,22 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.21 =
+* New: Dry run on import step 5: see how many records would be created, updated, skipped or fail, with row errors, before anything is written.
+* New: Backup before import: one checkbox on step 5 makes an UpdraftPlus backup (database, plus uploads when the import loads media) before the first row.
+* New: Import history on the post, page and product screen: which import or sync changed the record and when.
+* New: Transfer settings: download mapping templates, schedules, triggers, notifications and servers as one file and load it on another site with a preview. No passwords or tokens in the file; schedules arrive paused.
+* New: Links in Content export can list images in post content.
+* Improved: CLI and AI agents: one column alias table (WooCommerce, WP All Export, Google Merchant, Strapi), nested JSON, .tsv/.txt/.atom files, clearer errors, media errors in job results.
+* Improved: Content Sync: drafts sync without duplicates, a page without a synced parent lands under the page with the same path.
+* Improved: Numbers with a decimal comma or thousands separators are read by the store's decimal separator.
+* Fix: Product export with attribute columns fills the non-variation attributes on variation rows.
+* Fix: CLI table import without --if-exists skips existing rows, as documented.
+* Fix: Editing a running recurring schedule no longer asks for a future start date.
+* Fix: Sync and export buttons are hidden from users who cannot manage options.
+* Fix: Security hardening of imports: protected plugin fields, safe media download, safer AI mapping.
+* Fix: Content Sync list of a connected site shows posts of a plugin type without an admin screen, such as Contact Form 7 forms.
+* Fix: wp rsl-ie export --type=woo_order --status=completed,processing filters orders by status.
+
 = 2.3.20 =
 * New: XLSX export makes web addresses (permalinks, image URLs) clickable links in Excel.
 * Fix: Product export now fills "Category Names" and "Tag Names" with product categories and tags; variation rows show their product's.

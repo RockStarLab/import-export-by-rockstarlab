@@ -70,7 +70,12 @@ $rsl_ie_names = [
 			<tbody>
 			<?php foreach ( $rsl_ie_servers as $rsl_ie_server ) : ?>
 				<tr>
-					<td><strong><?php echo esc_html( $rsl_ie_server['label'] ); ?></strong></td>
+					<td>
+						<strong><?php echo esc_html( $rsl_ie_server['label'] ); ?></strong>
+						<?php if ( empty( $rsl_ie_server['has_password'] ) ) : ?>
+							<br><span class="rsl-ie-server-needs-password" style="color:#b32d2e;"><?php esc_html_e( 'Password needed: edit the server and enter it.', 'import-export-by-rockstarlab' ); ?></span>
+						<?php endif; ?>
+					</td>
 					<td>
 						<code><?php echo esc_html( $rsl_ie_server['protocol'] . '://' . $rsl_ie_server['host'] . ':' . $rsl_ie_server['port'] ); ?></code>
 						<?php if ( '' !== $rsl_ie_server['host_key'] ) : ?>
@@ -86,7 +91,7 @@ $rsl_ie_names = [
 							<button type="submit" class="button button-small"><?php esc_html_e( 'Test Connection', 'import-export-by-rockstarlab' ); ?></button>
 						</form>
 						<a class="button button-small" href="<?php echo esc_url( add_query_arg( [ 'page' => 'rsl-ie-servers', 'edit' => $rsl_ie_server['id'] ], admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Edit', 'import-export-by-rockstarlab' ); ?></a>
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm('<?php echo esc_js( __( 'Remove this server? Scheduled imports and exports that use it will stop working until you choose another server.', 'import-export-by-rockstarlab' ) ); ?>');">
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="if(this.dataset.busy){return false;}if(!window.confirm('<?php echo esc_js( __( 'Remove this server? Scheduled imports and exports that use it will stop working until you choose another server.', 'import-export-by-rockstarlab' ) ); ?>')){return false;}this.dataset.busy='1';return true;">
 							<input type="hidden" name="action" value="rsl_ie_delete_remote_server">
 							<input type="hidden" name="id" value="<?php echo esc_attr( $rsl_ie_server['id'] ); ?>">
 							<?php wp_nonce_field( 'rsl_ie_delete_remote_server' ); ?>
@@ -117,7 +122,7 @@ $rsl_ie_names = [
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><label for="rsl-ie-server-label"><?php esc_html_e( 'Name', 'import-export-by-rockstarlab' ); ?></label></th>
-					<td><input type="text" id="rsl-ie-server-label" name="label" class="regular-text" value="<?php echo esc_attr( $rsl_ie_f['label'] ); ?>" placeholder="<?php esc_attr_e( 'Supplier FTP', 'import-export-by-rockstarlab' ); ?>"></td>
+					<td><input type="text" id="rsl-ie-server-label" name="label" class="regular-text" maxlength="60" value="<?php echo esc_attr( $rsl_ie_f['label'] ); ?>" placeholder="<?php esc_attr_e( 'Supplier FTP', 'import-export-by-rockstarlab' ); ?>"></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Protocol', 'import-export-by-rockstarlab' ); ?></th>
@@ -147,7 +152,7 @@ $rsl_ie_names = [
 				<tr>
 					<th scope="row"><label for="rsl-ie-server-pass"><?php esc_html_e( 'Password', 'import-export-by-rockstarlab' ); ?></label></th>
 					<td>
-						<input type="password" id="rsl-ie-server-pass" name="password" class="regular-text" value="" autocomplete="new-password" <?php echo $rsl_ie_editing ? '' : 'required'; ?> placeholder="<?php echo $rsl_ie_editing ? esc_attr__( 'Saved — enter a new password to change it', 'import-export-by-rockstarlab' ) : ''; ?>">
+						<input type="password" id="rsl-ie-server-pass" name="password" class="regular-text" value="" autocomplete="new-password" <?php echo $rsl_ie_editing && ! empty( $rsl_ie_editing['has_password'] ) ? '' : 'required'; ?> placeholder="<?php echo $rsl_ie_editing && ! empty( $rsl_ie_editing['has_password'] ) ? esc_attr__( 'Saved — enter a new password to change it', 'import-export-by-rockstarlab' ) : ''; ?>">
 					</td>
 				</tr>
 				<tr>

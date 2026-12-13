@@ -226,6 +226,18 @@ class Export_Request {
 		if ( ! Exporter_Factory::is_supported( $type ) ) {
 			return self::error();
 		}
+		// An unknown post status is ignored by the query builders and every item is exported: refuse it.
+		if ( in_array( $type, [ 'post', 'page', 'media', 'custom_post_types' ], true ) || 0 === strpos( $type, 'woo_' ) ) {
+			$unknown = self::unknown_statuses( $options['post_status'] ?? [] );
+			if ( $unknown ) {
+				return new \WP_Error(
+					'rsl_ie_invalid_post_status',
+					/* translators: 1: unknown statuses, 2: valid statuses. */
+					sprintf( __( 'Unknown post status: %1$s. Valid statuses: %2$s.', 'import-export-by-rockstarlab' ), implode( ', ', $unknown ), implode( ', ', array_merge( [ 'any' ], array_keys( get_post_stati() ) ) ) ),
+					[ 'status' => 400 ]
+				);
+			}
+		}
 		// An unknown condition is ignored by the query builders, which would silently export everything.
 		// This holds for the PRO types too (customers, orders, products...), so every type is checked.
 		if ( ! empty( $options['filters'] ) ) {
@@ -319,12 +331,39 @@ class Export_Request {
 			}
 			$format_options['csv_delimiter'] = $delimiter;
 		}
-		return [
+		$request = [
 			'export_type'    => $type,
 			'format'         => $format,
 			'options'        => $options,
 			'format_options' => $format_options,
 		];
+		$template = $options['feed_template'] ?? '';
+		if ( null === $template || '' === $template ) {
+			unset( $request['options']['feed_template'] );
+			return $request;
+		}
+		if ( ! is_string( $template ) ) {
+			return self::error();
+		}
+		/**
+		 * Apply a product feed template (Google Merchant Center, Meta, Pinterest): the template sets
+		 * the columns and the file format. Free has no templates, so the request is refused unless
+		 * an add-on returns the changed request.
+		 *
+		 * @param array|\WP_Error $result   Refusal, or the request changed by the template.
+		 * @param array           $request  Normalized request.
+		 * @param string          $template Requested template.
+		 */
+		$result = apply_filters(
+			'rsl_ie_export_feed_template',
+			new \WP_Error( 'rsl_ie_feed_template_unavailable', __( 'Product feed templates need Import Export PRO with an active license.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] ),
+			$request,
+			$template
+		);
+		if ( ! is_wp_error( $result ) && ( ! is_array( $result ) || ! isset( $result['export_type'], $result['format'], $result['options'], $result['format_options'] ) || ! Format_Factory::is_supported( (string) $result['format'] ) ) ) {
+			return self::error();
+		}
+		return $result;
 	}
 
 	/**
@@ -396,6 +435,23 @@ class Export_Request {
 			}
 		}
 		return array_values( array_unique( $result ) );
+	}
+
+	/**
+	 * Post statuses in a request that WordPress does not know (WooCommerce order statuses may omit "wc-").
+	 *
+	 * @param mixed $statuses One status or a list.
+	 * @return string[]
+	 */
+	private static function unknown_statuses( $statuses ) {
+		$known   = array_merge( [ 'any' ], array_keys( get_post_stati() ) );
+		$unknown = [];
+		foreach ( (array) $statuses as $status ) {
+			if ( is_string( $status ) && '' !== trim( $status ) && ! in_array( $status, $known, true ) && ! in_array( 'wc-' . $status, $known, true ) ) {
+				$unknown[] = $status;
+			}
+		}
+		return $unknown;
 	}
 
 	/**

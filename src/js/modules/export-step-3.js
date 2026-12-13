@@ -588,8 +588,14 @@ export default class ExportStep3 {
 		);
 		if ( nextBtn ) {
 			const $nextBtn = jQuery( nextBtn );
+			// A product feed template (PRO, chosen on step 4) sets its own columns, so no field is needed here.
+			const feedPossible =
+				jQuery( '.rsl-ie-feed-template-options' ).length > 0 &&
+				'woo_product' ===
+					jQuery( 'input[name="content_type"]:checked' ).val();
 			const isDisabled =
-				this.selectedFields.length === 0 || this.dynamicFieldsLoading;
+				( this.selectedFields.length === 0 && ! feedPossible ) ||
+				this.dynamicFieldsLoading;
 
 			// Remove previous event handlers
 			$nextBtn.off( 'mouseenter.tooltip mouseleave.tooltip' );
@@ -1097,6 +1103,14 @@ export default class ExportStep3 {
 			this.hideDynamicCategory( '.rsl-ie-elementor-fields-category' );
 		}
 
+		// Fields of field plugins (Meta Box, …): one category per field group.
+		document
+			.querySelectorAll( '.rsl-ie-provider-fields-category' )
+			.forEach( ( category ) => category.remove() );
+		if ( ! excludedTypes.includes( contentType ) ) {
+			trackRequest( this.loadFieldProviderFields( loadToken ) );
+		}
+
 		Promise.all( requests ).then( () => {
 			if ( this.dynamicFieldsLoadToken !== loadToken ) {
 				return;
@@ -1160,6 +1174,9 @@ export default class ExportStep3 {
 				) &&
 				! category.classList.contains(
 					'rsl-ie-elementor-fields-category'
+				) &&
+				! category.classList.contains(
+					'rsl-ie-provider-fields-category'
 				)
 			) {
 				// This is a static category, hide and clear it
@@ -1283,7 +1300,7 @@ export default class ExportStep3 {
 
 		// Clear existing static categories (keep dynamic ones)
 		const existingStatic = container.querySelectorAll(
-			'.rsl-ie-field-category:not(.rsl-ie-taxonomies-category):not(.rsl-ie-custom-fields-category):not(.rsl-ie-acf-fields-category):not(.rsl-ie-yoast-fields-category):not(.rsl-ie-rank-math-fields-category):not(.rsl-ie-elementor-fields-category)'
+			'.rsl-ie-field-category:not(.rsl-ie-taxonomies-category):not(.rsl-ie-custom-fields-category):not(.rsl-ie-acf-fields-category):not(.rsl-ie-yoast-fields-category):not(.rsl-ie-rank-math-fields-category):not(.rsl-ie-elementor-fields-category):not(.rsl-ie-provider-fields-category)'
 		);
 		existingStatic.forEach( ( cat ) => cat.remove() );
 
@@ -1811,6 +1828,102 @@ export default class ExportStep3 {
 		this.flushPendingAddAll(
 			document.querySelector( '.rsl-ie-acf-fields-category' )
 		);
+	}
+
+	/**
+	 * Load the fields of field plugins (Meta Box, …) and add one category per field group,
+	 * after the ACF category. A site that may not use a plugin gets 403 and no category.
+	 *
+	 * @param {number} loadToken Token of this load (a newer load wins).
+	 */
+	loadFieldProviderFields( loadToken ) {
+		if ( typeof rslIeData === 'undefined' || ! this.selectedPostType ) {
+			return;
+		}
+		return jQuery.ajax( {
+			url: rslIeData.ajaxUrl,
+			method: 'POST',
+			data: {
+				action: 'rsl_ie_get_field_provider_fields',
+				nonce: rslIeData.nonce,
+				object_type: 'post',
+				subtype: this.selectedPostType,
+			},
+			success: ( response ) => {
+				if ( this.dynamicFieldsLoadToken !== loadToken ) {
+					return;
+				}
+				document
+					.querySelectorAll( '.rsl-ie-provider-fields-category' )
+					.forEach( ( category ) => category.remove() );
+				const groups =
+					( response && response.success && response.data.groups ) ||
+					[];
+				let anchor = document.querySelector(
+					'.rsl-ie-acf-fields-category'
+				);
+				groups.forEach( ( group ) => {
+					const title = group.title
+						? `${ group.provider_label }: ${ group.title }`
+						: group.provider_label;
+					const category = document.createElement( 'div' );
+					category.className =
+						'rsl-ie-field-category rsl-ie-collapsed rsl-ie-provider-fields-category';
+					category.dataset.provider = group.provider;
+					category.innerHTML = `
+						<h4 class="rsl-ie-field-category-title">
+							<span class="dashicons dashicons-arrow-down-alt2 rsl-ie-category-toggle"></span>
+							<span class="dashicons dashicons-feedback"></span>
+							${ this.escapeHtml( title ) }
+							<button type="button" class="rsl-ie-add-all-fields" title="${ this.escapeHtml(
+								window.rslIeData.i18n.addAllFieldsTitle || ''
+							) }">${ this.escapeHtml(
+								window.rslIeData.i18n.addAll ||
+									__(
+										'Add all',
+										'import-export-by-rockstarlab'
+									)
+							) }</button>
+						</h4>
+						<div class="rsl-ie-fields-grid"></div>
+					`;
+					const grid = category.querySelector(
+						'.rsl-ie-fields-grid'
+					);
+					( group.fields || [] ).forEach( ( field ) => {
+						const item = document.createElement( 'div' );
+						item.className = 'rsl-ie-field-item';
+						item.draggable = true;
+						item.dataset.field = field.name;
+						item.dataset.label = field.label;
+						item.dataset.type = group.provider;
+						item.title = field.name;
+						item.innerHTML = `
+							<span class="rsl-ie-field-icon dashicons dashicons-feedback"></span>
+							<span class="rsl-ie-field-label">${ this.escapeHtml( field.label ) }</span>
+							<span class="rsl-ie-field-type">${ this.escapeHtml( group.provider ) }</span>
+						`;
+						grid.appendChild( item );
+					} );
+					if ( anchor && anchor.parentNode ) {
+						anchor.parentNode.insertBefore(
+							category,
+							anchor.nextSibling
+						);
+					} else {
+						const body = document.querySelector(
+							'.rsl-ie-fields-library-body'
+						);
+						if ( body ) {
+							body.appendChild( category );
+						}
+					}
+					anchor = category;
+				} );
+			},
+			// No field plugin, or the site may not use it (403): no category.
+			error: () => {},
+		} );
 	}
 
 	/**

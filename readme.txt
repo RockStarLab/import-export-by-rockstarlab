@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.20
+Stable tag: 2.3.21
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,23 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.21 =
+* New: Dry run on import step 5: see how many records would be created, updated, skipped or fail, with row errors, before anything is written.
+* New: Backup before import: one checkbox on step 5 makes an UpdraftPlus backup (database, plus uploads when the import loads media) before the first row.
+* New: Import history on the post, page and product screen: which import or sync changed the record and when.
+* New: Transfer settings: download mapping templates, schedules, triggers, notifications and servers as one file and load it on another site with a preview. No passwords or tokens in the file; schedules arrive paused.
+* New: Links in Content export can list images in post content.
+* Improved: CLI and AI agents: one column alias table (WooCommerce, WP All Export, Google Merchant, Strapi), nested JSON, .tsv/.txt/.atom files, clearer errors, media errors in job results.
+* Improved: Content Sync: drafts sync without duplicates, a page without a synced parent lands under the page with the same path.
+* Improved: Numbers with a decimal comma or thousands separators are read by the store's decimal separator.
+* Fix: Product export with attribute columns fills the non-variation attributes on variation rows.
+* Fix: CLI table import without --if-exists skips existing rows, as documented.
+* Fix: Editing a running recurring schedule no longer asks for a future start date.
+* Fix: Sync and export buttons are hidden from users who cannot manage options.
+* Fix: Security hardening of imports: protected plugin fields, safe media download, safer AI mapping.
+* Fix: Content Sync list of a connected site shows posts of a plugin type without an admin screen, such as Contact Form 7 forms.
+* Fix: wp rsl-ie export --type=woo_order --status=completed,processing filters orders by status.
+
 = 2.3.20 =
 * New: XLSX export makes web addresses (permalinks, image URLs) clickable links in Excel.
 * Fix: Product export now fills "Category Names" and "Tag Names" with product categories and tags; variation rows show their product's.
@@ -300,15 +317,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: an update import matched by a custom field (a meta_, acf_ or _ column) no longer asks for a post_title column.
 * Fix: media import saves custom field (meta_) columns; before, the dry run listed them but the import did not save them.
 * Fix: an export of The Events Calendar events from WP-CLI, a schedule or an AI agent includes past events.
-
-= 2.3.16 =
-* New: product export columns attribute:<Name> (for example attribute:Size) give each product attribute a fixed column, for marketplaces and feeds.
-* New: Public feed option for exports: the file is also kept at a fixed URL in uploads/rsl-ie-feeds/ and replaced by every run, for Google Merchant Center, Meta or Pinterest.
-* New: schedules can repeat monthly or on the last day of each month.
-* New: "Put the images into the ZIP" works for Excel (XLSX) exports too; a ZIP imported back on the same site reuses the original images instead of adding copies.
-* New: product export fields price (the shown price, lowest for variable products), max_price and variation_image_url (the variation's own image).
-* New: labels for the new PRO order fields Item Brand, Item Cost of Goods and Order Cost of Goods.
-* Improved: product export search (s) finds products by SKU, like the WooCommerce product list.
-* Fix: a taxonomy file with only some Yoast SEO keys no longer erases the term's other Yoast settings.
 
 Older versions: see changelog.txt in the plugin folder.

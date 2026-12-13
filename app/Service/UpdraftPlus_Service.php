@@ -44,6 +44,299 @@ class UpdraftPlus_Service {
 	}
 
 	/**
+	 * Oldest UpdraftPlus release whose backup lifecycle (use_nonce, completion filter) was verified.
+	 */
+	const MIN_BACKUP_VERSION = '1.26.8';
+
+	/**
+	 * Seconds a backup before an import may wait for WP-Cron to start its worker. A busy cron (for
+	 * example right after a big import) can take minutes; only then is the backup reported as failed.
+	 */
+	const CRON_START_TIMEOUT = 600;
+
+	/**
+	 * Why the backup before an import cannot be made by the current user, or '' when it can.
+	 *
+	 * Independent of the abilities switches: a backup before an import is a wizard feature.
+	 *
+	 * @return string Reason code: '', 'inactive', 'version', 'permission', 'network'.
+	 */
+	public static function pre_import_unavailable_reason() {
+		if ( ! Ability_Registry::is_updraftplus_available() || ! class_exists( 'UpdraftPlus_Options' ) ) {
+			return 'inactive';
+		}
+		if ( version_compare( (string) ( $GLOBALS['updraftplus']->version ?? '0' ), self::MIN_BACKUP_VERSION, '<' ) ) {
+			return 'version';
+		}
+		if ( is_multisite() && ! current_user_can( 'manage_network_options' ) ) {
+			// UpdraftPlus backs up the whole network and is managed in the network admin.
+			return 'network';
+		}
+		if ( ! current_user_can( 'manage_options' ) || ! \UpdraftPlus_Options::user_can_manage() ) {
+			return 'permission';
+		}
+		return '';
+	}
+
+	/**
+	 * State of the backup before an import, for the wizard.
+	 *
+	 * @return array{id:string,name:string,available:bool,reason:string,message:string,url:string,version:string}
+	 */
+	public static function pre_import_state() {
+		$reason   = self::pre_import_unavailable_reason();
+		$messages = [
+			'inactive'   => __( 'UpdraftPlus is not active.', 'import-export-by-rockstarlab' ),
+			/* translators: 1: installed UpdraftPlus version, 2: minimum supported version. */
+			'version'    => sprintf( __( 'UpdraftPlus %1$s is too old for backups before an import. Update it to %2$s or later.', 'import-export-by-rockstarlab' ), (string) ( $GLOBALS['updraftplus']->version ?? '' ), self::MIN_BACKUP_VERSION ),
+			'network'    => __( 'On a multisite network UpdraftPlus backs up the whole network, so only a network administrator can make a backup before an import.', 'import-export-by-rockstarlab' ),
+			'permission' => __( 'Your account cannot manage UpdraftPlus backups.', 'import-export-by-rockstarlab' ),
+		];
+		return [
+			'id'        => 'updraftplus',
+			'name'      => 'UpdraftPlus',
+			'available' => '' === $reason,
+			'reason'    => $reason,
+			'message'   => $messages[ $reason ] ?? '',
+			'url'       => is_multisite() ? network_admin_url( 'settings.php?page=updraftplus' ) : admin_url( 'options-general.php?page=updraftplus' ),
+			'version'   => (string) ( $GLOBALS['updraftplus']->version ?? '' ),
+		];
+	}
+
+	/**
+	 * Start a backup before an import (database, plus uploads when the import loads files).
+	 *
+	 * Uses the same operation slot, lock and worker as the backup ability, so a second tab
+	 * or a double click gets "busy" instead of a second backup.
+	 *
+	 * @param string[] $components 'db' and optionally 'uploads'.
+	 * @param string   $label      Label shown in UpdraftPlus "Existing backups".
+	 * @return array|\WP_Error Operation fields.
+	 */
+	public static function start_pre_import_backup( array $components, $label ) {
+		if ( '' !== self::pre_import_unavailable_reason() ) {
+			return new \WP_Error( 'updraft_access_denied', __( 'You cannot make UpdraftPlus backups on this site.', 'import-export-by-rockstarlab' ), [ 'status' => 403 ] );
+		}
+		$components = array_values( array_intersect( [ 'db', 'uploads' ], $components ) );
+		if ( ! in_array( 'db', $components, true ) ) {
+			$components = array_merge( [ 'db' ], $components );
+		}
+		$lock = null;
+		try {
+			global $updraftplus;
+			$lock = UpdraftPlus_Store::lock();
+			self::idle();
+			$dir = $updraftplus->backups_dir_location();
+			if ( ! $dir || ! is_dir( $dir ) || ! wp_is_writable( $dir ) ) {
+				self::fail( 'updraft_backup_dir_not_writable' );
+			}
+			$free = function_exists( 'disk_free_space' ) ? @disk_free_space( $dir ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Some hosts disable it; unknown is not a failure.
+			if ( false !== $free && $free < self::database_bytes() + 32 * 1024 * 1024 ) {
+				self::fail( 'updraft_insufficient_disk_space' );
+			}
+			$job = self::create_job(
+				[
+					'components' => $components,
+					'label'      => substr( sanitize_text_field( $label ), 0, 100 ),
+				],
+				null,
+				'import'
+			);
+			return self::pre_import_output( $job );
+		} catch ( \RuntimeException $e ) {
+			$code = preg_match( '/^updraft_[a-z_]+$/D', $e->getMessage() ) ? $e->getMessage() : 'updraft_operation_failed';
+			return new \WP_Error( $code, self::error_message( $code ), [ 'status' => 409 ] );
+		} finally {
+			if ( $lock ) {
+				UpdraftPlus_Store::unlock( $lock );
+			}
+		}
+	}
+
+	/**
+	 * Progress of a backup before an import started by the current user.
+	 *
+	 * @param string $id Operation ID.
+	 * @return array|\WP_Error
+	 */
+	public static function pre_import_backup_status( $id ) {
+		try {
+			$job = self::pre_import_job( $id );
+			$job = self::refresh( $job );
+			if ( 'queued' === $job['status'] && time() - $job['created_at'] > self::CRON_START_TIMEOUT ) {
+				// The worker never ran. With DISABLE_WP_CRON no system cron replaces it; otherwise WP-Cron was too busy or blocked.
+				$code = defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? 'updraft_cron_not_running' : 'updraft_cron_not_started';
+				wp_clear_scheduled_hook( self::HOOK, [ $job['job_id'] ] );
+				$job['status']     = 'failed';
+				$job['stage']      = 'failed';
+				$job['error_code'] = $code;
+				$job['message']    = self::error_message( $code );
+				$job               = self::save( $job );
+			}
+			return self::pre_import_output( $job );
+		} catch ( \RuntimeException $e ) {
+			$code = preg_match( '/^updraft_[a-z_]+$/D', $e->getMessage() ) ? $e->getMessage() : 'updraft_operation_failed';
+			return new \WP_Error( $code, self::error_message( $code ), [ 'status' => 'updraft_job_not_found' === $code ? 404 : 409 ] );
+		}
+	}
+
+	/**
+	 * Cancel a backup before an import: free the slot and ask UpdraftPlus to stop.
+	 *
+	 * @param string $id Operation ID.
+	 * @return array|\WP_Error
+	 */
+	public static function cancel_pre_import_backup( $id ) {
+		try {
+			$job = self::pre_import_job( $id );
+			if ( self::terminal( $job ) ) {
+				return self::pre_import_output( $job );
+			}
+			wp_clear_scheduled_hook( self::HOOK, [ $job['job_id'] ] );
+			global $updraftplus;
+			$nonce = $job['native_job_id'];
+			// UpdraftPlus' own "delete active job": a delete flag next to the log, and no resumptions.
+			$dir = $updraftplus->backups_dir_location();
+			if ( $dir && file_exists( $dir . '/log.' . $nonce . '.txt' ) ) {
+				touch( $dir . '/deleteflag-' . $nonce . '.txt' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- The flag file UpdraftPlus itself checks.
+			}
+			foreach ( (array) _get_cron_array() as $time => $events ) {
+				foreach ( (array) ( $events['updraft_backup_resume'] ?? [] ) as $event ) {
+					if ( ( $event['args'][1] ?? '' ) === $nonce ) {
+						wp_unschedule_event( $time, 'updraft_backup_resume', $event['args'] );
+					}
+				}
+			}
+			$job['status']     = 'cancelled';
+			$job['stage']      = 'cancelled';
+			$job['error_code'] = '';
+			$job['message']    = __( 'The backup before the import was cancelled.', 'import-export-by-rockstarlab' );
+			return self::pre_import_output( self::save( $job ) );
+		} catch ( \RuntimeException $e ) {
+			$code = preg_match( '/^updraft_[a-z_]+$/D', $e->getMessage() ) ? $e->getMessage() : 'updraft_operation_failed';
+			return new \WP_Error( $code, self::error_message( $code ), [ 'status' => 409 ] );
+		}
+	}
+
+	/**
+	 * Take a completed backup for one import: proof that it finished, usable once.
+	 *
+	 * @param string $id Operation ID.
+	 * @return array|\WP_Error Backup set ID, completion time and parts.
+	 */
+	public static function claim_pre_import_backup( $id ) {
+		try {
+			$lock = UpdraftPlus_Store::lock( 'claim' );
+			try {
+				$job = self::pre_import_job( $id );
+				if ( 'completed' !== $job['status'] || '' === (string) $job['backup_id'] || ! empty( $job['claimed'] ) || time() - $job['updated_at'] > 6 * HOUR_IN_SECONDS ) {
+					self::fail( 'updraft_backup_not_ready' );
+				}
+				$job['claimed'] = time();
+				self::save( $job );
+			} finally {
+				UpdraftPlus_Store::unlock( $lock );
+			}
+			return [
+				'provider'     => 'updraftplus',
+				'backup_id'    => (string) $job['backup_id'],
+				'completed_at' => (int) $job['updated_at'],
+				'components'   => $job['input']['components'],
+				'url'          => self::pre_import_state()['url'],
+			];
+		} catch ( \RuntimeException $e ) {
+			$code = preg_match( '/^updraft_[a-z_]+$/D', $e->getMessage() ) ? $e->getMessage() : 'updraft_operation_failed';
+			return new \WP_Error( $code, self::error_message( $code ), [ 'status' => 409 ] );
+		}
+	}
+
+	/**
+	 * Give back a claimed backup when the import did not start.
+	 *
+	 * @param string $id Operation ID.
+	 * @return array|\WP_Error
+	 */
+	public static function release_pre_import_backup( $id ) {
+		try {
+			$job = self::pre_import_job( $id );
+			if ( ! empty( $job['claimed'] ) ) {
+				unset( $job['claimed'] );
+				$job = self::save( $job );
+			}
+			return self::pre_import_output( $job );
+		} catch ( \RuntimeException $e ) {
+			return new \WP_Error( 'updraft_job_not_found', self::error_message( 'updraft_job_not_found' ), [ 'status' => 404 ] );
+		}
+	}
+
+	/**
+	 * Load a backup-before-import operation of the current user.
+	 *
+	 * @param string $id Operation ID.
+	 * @return array
+	 */
+	private static function pre_import_job( $id ) {
+		if ( ! is_string( $id ) || ! preg_match( '/^[a-f0-9]{32}$/D', $id ) ) {
+			self::fail( 'updraft_job_not_found' );
+		}
+		if ( '' !== self::pre_import_unavailable_reason() ) {
+			self::fail( 'updraft_access_denied' );
+		}
+		$job = self::owned_job( $id, 'backup' );
+		if ( 'import' !== ( $job['purpose'] ?? '' ) ) {
+			self::fail( 'updraft_job_not_found' );
+		}
+		return $job;
+	}
+
+	/**
+	 * Public fields of a backup before an import, with a rough progress for the wizard.
+	 *
+	 * @param array $job Durable operation.
+	 * @return array
+	 */
+	private static function pre_import_output( array $job ) {
+		$files    = in_array( 'uploads', $job['input']['components'] ?? [], true );
+		$stage    = (string) $job['stage'];
+		$progress = [
+			'queued'   => 2,
+			'starting' => 5,
+			'begun'    => 10,
+		][ $stage ] ?? 0;
+		if ( 0 === strpos( $stage, 'dbcreating' ) ) {
+			$progress = $files ? 25 : 40;
+		} elseif ( 0 === strpos( $stage, 'dbcreated' ) ) {
+			$progress = $files ? 45 : 85;
+		} elseif ( 'filescreating' === $stage ) {
+			$progress = $files ? 60 : 85;
+		} elseif ( in_array( $stage, [ 'filescreated', 'clouduploading', 'finished' ], true ) ) {
+			$progress = 90;
+		}
+		if ( 'completed' === $job['status'] ) {
+			$progress = 100;
+		}
+		$output               = self::output( $job );
+		$output['progress']   = $progress;
+		$output['components'] = $job['input']['components'] ?? [ 'db' ];
+		if ( in_array( $job['status'], [ 'failed', 'cancelled' ], true ) && $job['error_code'] ) {
+			$output['message'] = self::error_message( $job['error_code'] );
+		}
+		return $output;
+	}
+
+	/**
+	 * Size of this site's tables, for the free-space check before a database backup.
+	 *
+	 * @return int Bytes.
+	 */
+	private static function database_bytes() {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read-only size estimate, never cached.
+		$bytes = $wpdb->get_var( $wpdb->prepare( 'SELECT SUM(data_length + index_length) FROM information_schema.TABLES WHERE table_schema = %s AND table_name LIKE %s', DB_NAME, $wpdb->esc_like( $wpdb->base_prefix ) . '%' ) );
+		return max( 0, (int) $bytes );
+	}
+
+	/**
 	 * Stop with a stable public error code.
 	 *
 	 * @param string $code Stable error code.
@@ -208,43 +501,24 @@ class UpdraftPlus_Service {
 				}
 				self::verify_archives( $plan );
 			}
-			$id  = bin2hex( random_bytes( 16 ) );
-			$job = [
-				'job_id'        => $id,
-				'type'          => $plan ? 'restore' : 'backup',
-				'status'        => 'queued',
-				'stage'         => 'queued',
-				'created_at'    => time(),
-				'updated_at'    => time(),
-				'backup_id'     => $plan ? $plan['backup_id'] : '',
-				'native_job_id' => bin2hex( random_bytes( 6 ) ),
-				'error_code'    => '',
-				'message'       => 'Queued; poll status. A working WP-Cron or system cron runner is required.',
-				'recovery_url'  => admin_url( 'options-general.php?page=updraftplus' ),
-				'owner'         => self::owner(),
-				'user_id'       => get_current_user_id(),
-				'input'         => $plan ? [] : $input,
-				'plan'          => $plan,
-			];
-			self::save( $job );
-			UpdraftPlus_Store::write(
-				$key,
-				[
-					'hash'   => $hash,
-					'job_id' => $id,
-				]
+			$job = self::create_job(
+				$plan ? [] : $input,
+				$plan,
+				'agent',
+				static function ( $id ) use ( $key, $hash, $plan, $input ) {
+					UpdraftPlus_Store::write(
+						$key,
+						[
+							'hash'   => $hash,
+							'job_id' => $id,
+						]
+					);
+					if ( $plan ) {
+						$plan['used'] = $id;
+						UpdraftPlus_Store::write( 'plan-' . $input['plan_id'], $plan );
+					}
+				}
 			);
-			UpdraftPlus_Store::write( 'active', [ 'job_id' => $id ] );
-			if ( $plan ) {
-				$plan['used'] = $id;
-				UpdraftPlus_Store::write( 'plan-' . $input['plan_id'], $plan ); }
-			try {
-				self::schedule( $id );
-			} catch ( \RuntimeException $e ) {
-				$job['status']     = 'failed';
-				$job['error_code'] = $e->getMessage();
-				self::save( $job );
-				throw $e; }
 			return self::output( $job );
 		} catch ( \RuntimeException $e ) {
 			$code = preg_match( '/^updraft_[a-z_]+$/D', $e->getMessage() ) ? $e->getMessage() : 'updraft_operation_failed';
@@ -295,6 +569,15 @@ class UpdraftPlus_Service {
 			'updraft_restore_version_unsupported'   => __( 'This UpdraftPlus version is not supported for restoring through AI agents. Update UpdraftPlus or use its dashboard.', 'import-export-by-rockstarlab' ),
 			'updraft_unsafe_archive'                => __( 'A backup file contains unsafe paths and was not restored. Use another backup.', 'import-export-by-rockstarlab' ),
 			'updraft_zip_extension_required'        => __( 'The PHP Zip extension is required. Ask your host to enable it.', 'import-export-by-rockstarlab' ),
+			'updraft_access_denied'                 => __( 'You cannot make UpdraftPlus backups on this site.', 'import-export-by-rockstarlab' ),
+			'updraft_backup_dir_not_writable'       => __( 'The UpdraftPlus backup folder does not exist or is not writable. Check it in UpdraftPlus settings (Expert settings, Backup directory).', 'import-export-by-rockstarlab' ),
+			'updraft_backup_not_ready'              => __( 'The backup before the import has not finished, or it was already used for another import. Make a new backup.', 'import-export-by-rockstarlab' ),
+			'updraft_cron_not_running'              => __( 'The backup did not start: WP-Cron is turned off on this site (DISABLE_WP_CRON) and no system cron runs it. Run wp-cron.php from a system cron, or turn WP-Cron on, and try again.', 'import-export-by-rockstarlab' ),
+			'updraft_cron_not_started'              => __( 'The backup did not start within ten minutes: WP-Cron is on, but it was too busy or blocked to run it. Wait until other background work (such as a previous import) has finished and try again.', 'import-export-by-rockstarlab' ),
+			'updraft_native_backup_failed'          => __( 'UpdraftPlus reported that the backup failed or was cancelled. See its log in the UpdraftPlus dashboard.', 'import-export-by-rockstarlab' ),
+			'updraft_private_storage_unavailable'   => __( 'The plugin cannot write its backup journal to the folder above the WordPress folder.', 'import-export-by-rockstarlab' ),
+			'updraft_private_storage_public'        => __( 'The backup journal folder is inside the public web folder. Set RSL_IE_UPDRAFT_STATE_DIR in wp-config.php to a private folder.', 'import-export-by-rockstarlab' ),
+			'updraft_journal_write_failed'          => __( 'The plugin cannot write its backup journal. Check free disk space and folder permissions.', 'import-export-by-rockstarlab' ),
 		];
 		$message = $messages[ $code ] ?? __( 'The operation did not complete.', 'import-export-by-rockstarlab' );
 		/* translators: %s: error code */
@@ -448,6 +731,54 @@ class UpdraftPlus_Service {
 			self::fail( 'updraft_operation_busy' );
 		}
 	}
+	/**
+	 * Create, occupy the operation slot with, and schedule one backup or restore operation.
+	 *
+	 * Callers hold the site lock and have checked idle().
+	 *
+	 * @param array         $input      Backup input (components, optional label); [] for a restore.
+	 * @param array|null    $plan       Confirmed restore plan, or null for a backup.
+	 * @param string        $purpose    'agent' (abilities) or 'import' (backup before an import).
+	 * @param callable|null $after_save Called with the new ID after the job record is written.
+	 * @return array Durable operation.
+	 * @throws \RuntimeException When the worker cannot be scheduled.
+	 */
+	private static function create_job( array $input, $plan, $purpose, $after_save = null ) {
+		$id  = bin2hex( random_bytes( 16 ) );
+		$job = [
+			'job_id'        => $id,
+			'type'          => $plan ? 'restore' : 'backup',
+			'purpose'       => $purpose,
+			'status'        => 'queued',
+			'stage'         => 'queued',
+			'created_at'    => time(),
+			'updated_at'    => time(),
+			'backup_id'     => $plan ? $plan['backup_id'] : '',
+			'native_job_id' => bin2hex( random_bytes( 6 ) ),
+			'error_code'    => '',
+			'message'       => 'Queued; poll status. A working WP-Cron or system cron runner is required.',
+			'recovery_url'  => admin_url( 'options-general.php?page=updraftplus' ),
+			'owner'         => self::owner(),
+			'user_id'       => get_current_user_id(),
+			'input'         => $input,
+			'plan'          => $plan,
+		];
+		self::save( $job );
+		if ( $after_save ) {
+			$after_save( $id );
+		}
+		UpdraftPlus_Store::write( 'active', [ 'job_id' => $id ] );
+		try {
+			self::schedule( $id );
+		} catch ( \RuntimeException $e ) {
+			$job['status']     = 'failed';
+			$job['error_code'] = $e->getMessage();
+			self::save( $job );
+			throw $e;
+		}
+		return $job;
+	}
+
 	/**
 	 * Prevent another native backup from overlapping an agent operation.
 	 *
@@ -807,7 +1138,9 @@ class UpdraftPlus_Service {
 				return;
 			}
 			wp_set_current_user( $job['user_id'] );
-			if ( ! self::allowed() || self::owner() !== $job['owner'] ) {
+			// A backup before an import does not depend on the abilities switches.
+			$permitted = 'import' === ( $job['purpose'] ?? '' ) ? '' === self::pre_import_unavailable_reason() : self::allowed();
+			if ( ! $permitted || self::owner() !== $job['owner'] ) {
 				self::fail( 'updraft_access_revoked' );
 			}
 			if ( self::native_busy( $job['native_job_id'] ) ) {
@@ -821,7 +1154,11 @@ class UpdraftPlus_Service {
 				UpdraftPlus_Store::write( 'origin-' . $job['native_job_id'], [ 'site' => site_url() ] );
 				$files  = array_values( array_diff( $job['input']['components'], [ 'db' ] ) );
 				$remote = ! empty( $job['input']['send_to_remote'] );
-				$result = $updraftplus->boot_backup( $files ? 1 : 0, in_array( 'db', $job['input']['components'], true ) ? 1 : 0, $files, false, $remote ? false : 'none', [ 'use_nonce' => $job['native_job_id'] ] );
+				$native = [ 'use_nonce' => $job['native_job_id'] ];
+				if ( ! empty( $job['input']['label'] ) ) {
+					$native['label'] = $job['input']['label'];
+				}
+				$result = $updraftplus->boot_backup( $files ? 1 : 0, in_array( 'db', $job['input']['components'], true ) ? 1 : 0, $files, false, $remote ? false : 'none', $native );
 				if ( false === $result ) {
 					self::fail( 'updraft_backup_start_failed' );
 				}

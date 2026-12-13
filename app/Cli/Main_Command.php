@@ -68,11 +68,13 @@ class Main_Command {
 	 * [--if-exists=<mode>]
 	 * : What to do when the item already exists. Without this option (and without if_exists in --options)
 	 * existing items are skipped; the Import screen preselects "update" instead.
+	 * "ignore" is the old name of "update" and does the same.
 	 * ---
 	 * options:
 	 *   - skip
 	 *   - update
 	 *   - create
+	 *   - ignore
 	 * ---
 	 *
 	 * [--unique-field=<field>]
@@ -80,6 +82,12 @@ class Main_Command {
 	 *
 	 * [--status=<status>]
 	 * : Post status for imported posts when the file has none (publish, draft...).
+	 *
+	 * [--missing-records=<action>]
+	 * : PRO, posts, pages, custom post types and products. What a repeat run of this import (restart, schedule, trigger) does with items that an earlier run created and the file no longer has: keep (default), draft, trash, out_of_stock (products) or delete. The first run changes nothing.
+	 *
+	 * [--missing-records-confirm]
+	 * : Required with --missing-records=delete: the items are deleted permanently.
 	 *
 	 * [--delimiter=<char>]
 	 * : CSV delimiter. Use "tab" for tab-separated files. Detected automatically when omitted.
@@ -97,7 +105,7 @@ class Main_Command {
 	 * ---
 	 *
 	 * [--dry-run]
-	 * : Upload and check the file and the mapping, but import nothing.
+	 * : Run the whole file through the import without writing anything (same matching, checks and row errors), print how many rows would be created, updated, skipped or fail, and import nothing. Content types without dry run support only check the file and the mapping.
 	 *
 	 * [--[no-]wait]
 	 * : Run the job here until it finishes (default), or leave it to WP-Cron.
@@ -133,6 +141,9 @@ class Main_Command {
 		Cli_Helper::require_admin();
 		$assoc             = Cli_Helper::post_type_shortcut( $assoc );
 		list( $ns, $type ) = Cli_Helper::resolve_type( $assoc['type'] ?? 'post', false );
+		// Everything that can be checked without the file is checked before it is uploaded.
+		$given = isset( $assoc['options'] ) ? Cli_Helper::json_arg( $assoc['options'], 'options' ) : [];
+		Cli_Helper::require_target( $type, Cli_Helper::target_options( $given, $assoc ), false );
 		$file              = Cli_Helper::upload( $args[0], Cli_Helper::parser_options( $assoc ) );
 		$options           = [];
 		if ( isset( $assoc['template'] ) ) {
@@ -168,9 +179,7 @@ class Main_Command {
 		if ( ! $mapping ) {
 			WP_CLI::error( 'No column matches a field by name. Give a mapping with --mapping or --template. File columns: ' . implode( ', ', array_map( 'strval', (array) ( $file['headers'] ?? [] ) ) ) );
 		}
-		if ( isset( $assoc['options'] ) ) {
-			$options = array_merge( $options, Cli_Helper::json_arg( $assoc['options'], 'options' ) );
-		}
+		$options = array_merge( $options, $given );
 		$options = Cli_Helper::target_options( $options, $assoc );
 		if ( 'taxonomy' === $type && isset( $options['taxonomy'] ) ) {
 			// The taxonomy importer calls it default_taxonomy.
@@ -195,6 +204,12 @@ class Main_Command {
 		if ( isset( $assoc['status'] ) ) {
 			$options['post_status'] = (string) $assoc['status'];
 		}
+		if ( isset( $assoc['missing-records'] ) ) {
+			$options['missing_records'] = (string) $assoc['missing-records'];
+		}
+		if ( ! empty( $assoc['missing-records-confirm'] ) ) {
+			$options['missing_records_confirm'] = true;
+		}
 		$input = [
 			'file_id'     => $file['file_id'],
 			'import_type' => $type,
@@ -215,15 +230,32 @@ class Main_Command {
 			$input['options'] = $options;
 		}
 		// Database tables name the match mode duplicate_handling.
-		if ( is_array( $known ) && in_array( 'duplicate_handling', $known, true ) && isset( $options['if_exists'] ) && ! in_array( 'if_exists', $known, true ) ) {
-			$options['duplicate_handling'] = $options['duplicate_handling'] ?? $options['if_exists'];
-			unset( $options['if_exists'] );
-			$input['options'] = $options;
+		if ( is_array( $known ) && in_array( 'duplicate_handling', $known, true ) && ! in_array( 'if_exists', $known, true ) && ! in_array( 'duplicate_mode', $known, true ) ) {
+			if ( isset( $options['if_exists'] ) ) {
+				$options['duplicate_handling'] = $options['duplicate_handling'] ?? $options['if_exists'];
+				unset( $options['if_exists'] );
+			}
+			// As the help says: without --if-exists, existing rows are skipped (the importer alone would update them).
+			$options['duplicate_handling'] = $options['duplicate_handling'] ?? 'skip';
+			$input['options']              = $options;
 		}
 		Cli_Helper::check_options( $ns . 'import-start', 'import_type', $type, $options );
 		$format = $assoc['format'] ?? 'table';
 		if ( ! empty( $assoc['dry-run'] ) ) {
-			$checked = Cli_Helper::call( $ns . 'import-validate', $input );
+			$checked = null;
+			if ( 'rsl-ie/' === $ns ) {
+				// The full dry run: the same batches as the import, nothing written.
+				$checked = Cli_Helper::try_call( $ns . 'import-validate', $input + [ 'dry_run' => true ] );
+				if ( is_wp_error( $checked ) && 'rsl_ie_dry_run_unsupported' !== $checked->get_error_code() ) {
+					Cli_Helper::try_call( 'rsl-ie/upload-abort', [ 'file_id' => $file['file_id'] ] );
+					Cli_Helper::fail( $checked );
+				}
+				$checked = is_wp_error( $checked ) ? null : $checked;
+			}
+			if ( null === $checked ) {
+				$checked = Cli_Helper::call( $ns . 'import-validate', $input );
+			}
+			$dry = isset( $checked['dry_run'] ) && is_array( $checked['dry_run'] ) ? $checked['dry_run'] : null;
 			if ( 'table' === $format ) {
 				WP_CLI::log( sprintf( 'File: %s, %d rows', $file['file_name'] ?? basename( $args[0] ), (int) ( $file['total_rows'] ?? 0 ) ) );
 				$headers = array_values( (array) ( $file['headers'] ?? [] ) );
@@ -254,7 +286,19 @@ class Main_Command {
 				if ( $unmapped ) {
 					WP_CLI::warning( 1 === count( $unmapped ) ? '1 column matches no field and will be skipped. Rename it to a field name or map it with --mapping.' : sprintf( '%d columns match no field and will be skipped. Rename them to field names or map them with --mapping.', count( $unmapped ) ) );
 				}
-				WP_CLI::success( 'The file and the mapping are valid. Nothing was imported.' );
+				if ( $dry ) {
+					WP_CLI::log( sprintf( 'Dry run: %d to create, %d to update, %d skipped, %d failed.', (int) $dry['created'], (int) $dry['updated'], (int) $dry['skipped'], (int) $dry['failed'] ) );
+					foreach ( array_slice( (array) $dry['errors'], 0, 20 ) as $error ) {
+						WP_CLI::log( sprintf( '  Row %d: %s', (int) ( $error['row'] ?? 0 ), (string) ( $error['message'] ?? '' ) ) );
+					}
+					if ( (int) $dry['errors_total'] > 20 ) {
+						WP_CLI::log( sprintf( '  ... and %d more row errors.', (int) $dry['errors_total'] - 20 ) );
+					}
+					WP_CLI::success( 'Dry run finished. Nothing was imported.' );
+				} else {
+					WP_CLI::log( 'A full dry run is not available for this content type yet: only the file and the mapping were checked.' );
+					WP_CLI::success( 'The file and the mapping are valid. Nothing was imported.' );
+				}
 			} else {
 				WP_CLI::print_value(
 					[
@@ -323,7 +367,7 @@ class Main_Command {
 	 * : Comma-separated fields, for example ID,post_title,post_date. All default fields when omitted.
 	 *
 	 * [--status=<status>]
-	 * : Post status, or several separated by commas (publish,draft).
+	 * : Post status, or several separated by commas (publish,draft). For orders: order status (completed,processing).
 	 *
 	 * [--search=<text>]
 	 * : Only items that contain this text.
@@ -376,9 +420,15 @@ class Main_Command {
 		list( $ns, $type ) = Cli_Helper::resolve_type( $assoc['type'] ?? 'post', true );
 		self::check_output( $assoc['output'] ?? getcwd() );
 		$options = Cli_Helper::target_options( isset( $assoc['options'] ) ? Cli_Helper::json_arg( $assoc['options'], 'options' ) : [], $assoc );
+		Cli_Helper::require_target( $type, $options, true );
 		if ( isset( $assoc['status'] ) ) {
-			$list                   = Cli_Helper::csv_list( $assoc['status'] );
-			$options['post_status'] = 1 === count( $list ) ? $list[0] : $list;
+			$list = Cli_Helper::csv_list( $assoc['status'] );
+			if ( 'woo_order' === $type ) {
+				// Orders filter by order status (completed,processing), an option of their own.
+				$options['status'] = implode( ',', $list );
+			} else {
+				$options['post_status'] = 1 === count( $list ) ? $list[0] : $list;
+			}
 		}
 		if ( isset( $assoc['search'] ) ) {
 			$options['s'] = (string) $assoc['search'];
@@ -396,6 +446,7 @@ class Main_Command {
 		}
 		if ( isset( $assoc['fields'] ) ) {
 			$input['fields'] = Cli_Helper::csv_list( $assoc['fields'] );
+			Cli_Helper::check_fields( $ns, $type, $input['fields'], $options );
 		}
 		// Filters, field functions and custom fields given in --options go where the ability takes them
 		// (top-level inputs of export-start, next to "options").

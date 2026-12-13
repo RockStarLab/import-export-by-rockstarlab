@@ -33,12 +33,13 @@ class Links_Exporter extends Abstract_Exporter {
 			'post_types'  => __( 'Post types whose content is read (default: post and page)', 'import-export-by-rockstarlab' ),
 			'post_status' => __( 'Post statuses (default: publish)', 'import-export-by-rockstarlab' ),
 			'link_scope'  => __( 'external (default), internal or all', 'import-export-by-rockstarlab' ),
+			'link_source' => __( 'links (default), images (img tags in the content) or all', 'import-export-by-rockstarlab' ),
 			'filters'     => __( 'Conditions on the columns, for example link_host contains example.com', 'import-export-by-rockstarlab' ),
 		];
 	}
 
 	public function get_available_fields() {
-		return [ 'post_id', 'post_title', 'post_type', 'post_status', 'permalink', 'link_url', 'link_host', 'link_text', 'link_type', 'link_rel', 'link_target', 'nofollow' ];
+		return [ 'post_id', 'post_title', 'post_type', 'post_status', 'permalink', 'link_url', 'link_host', 'link_text', 'link_type', 'link_rel', 'link_target', 'nofollow', 'element', 'attachment_id' ];
 	}
 
 	public function get_default_fields() {
@@ -52,6 +53,9 @@ class Links_Exporter extends Abstract_Exporter {
 		}
 		if ( isset( $options['link_scope'] ) && ! in_array( $options['link_scope'], [ 'external', 'internal', 'all' ], true ) ) {
 			return new \WP_Error( 'invalid_link_scope', __( 'link_scope must be external, internal or all.', 'import-export-by-rockstarlab' ) );
+		}
+		if ( isset( $options['link_source'] ) && ! in_array( $options['link_source'], [ 'links', 'images', 'all' ], true ) ) {
+			return new \WP_Error( 'invalid_link_source', __( 'link_source must be links, images or all.', 'import-export-by-rockstarlab' ) );
 		}
 		return true;
 	}
@@ -80,6 +84,7 @@ class Links_Exporter extends Abstract_Exporter {
 		$stat  = array_map( 'sanitize_key', is_string( $options['post_status'] ?? null ) ? explode( ',', $options['post_status'] ) : $stat );
 		$scope = in_array( $options['link_scope'] ?? '', [ 'internal', 'all' ], true ) ? $options['link_scope'] : 'external';
 		$conds = is_array( $options['filters'] ?? null ) ? $options['filters'] : [];
+		$src   = in_array( $options['link_source'] ?? '', [ 'images', 'all' ], true ) ? $options['link_source'] : 'links';
 		// Conditions on post_status and link_type (the Filters step) choose what is read.
 		foreach ( $conds as $c ) {
 			$field = is_array( $c ) ? ( $c['field'] ?? '' ) : '';
@@ -89,8 +94,12 @@ class Links_Exporter extends Abstract_Exporter {
 			if ( 'link_type' === $field ) {
 				$scope = 'all';
 			}
+			// A condition on element (a or img) decides itself which kinds are read.
+			if ( 'element' === $field ) {
+				$src = 'all';
+			}
 		}
-		$key   = md5( wp_json_encode( [ $types, $stat, $scope, $conds ] ) );
+		$key   = md5( wp_json_encode( [ $types, $stat, $scope, $conds, $src ] ) );
 		if ( isset( self::$cache[ $key ] ) ) {
 			return self::$cache[ $key ];
 		}
@@ -109,10 +118,17 @@ class Links_Exporter extends Abstract_Exporter {
 		$rows = [];
 		foreach ( $ids as $id ) {
 			$post = get_post( $id );
-			if ( ! $post || false === stripos( $post->post_content, '<a' ) ) {
+			if ( ! $post ) {
 				continue;
 			}
-			foreach ( self::links_in( $post->post_content ) as $link ) {
+			$found = [];
+			if ( 'images' !== $src && false !== stripos( $post->post_content, '<a' ) ) {
+				$found = self::links_in( $post->post_content );
+			}
+			if ( 'links' !== $src && false !== stripos( $post->post_content, '<img' ) ) {
+				$found = array_merge( $found, self::images_in( $post->post_content ) );
+			}
+			foreach ( $found as $link ) {
 				$host = strtolower( (string) wp_parse_url( $link['href'], PHP_URL_HOST ) );
 				$type = ( '' === $host || $host === $home || preg_replace( '/^www\./', '', $host ) === preg_replace( '/^www\./', '', $home ) ) ? 'internal' : 'external';
 				if ( 'all' !== $scope && $type !== $scope ) {
@@ -131,7 +147,9 @@ class Links_Exporter extends Abstract_Exporter {
 					'link_rel'    => $link['rel'],
 					'link_target' => $link['target'],
 					'nofollow'    => preg_match( '/(^|\s)nofollow(\s|$)/i', $link['rel'] ) ? 'yes' : 'no',
+					'element'     => $link['element'] ?? 'a',
 				];
+				$row['attachment_id'] = 'img' === $row['element'] && 'internal' === $type ? self::attachment_id( $link ) : '';
 				if ( self::row_matches( $row, $conds ) ) {
 					$rows[] = $row;
 				}
@@ -176,6 +194,63 @@ class Links_Exporter extends Abstract_Exporter {
 			];
 		}
 		return $out;
+	}
+
+	/**
+	 * Images (img tags with an http(s) or relative src) in a piece of HTML.
+	 *
+	 * @param string $html HTML.
+	 * @return array[] [ href (the src), text (the alt), rel, target, element, class ]
+	 */
+	public static function images_in( $html ) {
+		$out = [];
+		if ( ! preg_match_all( '#<img\s([^>]*?)/?>#is', (string) $html, $m, PREG_SET_ORDER ) ) {
+			return $out;
+		}
+		foreach ( $m as $img ) {
+			$attrs = [];
+			if ( preg_match_all( '#([a-z][a-z0-9_:-]*)\s*=\s*("([^"]*)"|\'([^\']*)\'|([^\s>]+))#i', $img[1], $at, PREG_SET_ORDER ) ) {
+				foreach ( $at as $x ) {
+					$val                          = '' !== ( $x[3] ?? '' ) ? $x[3] : ( '' !== ( $x[4] ?? '' ) ? $x[4] : ( $x[5] ?? '' ) );
+					$attrs[ strtolower( $x[1] ) ] = html_entity_decode( $val, ENT_QUOTES, 'UTF-8' );
+				}
+			}
+			$src = trim( (string) ( $attrs['src'] ?? '' ) );
+			if ( '' === $src || preg_match( '#^(data|blob):#i', $src ) ) {
+				continue;
+			}
+			$out[] = [
+				'href'    => $src,
+				'text'    => trim( (string) ( $attrs['alt'] ?? '' ) ),
+				'rel'     => '',
+				'target'  => '',
+				'element' => 'img',
+				'class'   => (string) ( $attrs['class'] ?? '' ),
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * The Media Library item an image on this site shows: the wp-image-<id> class, else its file address.
+	 *
+	 * @param array $img A row of images_in().
+	 * @return int|string Attachment ID, or '' when the file is not in the Media Library.
+	 */
+	private static function attachment_id( array $img ) {
+		if ( preg_match( '/(^|\s)wp-image-(\d+)(\s|$)/', (string) ( $img['class'] ?? '' ), $c ) && 'attachment' === get_post_type( (int) $c[2] ) ) {
+			return (int) $c[2];
+		}
+		$url = (string) $img['href'];
+		if ( '/' === substr( $url, 0, 1 ) && '/' !== substr( $url, 1, 1 ) ) {
+			$url = home_url( $url );
+		}
+		$id = attachment_url_to_postid( $url );
+		if ( ! $id ) {
+			// A resized copy (photo-300x200.jpg) belongs to the original file.
+			$id = attachment_url_to_postid( preg_replace( '/-\d+x\d+(\.[a-z0-9]+)$/i', '$1', $url ) );
+		}
+		return $id ? (int) $id : '';
 	}
 
 	/**

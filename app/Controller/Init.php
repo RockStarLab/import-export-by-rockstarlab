@@ -255,6 +255,8 @@ class Init {
 	 */
 	public function load_textdomain() {
 		load_plugin_textdomain( 'import-export-by-rockstarlab', false, dirname( plugin_basename( RSL_IE_FILE ) ) . '/languages' );
+		// Strings missing from a wordpress.org language pack come from the bundled files (the pack wins).
+		( new \RockStarLab\ImportExport\Helper\Translation_Fallback( 'import-export-by-rockstarlab', RSL_IE_PATH . 'languages' ) )->register();
 	}
 
 	/**
@@ -301,6 +303,10 @@ class Init {
 				array(),
 				filemtime( plugin_dir_path( RSL_IE_FILE ) . 'assets/css/brand.css' )
 			);
+		}
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
 		}
 
 		if ( 'upload.php' === $admin_page ) {
@@ -374,6 +380,8 @@ class Init {
 				'languages'                   => (array) apply_filters( 'rsl_ie_languages', function_exists( 'pll_languages_list' ) ? array_combine( (array) pll_languages_list( array( 'fields' => 'slug' ) ), (array) pll_languages_list( array( 'fields' => 'name' ) ) ) : array() ),
 				/** Name of the multilingual plugin in labels such as "Language (Polylang)". */
 				'multilingualName'            => (string) apply_filters( 'rsl_ie_multilingual_name', 'Polylang' ),
+				/** Column synonyms of Auto Map, shared with WP-CLI and the import-prepare ability. */
+				'headerAliases'               => \RockStarLab\ImportExport\Helper\Import_Header_Aliases::for_js(),
 				'fieldTransformationsEnabled' => \RockStarLab\ImportExport\Helper\Field_Transformation_Bridge::is_enabled(),
 				'fieldTransformationActions'  => apply_filters(
 					'rsl_ie_field_transformation_ajax_actions',
@@ -405,12 +413,13 @@ class Init {
 					'errorOccurred'                     => __( 'An error occurred', 'import-export-by-rockstarlab' ),
 					'saved'                             => __( 'Settings saved successfully', 'import-export-by-rockstarlab' ),
 					'testingConnection'                 => __( 'Testing connection...', 'import-export-by-rockstarlab' ),
+					'confirmRemoveApiKey'               => __( 'Remove the saved OpenAI API key?', 'import-export-by-rockstarlab' ),
 					'connectionSuccessful'              => __( 'Connection successful', 'import-export-by-rockstarlab' ),
 					'noApiKeyTitle'                     => __( 'No API key configured.', 'import-export-by-rockstarlab' ),
 					'noApiKeyDesc'                      => __( 'Please enter your OpenAI API key and save settings.', 'import-export-by-rockstarlab' ),
 					'fileTooLarge'                      => __( 'File size exceeds maximum allowed', 'import-export-by-rockstarlab' ),
 					'invalidFileType'                   => __( 'Invalid file type', 'import-export-by-rockstarlab' ),
-					'invalidFileTypeCsv'                => __( 'This type of file cannot be imported. Use a CSV, XLSX, ODS, JSON, XML or ZIP file. A tab-separated .txt file can be renamed to .csv.', 'import-export-by-rockstarlab' ),
+					'invalidFileTypeCsv'                => __( 'This type of file cannot be imported. Use a CSV, TSV, TXT, XLSX, ODS, JSON, XML, ATOM or ZIP file.', 'import-export-by-rockstarlab' ),
 					'fileUploadedSuccessfully'          => __( 'File uploaded successfully', 'import-export-by-rockstarlab' ),
 					/* translators: 1: Shopify CSV rows, 2: products, 3: variations. */
 					'shopifyExportConverted'            => __( 'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.', 'import-export-by-rockstarlab' ),
@@ -1825,6 +1834,7 @@ class Init {
 			'rsl-ie-content-sync',
 			'rsl-ie-site-migration',
 			'rsl-ie-content-updater',
+			'rsl-ie-table-editor',
 			'rsl-ie-jobs-log',
 			'rsl-ie-schedules',
 			'rsl-ie-notifications',
@@ -1855,6 +1865,7 @@ class Init {
 				'import-export-by-rockstarlab_page_rsl-ie-site-migration',
 				'import-export-by-rockstarlab_page_rsl-ie-content-sync',
 				'import-export-by-rockstarlab_page_rsl-ie-content-updater',
+				'import-export-by-rockstarlab_page_rsl-ie-table-editor',
 				'import-export-by-rockstarlab_page_rsl-ie-jobs-log',
 				'import-export-by-rockstarlab_page_rsl-ie-schedules',
 				'admin_page_rsl-ie-notifications',

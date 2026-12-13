@@ -129,8 +129,9 @@ class Sync_Catalog {
 				'minLength' => 1,
 				'maxLength' => 512,
 			],
-			// Informational label only (owner, 24 Nov 2026): every Push/Pull action works on any connection.
-			'direction'  => Workflow_Schemas::string( [ 'push', 'pull', 'bidirectional' ] ) + [ 'description' => 'Informational label kept for compatibility; it does not restrict push or pull. Default bidirectional.' ],
+			// Enforced by Content_Sync_Service::execute, media and sync jobs; the admin screen has no field
+			// for it and saving a connection there makes it bidirectional again.
+			'direction'  => Workflow_Schemas::string( [ 'push', 'pull', 'bidirectional' ] ) + [ 'description' => 'Which way content may move on this connection: push only sends to the connected site, pull only receives from it, bidirectional allows both. Push or pull against the direction is refused. Default bidirectional. The admin screen does not show it; saving the connection there makes it bidirectional.' ],
 		];
 		$add(
 			'connection-create',

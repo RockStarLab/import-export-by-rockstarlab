@@ -15,6 +15,11 @@ defined( 'ABSPATH' ) || exit;
 		<p class="description"><?php esc_html_e( 'Choose what type of data you want to import', 'import-export-by-rockstarlab' ); ?></p>
 	</div>
 
+	<?php
+	$rsl_ie_notice_type = 'import';
+	require __DIR__ . '/active-job-notice.php';
+	?>
+
 	<div class="rsl-ie-step-content">
 		<?php
 		$rsl_ie_pro_active      = \RockStarLab\ImportExport\Helper\Pro_Addon::is_pro_active();

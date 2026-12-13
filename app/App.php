@@ -80,11 +80,14 @@ class App {
 		// Initialize Chunk Upload handler for large file uploads
 		new \RockStarLab\ImportExport\Helper\Chunk_Upload();
 		\RockStarLab\ImportExport\Service\Job_Runner::register();
+		\RockStarLab\ImportExport\Helper\Import_History::register();
 		// WP Recipe Maker recipes travel with the posts that show them.
 		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::register();
 		\RockStarLab\ImportExport\Service\Sync_TablePress::register();
 		\RockStarLab\ImportExport\Service\Events_Calendar_Fields::register();
 		\RockStarLab\ImportExport\Service\Pods_Fields::register();
+		// Field plugins added with the rsl_ie_field_providers filter (Meta Box, …).
+		\RockStarLab\ImportExport\Service\Field_Providers::register();
 		\RockStarLab\ImportExport\Service\Sync_LearnPress::register();
 		\RockStarLab\ImportExport\Service\Sync_BbPress::register();
 

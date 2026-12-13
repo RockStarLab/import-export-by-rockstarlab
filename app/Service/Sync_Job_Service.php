@@ -722,7 +722,8 @@ class Sync_Job_Service {
 			remove_filter( 'rsl_ie_sync_connection_guard', $guard, 10 );
 		}
 		if ( is_wp_error( $result ) ) {
-			return $this->fail( $job->id, $result->get_error_code(), true );
+			$unreached = 'rsl_ie_sync_failed' === $result->get_error_code() && ! empty( $result->get_error_data()['nothing_sent'] );
+			return $this->fail( $job->id, $result->get_error_code(), ! $unreached, $unreached ? __( 'The other site did not answer, nothing was sent.', 'import-export-by-rockstarlab' ) : '' );
 		}
 		$valid = rest_validate_value_from_schema( $result, $provider['definitions'][ $params['operation'] ]['output'], 'result' );
 		if ( is_wp_error( $valid ) ) {

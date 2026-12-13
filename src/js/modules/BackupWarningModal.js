@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import PreImportBackup from './PreImportBackup';
 /**
  * Backup Warning Modal
  *
@@ -220,7 +221,10 @@ const BackupWarningModal = {
 							}</h3>
 							
 							<div class="rsl-ie-backup-options">
-								<div class="rsl-ie-backup-option">
+								${
+									PreImportBackup.$root().data( 'provider' )
+										? ''
+										: `								<div class="rsl-ie-backup-option">
 									<h4>
 										<span>UpdraftPlus</span>
 										<span class="rsl-ie-badge rsl-ie-badge-free">FREE</span>
@@ -242,7 +246,8 @@ const BackupWarningModal = {
 									<a href="https://teamupdraft.com/ref/3832/" target="_blank" class="rsl-ie-backup-link">
 										${ i18n.viewPlugin || __( 'View plugin', 'import-export-by-rockstarlab' ) }
 									</a>
-								</div>
+								</div>`
+								}
 
 								<div class="rsl-ie-backup-option">
 									<h4>

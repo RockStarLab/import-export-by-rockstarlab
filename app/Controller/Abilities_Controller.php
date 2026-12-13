@@ -44,6 +44,7 @@ class Abilities_Controller {
 		add_filter( 'rsl_ie_sync_peer_extensions', [ \RockStarLab\ImportExport\Service\Sync_ACF_Posts::class, 'extensions' ] );
 		add_action( 'wp_abilities_api_categories_init', [ $this, 'register_categories' ] );
 		add_action( 'wp_abilities_api_init', [ $this, 'register_abilities' ] );
+		add_filter( 'wp_ability_validate_input', [ \RockStarLab\ImportExport\Abilities\Ability_Registry::class, 'explain_input_error' ], 10, 3 );
 		add_action( 'rest_api_init', [ $this, 'register_hierarchy_transport' ] );
 		add_action( 'rest_api_init', [ $this, 'register_acf_graph_transport' ] );
 	}

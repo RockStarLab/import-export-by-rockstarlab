@@ -956,43 +956,7 @@ class Seo_Fields {
 	 * @return string|\WP_Error Temporary filename or error.
 	 */
 	private static function download_media_url_to_temp_file( $url ) {
-		$tmp = download_url( $url );
-		if ( ! is_wp_error( $tmp ) ) {
-			return $tmp;
-		}
-
-		$response = wp_remote_get(
-			$url,
-			[
-				'timeout'            => 30,
-				'redirection'        => 5,
-				'reject_unsafe_urls' => false,
-			]
-		);
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		$body = wp_remote_retrieve_body( $response );
-		if ( $code < 200 || $code >= 300 || '' === $body ) {
-			return new \WP_Error( 'rsl_ie_media_download_failed', __( 'Could not download media URL.', 'import-export-by-rockstarlab' ) );
-		}
-
-		if ( ! function_exists( 'wp_tempnam' ) ) { // Not loaded in WP-Cron, REST and front-end requests.
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		$tmp = wp_tempnam( $url );
-		if ( ! $tmp ) {
-			return new \WP_Error( 'rsl_ie_media_temp_failed', __( 'Could not create temporary media file.', 'import-export-by-rockstarlab' ) );
-		}
-
-		if ( false === file_put_contents( $tmp, $body ) ) {
-			wp_delete_file( $tmp );
-			return new \WP_Error( 'rsl_ie_media_temp_write_failed', __( 'Could not write temporary media file.', 'import-export-by-rockstarlab' ) );
-		}
-
-		return $tmp;
+		return Media_Download::fetch( (string) $url, 30 );
 	}
 
 	/**

@@ -108,6 +108,12 @@ defined( 'ABSPATH' ) || exit;
 				<span class="dashicons dashicons-admin-generic"></span>
 				<?php esc_html_e( 'Auto Map', 'import-export-by-rockstarlab' ); ?>
 			</button>
+			<?php
+			/**
+			 * Fires after the Auto Map button on the mapping step (PRO adds "Auto map with AI").
+			 */
+			do_action( 'rsl_ie_import_mapping_controls' );
+			?>
 			<button type="button" class="button rsl-ie-clear-map">
 				<span class="dashicons dashicons-dismiss"></span>
 				<?php esc_html_e( 'Clear All', 'import-export-by-rockstarlab' ); ?>

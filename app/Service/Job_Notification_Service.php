@@ -192,10 +192,10 @@ class Job_Notification_Service {
 				$s[ $key ] = '' !== trim( $text ) ? $text : ( 'subject' === $key ? $this->default_subject() : $this->default_message() );
 			}
 		}
+		if ( $s['email']['enabled'] && ! $s['email']['recipients'] ) {
+			return $this->error( 'notification_email', __( 'Enter at least one email address or turn email off.', 'import-export-by-rockstarlab' ) );
+		}
 		if ( $s['enabled'] ) {
-			if ( $s['email']['enabled'] && ! $s['email']['recipients'] ) {
-				return $this->error( 'notification_email', __( 'Enter at least one email address or turn email off.', 'import-export-by-rockstarlab' ) );
-			}
 			if ( $s['slack']['enabled'] && '' === $s['slack']['url'] ) {
 				return $this->error( 'notification_slack', __( 'Paste the Slack incoming webhook URL or turn Slack off.', 'import-export-by-rockstarlab' ) );
 			}
@@ -629,6 +629,9 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 		];
 		$errors = '';
 		if ( $job ) {
+			foreach ( self::attention( $job ) as $line ) {
+				$errors .= $line . "\n";
+			}
 			foreach ( array_slice( self::stored_errors( $job ), 0, 5 ) as $error ) {
 				/* translators: 1: row number, 2: field, 3: error message. */
 				$errors .= sprintf( __( 'Row %1$d %2$s: %3$s', 'import-export-by-rockstarlab' ), $error['row'], '' !== $error['field'] ? '(' . $error['field'] . ')' : '', $error['message'] ) . "\n";
@@ -666,6 +669,19 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			'{errors}'       => trim( $errors ),
 			'{job_url}'      => admin_url( 'admin.php?page=rsl-ie-jobs-log' ),
 		];
+	}
+
+	/**
+	 * Warnings a finished job keeps in its result for the person who set it up (for example an action
+	 * that an import skipped to protect the site). They are sent like errors.
+	 *
+	 * @param object $job Job.
+	 * @return string[]
+	 */
+	public static function attention( $job ) {
+		$result = json_decode( (string) $job->result, true );
+		$lines  = is_array( $result ) && is_array( $result['attention'] ?? null ) ? $result['attention'] : [];
+		return array_values( array_filter( array_map( 'strval', array_filter( $lines, 'is_scalar' ) ) ) );
 	}
 
 	/**
@@ -709,7 +725,7 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			return false;
 		}
 		if ( 'errors' === $s['when'] ) {
-			return 'failed' === $job->status || self::counts( $job )['failed'] > 0 || self::upload_failed( $job );
+			return 'failed' === $job->status || self::counts( $job )['failed'] > 0 || self::upload_failed( $job ) || (bool) self::attention( $job );
 		}
 		return true;
 	}

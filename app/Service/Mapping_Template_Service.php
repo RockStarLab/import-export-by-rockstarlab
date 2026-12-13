@@ -63,6 +63,9 @@ class Mapping_Template_Service {
 		'download_timeout',
 		'table_name',
 		'create_table_if_missing',
+		// Records that are not in the file (PRO). The confirmation for "Delete permanently" is not kept:
+		// it is given again for each new import.
+		'missing_records',
 	];
 
 	/**

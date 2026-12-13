@@ -692,12 +692,15 @@ class Content_Sync_Media {
 			$relative = ltrim( rawurldecode( (string) substr( $path, strlen( $base ) ) ), '/' );
 			return $results[ $url ] = ( '' !== $relative && false === strpos( $relative, '..' ) && is_file( trailingslashit( $uploads['basedir'] ) . $relative ) );
 		}
+		// Same address rule as downloads (Media_Download): unsafe hosts are refused, dev hosts
+		// only on local/development sites and then without redirects.
+		$dev_host = Media_Download::dev_host_allowed( (string) $url );
 		$response = wp_remote_head(
 			$url,
 			array(
 				'timeout'            => 10,
-				'redirection'        => 3,
-				'reject_unsafe_urls' => false,
+				'redirection'        => $dev_host ? 0 : 3,
+				'reject_unsafe_urls' => ! $dev_host,
 			)
 		);
 
@@ -715,9 +718,9 @@ class Content_Sync_Media {
 			$url,
 			array(
 				'timeout'            => 10,
-				'redirection'        => 3,
+				'redirection'        => $dev_host ? 0 : 3,
 				'headers'            => array( 'Range' => 'bytes=0-0' ),
-				'reject_unsafe_urls' => false,
+				'reject_unsafe_urls' => ! $dev_host,
 			)
 		);
 

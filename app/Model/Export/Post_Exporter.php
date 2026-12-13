@@ -742,7 +742,8 @@ class Post_Exporter extends Abstract_Exporter {
 
 	/**
 	 * Values of attribute:Name columns. The name matches the attribute label or its slug (with or
-	 * without pa_), case-insensitive. A variation gets its own value (empty for "Any"), a variable
+	 * without pa_), case-insensitive. A variation gets its own value for attributes used for variations
+	 * (empty for "Any") and the product value for the others, a variable
 	 * product all its options joined with " | ", other products the attribute values they show.
 	 *
 	 * @param \WC_Product      $product Product or variation.
@@ -776,9 +777,10 @@ class Post_Exporter extends Abstract_Exporter {
 				if ( ! in_array( $key, $names, true ) ) {
 					continue;
 				}
-				if ( $is_variation ) {
+				if ( $is_variation && $attribute->get_variation() ) {
 					$columns[ $field ] = (string) $product->get_attribute( $name );
 				} else {
+					// Attributes not used for variations (Material, Care) are the same for every variation: the product's value.
 					$columns[ $field ] = implode( ' | ', array_map( 'trim', explode( ',', (string) $source->get_attribute( $name ) ) ) );
 				}
 				break;
@@ -3190,6 +3192,19 @@ class Post_Exporter extends Abstract_Exporter {
 				! in_array( $field, [ 'categories', 'tags' ], true ) &&
 				strpos( $field, 'taxonomy_' ) !== 0 &&
 				! taxonomy_exists( $field ) ) {
+				// Columns of field plugins (Meta Box, …): one portable cell per field.
+				$provider_cell = \RockStarLab\ImportExport\Service\Field_Providers::export_cell(
+					[
+						'object_type' => 'post',
+						'subtype'     => $post->post_type,
+						'id'          => (int) $post->ID,
+					],
+					(string) $field
+				);
+				if ( null !== $provider_cell ) {
+					$data[ $field ] = $provider_cell;
+					continue;
+				}
 				$event_value = \RockStarLab\ImportExport\Service\Events_Calendar_Fields::export_value( (string) $field, (int) $post->ID );
 				if ( null !== $event_value ) {
 					$data[ $field ] = $event_value;

@@ -61,15 +61,25 @@ class Cli_Helper {
 		}
 		$name = trim( (string) $name );
 		if ( false !== strpos( $name, '/' ) ) {
-			return 0 === strpos( $name, 'rsl-ie/' ) || 0 === strpos( $name, 'rsl-ie-pro/' ) ? wp_get_ability( $name ) : null;
+			return ( 0 === strpos( $name, 'rsl-ie/' ) || 0 === strpos( $name, 'rsl-ie-pro/' ) ) && self::has_ability( $name ) ? wp_get_ability( $name ) : null;
 		}
 		foreach ( [ 'rsl-ie/', 'rsl-ie-pro/' ] as $prefix ) {
-			$ability = wp_get_ability( $prefix . $name );
+			$ability = self::has_ability( $prefix . $name ) ? wp_get_ability( $prefix . $name ) : null;
 			if ( $ability ) {
 				return $ability;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Whether an ability is registered (wp_get_ability() prints a notice for a missing one).
+	 *
+	 * @param string $name Full ability name.
+	 * @return bool
+	 */
+	private static function has_ability( $name ) {
+		return function_exists( 'wp_has_ability' ) ? wp_has_ability( $name ) : null !== wp_get_ability( $name );
 	}
 
 	/**
@@ -473,6 +483,9 @@ class Cli_Helper {
 	 */
 	public static function finish( array $result, $format, array $extra = [] ) {
 		$row    = array_intersect_key( $result, array_flip( [ 'job_id', 'operation', 'content_type', 'job_name', 'status', 'total', 'processed', 'success', 'failed', 'skipped', 'remote_upload' ] ) ) + $extra;
+		if ( ! empty( $result['media_errors'] ) ) {
+			$row['media_errors'] = (int) $result['media_errors'];
+		}
 		$reason = self::failure_reason( $result );
 		if ( '' !== $reason ) {
 			// A job that failed before any row (bad filter, missing form...) has no row errors: say why.
@@ -485,11 +498,18 @@ class Cli_Helper {
 			foreach ( array_slice( (array) ( $result['errors'] ?? [] ), 0, 10 ) as $error ) {
 				WP_CLI::warning( sprintf( 'Row %s%s: %s', $error['row'] ?? '?', ! empty( $error['field'] ) ? ' (' . $error['field'] . ')' : '', $error['message'] ?? '' ) );
 			}
+			// A row can import while its image does not: say so, with the reason WordPress gave.
+			foreach ( array_slice( (array) ( $result['media_warnings'] ?? [] ), 0, 10 ) as $media ) {
+				WP_CLI::warning( sprintf( 'Row %s, image %s: %s', $media['row'] ?? '?', $media['url'] ?? '', $media['message'] ?? '' ) );
+			}
 			if ( (int) ( $result['errors_total'] ?? 0 ) > 10 ) {
 				WP_CLI::log( sprintf( '%d failed rows in total. See: wp rsl-ie job errors %d', (int) $result['errors_total'], (int) $result['job_id'] ) );
 			}
 		} else {
 			$row['errors'] = $result['errors'] ?? [];
+			if ( ! empty( $result['media_warnings'] ) ) {
+				$row['media_warnings'] = $result['media_warnings'];
+			}
 			WP_CLI::print_value( $row, [ 'format' => $format ] );
 		}
 		self::exit_for( $result );
@@ -568,9 +588,57 @@ class Cli_Helper {
 		}
 		$type = $alias[ $type ] ?? $type;
 		if ( ! self::find_ability( 'rsl-ie-pro/' . ( $export ? 'export-start' : 'import-start' ) ) ) {
+			if ( \RockStarLab\ImportExport\Helper\Pro_Addon::is_pro_active() ) {
+				WP_CLI::error( sprintf( 'PRO Addon is installed but the license is not activated, so "%s" is not available. Activate your license.', $type ) );
+			}
 			WP_CLI::error( sprintf( '"%s" needs the PRO plugin. The free plugin handles: %s.', $type, implode( ', ', $free ) ) );
 		}
+		// Check the type against the PRO ability before anything is uploaded or started: the schema error
+		// of a oneOf list names a different type than the one that was typed.
+		$ability = self::find_ability( 'rsl-ie-pro/' . ( $export ? 'export-start' : 'import-start' ) );
+		$known   = \RockStarLab\ImportExport\Abilities\Ability_Registry::branch_values( (array) $ability->get_input_schema(), $export ? 'export_type' : 'import_type' );
+		if ( $known && ! in_array( $type, $known, true ) ) {
+			WP_CLI::error( sprintf( 'Unknown type "%1$s". Supported types: %2$s.', $type, implode( ', ', array_merge( $free, $known ) ) ) );
+		}
 		return [ 'rsl-ie-pro/', $type ];
+	}
+
+	/**
+	 * Stop when a content type needs a target that was not given (--post-type, --taxonomy, --table).
+	 *
+	 * @param string $type    Resolved type.
+	 * @param array  $options Options with the target keys already merged in.
+	 * @param bool   $export  Export (true) or import (false).
+	 */
+	public static function require_target( $type, array $options, $export ) {
+		$need = [
+			'custom_post_types' => [ 'post_type', '--post-type' ],
+			'database_table'    => [ 'table_name', '--table' ],
+		];
+		if ( $export ) {
+			$need['taxonomy'] = [ 'taxonomy', '--taxonomy' ];
+		}
+		if ( isset( $need[ $type ] ) && '' === trim( (string) ( $options[ $need[ $type ][0] ] ?? '' ) ) ) {
+			WP_CLI::error( sprintf( '%1$s is required for %2$s %3$s.', $need[ $type ][1], str_replace( 'custom_post_types', 'custom post type', str_replace( '_', ' ', $type ) ), $export ? 'export' : 'import' ) );
+		}
+	}
+
+	/**
+	 * Stop when --fields names columns the content type does not have.
+	 *
+	 * Uses the field list of get-content-schema. Custom field, taxonomy and ACF columns (meta_*, taxonomy_*)
+	 * are not listed in full there, so names with those prefixes are accepted as they are.
+	 *
+	 * @param string $ns     Ability namespace.
+	 * @param string $type   Resolved type.
+	 * @param array  $fields Requested fields.
+	 * @param array  $options Options with the target (post_type, taxonomy, table_name).
+	 */
+	public static function check_fields( $ns, $type, array $fields, array $options = [] ) {
+		$unknown = \RockStarLab\ImportExport\Service\Export_Field_Check::unknown( $ns, $type, $fields, $options );
+		if ( $unknown ) {
+			WP_CLI::error( sprintf( 'Unknown fields for "%1$s": %2$s. See the valid fields with: wp rsl-ie ability %3$sget-content-schema \'{"content_type":"%1$s"}\'', $type, implode( ', ', $unknown ), $ns ) );
+		}
 	}
 
 	/**

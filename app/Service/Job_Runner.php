@@ -17,6 +17,7 @@ class Job_Runner {
 		add_filter( 'cron_schedules', [ __CLASS__, 'schedules' ] );
 		add_action( 'rsl_ie_run_job', [ __CLASS__, 'run_scheduled' ] );
 		add_action( 'rsl_ie_recover_jobs', [ __CLASS__, 'recover' ] );
+		add_action( 'rsl_ie_purge_row_marks', [ '\\RockStarLab\\ImportExport\\Model\\Import\\Post_Importer', 'purge_row_marks' ] );
 		add_action( 'init', [ __CLASS__, 'ensure_recovery' ] );
 	}
 
