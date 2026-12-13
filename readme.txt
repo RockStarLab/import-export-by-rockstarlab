@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.21
+Stable tag: 2.3.22
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.22 =
+* Fix: wp rsl-ie import and the AI import tools map a column named like an ACF field (for example ws_seats) to that field, as Auto Map does in the admin.
+
 = 2.3.21 =
 * New: Dry run on import step 5: see how many records would be created, updated, skipped or fail, with row errors, before anything is written.
 * New: Backup before import: one checkbox on step 5 makes an UpdraftPlus backup (database, plus uploads when the import loads media) before the first row.
@@ -311,11 +314,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.3.18 =
 * Fix (Polylang): a file with "translations" or "pll_translations" next to "language", imported with WP-CLI or by an AI agent, now links the rows as translations; before, the column was not mapped and the rows got only their language.
-
-= 2.3.17 =
-* Fix: an import row with status publish and a future date is now scheduled with the date from the file, as in the editor, instead of being published at once with the import time.
-* Fix: an update import matched by a custom field (a meta_, acf_ or _ column) no longer asks for a post_title column.
-* Fix: media import saves custom field (meta_) columns; before, the dry run listed them but the import did not save them.
-* Fix: an export of The Events Calendar events from WP-CLI, a schedule or an AI agent includes past events.
 
 Older versions: see changelog.txt in the plugin folder.
