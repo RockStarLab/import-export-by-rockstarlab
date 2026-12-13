@@ -8,7 +8,7 @@ import TabProgress from '../utils/tab-progress';
 import Utils from './utils';
 import ExportStep3 from './export-step-3';
 
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
 /**
  * The "Language" filter option when Polylang or WPML (PRO) is active.
@@ -718,6 +718,10 @@ const ExportModule = {
 				'woo_order' ===
 					jQuery( 'input[name="content_type"]:checked' ).val()
 			);
+			// Add-ons (PRO feed templates) show their step 4 controls for the chosen type.
+			jQuery( document ).trigger( 'rsl-ie-export-step-4', [
+				jQuery( 'input[name="content_type"]:checked' ).val(),
+			] );
 		}
 
 		if ( step === 1 ) {
@@ -2230,7 +2234,10 @@ const ExportModule = {
 		let fields = this.getSelectedFields();
 
 		// If no fields selected (or only pseudo-fields were filtered out), show error
-		if ( fields.length === 0 ) {
+		if (
+			fields.length === 0 &&
+			! jQuery( '#rsl-ie-feed-template:visible' ).val()
+		) {
 			Utils.showNotice(
 				window.rslIeData.i18n.pleaseSelectFieldToExport,
 				'error'
@@ -2357,6 +2364,15 @@ const ExportModule = {
 			if ( publicFeed ) {
 				data.options.public_feed = publicFeed;
 			}
+
+			// Visible add-on controls on step 4 (PRO feed templates) become export options.
+			jQuery( '[data-rsl-ie-export-option]:visible' ).each( function () {
+				const value = String( jQuery( this ).val() || '' ).trim();
+				const name = jQuery( this ).attr( 'data-rsl-ie-export-option' );
+				if ( name && value ) {
+					data.options[ name ] = value;
+				}
+			} );
 
 			// Renamed columns and fixed values for custom columns.
 			if (
@@ -2628,7 +2644,7 @@ const ExportModule = {
 
 		// Use data from result (progress response)
 		jQuery( '.rsl-ie-result-processed' ).text(
-			result.processed || result.total || 0
+			result.success ?? ( result.processed || result.total || 0 )
 		);
 		jQuery( '.rsl-ie-result-filesize' ).text(
 			Utils.formatFileSize( result.file_size || 0 )
@@ -2674,6 +2690,45 @@ const ExportModule = {
 							'%2$s',
 							ok ? upload.path || '' : upload.error || ''
 						)
+				)
+				.show();
+		}
+
+		// Fixed public address of a feed (option "Public feed").
+		const feedUrl = result.result?.public_feed?.url;
+		const $feed = jQuery( '.rsl-ie-public-feed-result' ).hide();
+		if ( feedUrl ) {
+			$feed
+				.text(
+					sprintf(
+						/* translators: %s: address of the published feed. */
+						__(
+							'Public feed address: %s',
+							'import-export-by-rockstarlab'
+						),
+						feedUrl
+					)
+				)
+				.show();
+		}
+
+		// Items the exporter left out (a product feed skips products without a price or an image).
+		const skipped = parseInt( result.skipped || 0, 10 );
+		const $skipped = jQuery( '.rsl-ie-export-skipped-result' );
+		$skipped.hide();
+		if ( skipped > 0 ) {
+			$skipped
+				.text(
+					sprintf(
+						/* translators: %d: number of skipped items. */
+						_n(
+							'Skipped %d item. Its ID and the reason are in the Jobs Log.',
+							'Skipped %d items. Their IDs and the reasons are in the Jobs Log.',
+							skipped,
+							'import-export-by-rockstarlab'
+						),
+						skipped
+					)
 				)
 				.show();
 		}
@@ -6779,6 +6834,21 @@ const ExportModule = {
 								'Nofollow (yes or no)',
 								'import-export-by-rockstarlab'
 							)
+						),
+						opt(
+							'element',
+							__(
+								'Element (a for links, img for images)',
+								'import-export-by-rockstarlab'
+							)
+						),
+						opt(
+							'attachment_id',
+							__(
+								'Media Library ID (images on this site)',
+								'import-export-by-rockstarlab'
+							),
+							'number'
 						),
 					],
 				},

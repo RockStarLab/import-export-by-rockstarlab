@@ -167,6 +167,16 @@ defined( 'ABSPATH' ) || exit;
 					<input type="text" id="rsl-ie-site-api-key" name="api_key" class="regular-text" />
 					<p class="description"><?php esc_html_e( 'API key from the remote site', 'import-export-by-rockstarlab' ); ?></p>
 				</div>
+
+				<div id="rsl-ie-connection-extra-fields">
+					<?php
+					/**
+					 * Extra fields of the Add/Edit Site form (PRO: automatic push). Field names must be
+					 * listed with the rsl_ie_connection_input_keys filter to reach the server.
+					 */
+					do_action( 'rsl_ie_content_sync_connection_fields' );
+					?>
+				</div>
 			</form>
 		</div>
 		<div class="rsl-ie-modal-footer">

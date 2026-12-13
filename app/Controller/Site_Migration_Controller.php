@@ -359,11 +359,14 @@ class Site_Migration_Controller extends Base_Controller {
 		}
 		$job_id = absint( $this->get_request_param( 'job_id', 0 ) );
 		$job    = rsl_ie()->Model->job->find( $job_id );
-		if ( \RockStarLab\ImportExport\Service\Migration_Service::supports( $job ) ) {
-			$access = ( new \RockStarLab\ImportExport\Service\Migration_Service() )->authorize( $job );
-			if ( is_wp_error( $access ) || 'completed' !== $job->status ) {
-				$this->send_error( __( 'Migration package is unavailable.', 'import-export-by-rockstarlab' ), null, 403 );
-				return; }
+		if ( ! $job || ! \RockStarLab\ImportExport\Service\Migration_Service::supports( $job ) ) {
+			$this->send_error( __( 'Migration package not found.', 'import-export-by-rockstarlab' ), null, 404 );
+			return;
+		}
+		$access = ( new \RockStarLab\ImportExport\Service\Migration_Service() )->authorize( $job );
+		if ( is_wp_error( $access ) || 'completed' !== $job->status ) {
+			$this->send_error( __( 'Migration package is unavailable.', 'import-export-by-rockstarlab' ), null, 403 );
+			return;
 		}
 		if ( ! $job || empty( $job->file_path ) || ! is_readable( $job->file_path ) ) {
 			$this->send_error( __( 'Migration package not found.', 'import-export-by-rockstarlab' ), null, 404 );

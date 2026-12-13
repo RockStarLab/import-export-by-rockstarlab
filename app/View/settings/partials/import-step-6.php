@@ -16,6 +16,8 @@ defined( 'ABSPATH' ) || exit;
 	</div>
 
 		<div class="rsl-ie-step-content">
+			<!-- Backup before import: filled by PreImportBackup.js while the backup runs -->
+			<div class="rsl-ie-pre-import-backup-stage" hidden></div>
 			<div class="rsl-ie-progress-container">
 				<div class="rsl-ie-import-preparing" role="status" aria-live="polite">
 					<span class="rsl-ie-import-preparing-spinner" aria-hidden="true"></span>
@@ -55,6 +57,7 @@ defined( 'ABSPATH' ) || exit;
 				</div>
 				<h3 class="rsl-ie-complete-title"><?php esc_html_e( 'Import Completed Successfully!', 'import-export-by-rockstarlab' ); ?></h3>
 				<p class="rsl-ie-complete-subtitle"><?php esc_html_e( 'Your data has been imported successfully', 'import-export-by-rockstarlab' ); ?></p>
+				<div class="rsl-ie-backup-result-slot"></div>
 				
 				<div class="rsl-ie-results-grid">
 					<div class="rsl-ie-result-item">
@@ -127,3 +130,11 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	</div>
 </div>
+<style>
+	.rsl-ie-pre-import-backup-stage { margin-bottom: 20px; }
+	.rsl-ie-backup-stage { padding: 16px; background: #fff; border: 1px solid #c3c4c7; }
+	.rsl-ie-backup-stage h3 { margin-top: 0; }
+	.rsl-ie-backup-stage .rsl-ie-progress-bar { margin: 12px 0; }
+	.rsl-ie-backup-stage-failed { border-left: 4px solid #d63638; }
+	.rsl-ie-backup-result { margin: 8px 0 16px; }
+</style>

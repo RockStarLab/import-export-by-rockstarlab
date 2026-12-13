@@ -67,7 +67,8 @@ class XLSX_Cell_Decoder {
 		} elseif ( 'inlineStr' === $type ) {
 			$value = '';
 			if ( isset( $c->is->t ) ) {
-				$value = StringHelper::controlCharacterOOXML2PHP( (string) $c->is->t ); } else {
+				$value = StringHelper::controlCharacterOOXML2PHP( (string) $c->is->t ); } elseif ( isset( $c->is->r ) ) {
+				// An empty cell may have no <is> at all (<c t="inlineStr"/>): it stays ''.
 				foreach ( $c->is->r as $run ) {
 					$value .= StringHelper::controlCharacterOOXML2PHP( (string) $run->t ); }
 				}

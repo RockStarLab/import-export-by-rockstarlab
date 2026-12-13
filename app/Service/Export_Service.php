@@ -474,7 +474,14 @@ class Export_Service {
 			} else {
 				$formatter_options['pretty_print'] = ! empty( $options[ $format . '_pretty_print' ] );
 			}
-			$headers = self::column_headers( $request['options']['column_headers'] ?? [] );
+			/**
+			 * Change the options of the file writer, for example the RSS layout of a product feed template.
+			 *
+			 * @param array $formatter_options Options passed to the format's generate().
+			 * @param array $request           Normalized export request.
+			 */
+			$formatter_options = (array) apply_filters( 'rsl_ie_export_formatter_options', $formatter_options, $request );
+			$headers           = self::column_headers( $request['options']['column_headers'] ?? [] );
 			if ( $headers ) {
 				$data = is_array( $data ) ? self::rename_columns( $data, $headers ) : ( static function () use ( $data, $headers ) {
 					foreach ( $data as $row ) {

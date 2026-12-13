@@ -187,6 +187,9 @@ class Trigger_Service {
 		}
 		$t = $all[ $id ];
 		if ( isset( $input['name'] ) ) {
+			if ( '' === $this->clean_name( $input['name'] ) ) {
+				return $this->error( 'trigger_name', __( 'The trigger name cannot be empty.', 'import-export-by-rockstarlab' ) );
+			}
 			$t['name'] = $this->clean_name( $input['name'], null, $t['name'] );
 		}
 		if ( isset( $input['status'] ) ) {
@@ -307,7 +310,7 @@ class Trigger_Service {
 			$context = Execution_Context::from_storage( (int) $t['created_by'], get_current_blog_id() );
 			$result  = is_wp_error( $context ) ? $context : $context->run(
 				static function () use ( $t, $file_url ) {
-					return ( new Schedule_Source_Service() )->execute( (int) $t['source_job_id'], 'trigger:' . $t['trigger_id'] . ':' . wp_generate_uuid4(), '', (string) $file_url );
+					return ( new Schedule_Source_Service() )->execute( (int) $t['source_job_id'], 'trigger:' . $t['trigger_id'] . ':' . wp_generate_uuid4(), '', (string) $file_url, 'trigger' );
 				}
 			);
 			if ( ! is_wp_error( $result ) && empty( $result['job_id'] ) ) {
@@ -809,7 +812,7 @@ class Trigger_Service {
 			'pending'       => '' !== $t['pending_since'],
 			'last_run_at'   => $t['last_run_at'],
 			'last_job_id'   => (int) $t['last_job_id'],
-			'last_result'   => $t['last_result'],
+			'last_result'   => self::result_label( (string) $t['last_result'] ),
 			'runs'          => (int) $t['runs'],
 			'allow_file_url' => ! empty( $t['allow_file_url'] ),
 			'created_at'    => $t['created_at'],
@@ -835,6 +838,27 @@ class Trigger_Service {
 	}
 
 	/**
+	 * Readable text for a stored last-result code.
+	 *
+	 * @param string $code Stored code (started or an error code).
+	 * @return string
+	 */
+	public static function result_label( $code ) {
+		$labels = [
+			''                                => '',
+			'started'                         => __( 'Started a job', 'import-export-by-rockstarlab' ),
+			'rsl_ie_trigger_source'           => __( 'The source job could not be started', 'import-export-by-rockstarlab' ),
+			'rsl_ie_trigger_no_job'           => __( 'The source job could not be started', 'import-export-by-rockstarlab' ),
+			'rsl_ie_trigger_file_unreachable' => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
+			'rsl_ie_trigger_file_http'        => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
+		];
+		if ( isset( $labels[ $code ] ) ) {
+			return $labels[ $code ];
+		}
+		return trim( str_replace( [ 'rsl_ie_trigger_', 'rsl_ie_', '_' ], [ '', '', ' ' ], $code ) );
+	}
+
+	/**
 	 * Record a run result on the trigger and in the log.
 	 *
 	 * @param array           $t      Trigger.
@@ -845,8 +869,12 @@ class Trigger_Service {
 	private function finish( array $t, $reason, $result ) {
 		$all = $this->all();
 		if ( isset( $all[ $t['trigger_id'] ] ) ) {
-			$x                = &$all[ $t['trigger_id'] ];
-			$x['last_result'] = is_wp_error( $result ) ? $result->get_error_code() : 'started';
+			$x = &$all[ $t['trigger_id'] ];
+			// A refused call (previous job running, too soon, paused, busy) must not hide the result of the last real run.
+			$refused = is_wp_error( $result ) && in_array( $result->get_error_code(), [ 'rsl_ie_trigger_overlap', 'rsl_ie_trigger_too_soon', 'rsl_ie_trigger_paused', 'rsl_ie_trigger_busy' ], true );
+			if ( ! $refused ) {
+				$x['last_result'] = is_wp_error( $result ) ? $result->get_error_code() : 'started';
+			}
 			if ( ! is_wp_error( $result ) ) {
 				$x['last_run_at'] = gmdate( 'Y-m-d H:i:s' );
 				$x['last_job_id'] = (int) $result['job_id'];
@@ -943,11 +971,13 @@ class Trigger_Service {
 			'timeout'     => 15,
 			'redirection' => 3,
 		];
-		// Same rule as the URL import itself: development hosts (*.local, *.test) are
-		// allowed, everything else goes through the safe HTTP API (no private addresses).
-		$local = (bool) preg_match( '/\.(local|test|localhost)$/i', (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		// Same rule as the URL import itself: development hosts (*.local, *.test) only on
+		// local or development sites and without redirects; everything else goes through
+		// the safe HTTP API (no private addresses).
+		$local = \RockStarLab\ImportExport\Helper\Media_Download::dev_host_allowed( (string) $url );
 		if ( $local ) {
 			$args['reject_unsafe_urls'] = false;
+			$args['redirection']        = 0;
 		}
 		$response = $local ? wp_remote_head( $url, $args ) : wp_safe_remote_head( $url, $args );
 		if ( is_wp_error( $response ) ) {

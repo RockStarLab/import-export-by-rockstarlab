@@ -206,6 +206,11 @@ class Workflow_Schemas {
 		);
 		$p['row_filters_match']    = self::string( [ 'all', 'any' ] );
 		$p['date_order']           = self::string( [ 'auto', 'dmy', 'mdy' ] );
+		$p['missing_records']      = array_merge(
+			self::string( \RockStarLab\ImportExport\Service\Import_Service::MISSING_RECORDS_ACTIONS ),
+			[ 'description' => 'PRO, posts, pages, custom post types and products. What to do with items that an earlier run of the same import created and the file no longer has: keep (default, nothing changes), draft, trash, out_of_stock (products: stock 0 and out of stock, variations too) or delete (permanently, needs missing_records_confirm=true). Applies to repeat runs only (job restart, schedule, trigger); the first run of an import changes nothing. Items created by hand or by another import are never changed. A repeat run (job restart, schedule, trigger) skips the action when more than half of the import\'s items would be affected. Without PRO the request fails with rsl_ie_missing_records_unavailable.' ]
+		);
+		$p['missing_records_confirm'] = array_merge( $b, [ 'description' => 'Required true with missing_records=delete.' ] );
 		return self::object( $p );
 	}
 	/**
@@ -226,7 +231,14 @@ class Workflow_Schemas {
 		$required = [ 'file_id', 'import_type', 'mapping' ];
 		if ( $start ) {
 			$p['request_id'] = self::request_id();
-			$required[]      = 'request_id'; }
+			$required[]      = 'request_id';
+		} else {
+			// import-validate: run the whole file as a dry run (nothing is written), or continue one.
+			$p['dry_run']        = [ 'type' => 'boolean' ];
+			$p['dry_run_job_id'] = self::integer( 1 );
+			// Dry run as a repeat of this import job (restart, schedule, trigger): shows what missing_records would change.
+			$p['repeat_of'] = array_merge( self::integer( 1 ), [ 'description' => 'With dry_run=true: run as a repeat of this import job, so missing_records shows the items it would change.' ] );
+		}
 		return self::object( $p, $required );
 	}
 	/**
@@ -360,6 +372,11 @@ class Workflow_Schemas {
 			'type'        => 'string',
 			'enum'        => [ 'external', 'internal', 'all' ],
 			'description' => 'Links in Content export: external links (default), internal links or all.',
+		];
+		$p['link_source'] = [
+			'type'        => 'string',
+			'enum'        => [ 'links', 'images', 'all' ],
+			'description' => 'Links in Content export: a tags (links, default), img tags in the content (images: src as link_url, alt as link_text, attachment_id when the file is in the Media Library) or both.',
 		];
 		$p['variation_rows'] = [
 			'type'        => 'boolean',

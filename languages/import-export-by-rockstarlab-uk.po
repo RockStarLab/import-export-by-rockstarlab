@@ -827,8 +827,8 @@ msgstr "Неприпустимий тип файлу"
 #: app/Service/File_Service.php:62
 #: assets/js/app.js:2
 #: assets/js/app.js:2141
-msgid "This type of file cannot be imported. Use a CSV, XLSX, ODS, JSON, XML or ZIP file. A tab-separated .txt file can be renamed to .csv."
-msgstr "Файл такого типу не можна імпортувати. Використовуйте файл CSV, XLSX, ODS, JSON, XML або ZIP. Файл .txt із роздільниками-табуляціями можна перейменувати на .csv."
+msgid "This type of file cannot be imported. Use a CSV, TSV, TXT, XLSX, ODS, JSON, XML, ATOM or ZIP file."
+msgstr "Файл такого типу не можна імпортувати. Використовуйте файл CSV, TSV, TXT, XLSX, ODS, JSON, XML, ATOM або ZIP."
 
 #. translators: 1: Shopify CSV rows, 2: products, 3: variations.
 #: app/Controller/Init.php:416
@@ -8362,8 +8362,8 @@ msgid "Google Sheets returned a page instead of the sheet. In Google Sheets, cli
 msgstr "Google Таблиці повернули сторінку замість таблиці. У Google Таблицях натисніть «Налаштування доступу» і виберіть «Усі, хто має посилання» або використайте «Файл > Поділитися > Опублікувати в інтернеті», потім вставте посилання знову."
 
 #: app/Service/File_Service.php:269
-msgid "The address does not return a CSV, XML, JSON, XLSX, ODS or ZIP file."
-msgstr "За цією адресою немає файлу CSV, XML, JSON, XLSX, ODS або ZIP."
+msgid "The address does not return a CSV, TSV, TXT, XML, JSON, XLSX, ODS or ZIP file."
+msgstr "За цією адресою немає файлу CSV, TSV, TXT, XML, JSON, XLSX, ODS або ZIP."
 
 #: app/Service/File_Service.php:930
 msgid "This is an export file, and only import uploads can be previewed. Use file-get for its download URL, or export-preview to read sample rows of the same export."
@@ -16507,3 +16507,814 @@ msgstr "Також опублікувати файл за постійною а�
 #, php-format
 msgid "The export file was created, but it could not be published as the feed %s."
 msgstr "Файл експорту створено, але опублікувати його як фід %s не вдалося."
+
+#: app/Service/File_Service.php
+msgid "This file is not a text file with columns (CSV, TSV or TXT). Save the data from its program as CSV or XLSX and upload it again."
+msgstr "Цей файл не є текстовим файлом зі стовпцями (CSV, TSV або TXT). Збережіть дані з його програми як CSV або XLSX і завантажте знову."
+
+#. translators: 1: unknown statuses, 2: valid statuses.
+#: app/Service/Export_Request.php
+#, php-format
+msgid "Unknown post status: %1$s. Valid statuses: %2$s."
+msgstr "Невідомий статус запису: %1$s. Допустимі статуси: %2$s."
+
+#: app/Service/Media_Folder_Service.php
+msgid "Please enter a folder path."
+msgstr "Вкажіть шлях до папки."
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file could not be processed as an image and was not added to the Media Library."
+msgstr "Файл не вдалося обробити як зображення, його не додано до медіатеки."
+
+#: app/Service/Media_Folder_Service.php
+msgid "Unsupported file type, or the file content does not match its extension."
+msgstr "Непідтримуваний тип файлу або вміст файлу не відповідає розширенню."
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file is missing or is outside the selected folder."
+msgstr "Файл відсутній або знаходиться поза вибраною папкою."
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file could not be moved to the uploads folder."
+msgstr "Не вдалося перемістити файл до папки uploads."
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file was copied to the Media Library, but the original could not be deleted (check the folder permissions)."
+msgstr "Файл скопійовано до медіатеки, але оригінал не видалено (перевірте права на папку)."
+
+#: app/Service
+msgid "The trigger name cannot be empty."
+msgstr "Назва тригера не може бути порожньою."
+
+#: app/Service
+msgid "Started a job"
+msgstr "Завдання запущено"
+
+#: app/Service
+msgid "Enter only the server name, without http:// or a path, e.g. ftp.example.com."
+msgstr "Введіть лише ім'я сервера, без http:// і шляху, наприклад ftp.example.com."
+
+#: app/Service
+msgid "The server name can have at most %d characters."
+msgstr "Назва сервера може містити не більше %d символів."
+
+#: app/Service
+msgid "Unknown fields for \"%1$s\": %2$s. See the valid fields in get-content-schema."
+msgstr "Невідомі поля для «%1$s»: %2$s. Допустимі поля дивіться в get-content-schema."
+
+#: app/Service
+msgid "Unknown post status \"%1$s\". Use one of: %2$s."
+msgstr "Невідомий статус запису «%1$s». Допустимі значення: %2$s."
+
+msgid "Remove key"
+msgstr "Видалити ключ"
+
+msgid "Remove the saved OpenAI API key?"
+msgstr "Видалити збережений ключ OpenAI API?"
+
+msgid "Open progress"
+msgstr "Відкрити прогрес"
+
+#, php-format
+msgid "Import #%1$d is running in the background (%2$s)."
+msgstr "Імпорт #%1$d виконується у фоні (%2$s)."
+
+#, php-format
+msgid "Export #%1$d is running in the background (%2$s)."
+msgstr "Експорт #%1$d виконується у фоні (%2$s)."
+
+#, php-format
+msgid "Current key: %s. Leave the field empty to keep it, or type a new key to replace it."
+msgstr "Поточний ключ: %s. Залиште поле порожнім, щоб зберегти його, або введіть новий ключ."
+
+
+#: app/Service/Pre_Import_Backup.php:67
+msgid "To back up the site before an import, install and activate a backup plugin, for example UpdraftPlus."
+msgstr "Щоб робити бекап сайту перед імпортом, встановіть і ввімкніть плагін бекапів, наприклад UpdraftPlus."
+
+#: app/Service/Pre_Import_Backup.php:140
+msgid "This backup plugin is not supported."
+msgstr "Цей плагін бекапів не підтримується."
+
+#. translators: %s: date and time of the backup.
+#: app/Service/Pre_Import_Backup.php:161
+#, php-format
+msgid "Before import %s"
+msgstr "Перед імпортом %s"
+
+#: app/Service/Pre_Import_Backup.php:180
+msgid "You cannot make backups on this site."
+msgstr "Ви не можете робити бекапи на цьому сайті."
+
+#: app/Service/Pre_Import_Backup.php:238
+msgid "database"
+msgstr "база даних"
+
+#: app/Service/Pre_Import_Backup.php:239
+msgid "uploads folder"
+msgstr "тека uploads"
+
+#. translators: 1: backup plugin, 2: backup set ID, 3: date and time, 4: list of backed up parts.
+#: app/Service/Pre_Import_Backup.php:249
+#, php-format
+msgid "Backup before import made with %1$s: backup set %2$s, finished %3$s, contains: %4$s."
+msgstr "Бекап перед імпортом зроблено в %1$s: набір %2$s, завершено %3$s, містить: %4$s."
+
+#: app/Service/UpdraftPlus_Service.php:83
+msgid "UpdraftPlus is not active."
+msgstr "UpdraftPlus не активний."
+
+#. translators: 1: installed UpdraftPlus version, 2: minimum supported version.
+#: app/Service/UpdraftPlus_Service.php:85
+#, php-format
+msgid "UpdraftPlus %1$s is too old for backups before an import. Update it to %2$s or later."
+msgstr "UpdraftPlus %1$s застарий для бекапу перед імпортом. Оновіть його до %2$s або новішої версії."
+
+#: app/Service/UpdraftPlus_Service.php:86
+msgid "On a multisite network UpdraftPlus backs up the whole network, so only a network administrator can make a backup before an import."
+msgstr "У мультисайті UpdraftPlus робить бекап усієї мережі, тому бекап перед імпортом може зробити лише адміністратор мережі."
+
+#: app/Service/UpdraftPlus_Service.php:87
+msgid "Your account cannot manage UpdraftPlus backups."
+msgstr "Ваш обліковий запис не може керувати бекапами UpdraftPlus."
+
+#: app/Service/UpdraftPlus_Service.php:112
+#: app/Service/UpdraftPlus_Service.php:565
+msgid "You cannot make UpdraftPlus backups on this site."
+msgstr "Ви не можете робити бекапи UpdraftPlus на цьому сайті."
+
+#: app/Service/UpdraftPlus_Service.php:206
+msgid "The backup before the import was cancelled."
+msgstr "Бекап перед імпортом скасовано."
+
+#: app/Service/UpdraftPlus_Service.php:566
+msgid "The UpdraftPlus backup folder does not exist or is not writable. Check it in UpdraftPlus settings (Expert settings, Backup directory)."
+msgstr "Теки бекапів UpdraftPlus немає або в неї не можна писати. Перевірте її в налаштуваннях UpdraftPlus (Expert settings, Backup directory)."
+
+#: app/Service/UpdraftPlus_Service.php:567
+msgid "The backup before the import has not finished, or it was already used for another import. Make a new backup."
+msgstr "Бекап перед імпортом не завершено або вже використано для іншого імпорту. Зробіть новий бекап."
+
+#: app/Service/UpdraftPlus_Service.php:568
+msgid "The backup did not start within two minutes: WP-Cron is turned off (DISABLE_WP_CRON) or blocked and no system cron runs it."
+msgstr "Бекап не почався за дві хвилини: WP-Cron вимкнено (DISABLE_WP_CRON) або заблоковано, і системний cron його не запускає."
+
+#: app/Service/UpdraftPlus_Service.php:569
+msgid "UpdraftPlus reported that the backup failed or was cancelled. See its log in the UpdraftPlus dashboard."
+msgstr "UpdraftPlus повідомив, що бекап не вдався або був скасований. Дивіться його журнал у панелі UpdraftPlus."
+
+#: app/Service/UpdraftPlus_Service.php:570
+msgid "The plugin cannot write its backup journal to the folder above the WordPress folder."
+msgstr "Плагін не може записати журнал бекапу в теку над текою WordPress."
+
+#: app/Service/UpdraftPlus_Service.php:571
+msgid "The backup journal folder is inside the public web folder. Set RSL_IE_UPDRAFT_STATE_DIR in wp-config.php to a private folder."
+msgstr "Тека журналу бекапу знаходиться всередині публічної теки сайту. Вкажіть у wp-config.php RSL_IE_UPDRAFT_STATE_DIR із закритою текою."
+
+#: app/Service/UpdraftPlus_Service.php:572
+msgid "The plugin cannot write its backup journal. Check free disk space and folder permissions."
+msgstr "Плагін не може записати журнал бекапу. Перевірте вільне місце на диску й права на теки."
+
+#: app/View/settings/partials/import-step-5.php:340
+msgid "Backup"
+msgstr "Бекап"
+
+#: app/View/settings/partials/import-step-5.php:354
+msgid "Run the whole file with these settings without changing anything, and see what the import would create, update, skip or fail"
+msgstr "Прогнати весь файл із цими налаштуваннями, нічого не змінюючи, і подивитися, що імпорт створить, оновить, пропустить або не зможе завантажити"
+
+#: app/View/settings/partials/import-step-5.php:356
+msgid "Dry run (no changes)"
+msgstr "Пробний прогін (без змін)"
+
+#: app/View/settings/partials/import-step-5.php:365
+msgid "Dry run"
+msgstr "Пробний прогін"
+
+#: app/View/settings/partials/import-step-5.php:366
+msgid "The whole file goes through the import with these settings, but nothing is saved: no posts, users or terms are created, no images are downloaded and no emails are sent."
+msgstr "Весь файл проходить через імпорт із цими налаштуваннями, але нічого не зберігається: записи, користувачі й терміни не створюються, зображення не завантажуються, листи не надсилаються."
+
+#: app/View/settings/partials/pre-import-backup.php:16
+msgid "Back up the site before import"
+msgstr "Зробити бекап сайту перед імпортом"
+
+#. translators: %s: backup plugin name, e.g. UpdraftPlus.
+#: app/View/settings/partials/pre-import-backup.php:24
+#, php-format
+msgid "%s backs up the database (and the uploads folder when the import loads files) before the first row is imported. Plugins and themes are not included."
+msgstr "%s збереже базу даних (і теку uploads, якщо імпорт завантажує файли) до імпорту першого рядка. Плагіни й теми до бекапу не входять."
+
+#: app/View/settings/partials/pre-import-backup.php:32
+msgid "Install a backup plugin"
+msgstr "Встановити плагін бекапів"
+
+#. translators: %s: backup plugin name, e.g. UpdraftPlus.
+#: assets/js/app.js:1
+#, js-format
+msgid "Creating a backup with %s before the import…"
+msgstr "Створюємо бекап у %s перед імпортом…"
+
+#: assets/js/app.js:1
+#: assets/js/app.js:1
+msgid "Queued…"
+msgstr "У черзі…"
+
+#: assets/js/app.js:1
+msgid "Nothing is imported until the backup has finished."
+msgstr "Поки бекап не завершено, нічого не імпортується."
+
+#: assets/js/app.js:1
+#: assets/js/app.js:1
+msgid "Starting…"
+msgstr "Запуск…"
+
+#: assets/js/app.js:1
+msgid "Backup finished."
+msgstr "Бекап готовий."
+
+#: assets/js/app.js:1
+msgid "Backing up the database…"
+msgstr "Зберігаємо базу даних…"
+
+#: assets/js/app.js:1
+msgid "Backing up the uploads folder…"
+msgstr "Зберігаємо теку uploads…"
+
+#: assets/js/app.js:1
+msgid "The backup failed, so the import has not started."
+msgstr "Бекап не вдався, тому імпорт не розпочато."
+
+#: assets/js/app.js:1
+msgid "Retry backup"
+msgstr "Повторити бекап"
+
+#: assets/js/app.js:1
+msgid "Start import without backup"
+msgstr "Почати імпорт без бекапу"
+
+#: assets/js/app.js:1
+msgid "Back to settings"
+msgstr "Назад до налаштувань"
+
+#. translators: %s: backup plugin name.
+#: assets/js/app.js:1
+#: assets/js/app.js:1
+#, js-format
+msgid "Open %s"
+msgstr "Відкрити %s"
+
+#. translators: 1: backup plugin name, 2: backup set ID.
+#: assets/js/app.js:1
+#, js-format
+msgid "Backup made before this import with %1$s (backup set %2$s). To restore it, use %1$s."
+msgstr "Перед цим імпортом зроблено бекап у %1$s (набір %2$s). Відновити його можна в %1$s."
+
+msgid "Not in the file: moved to drafts"
+msgstr "Немає у файлі: переведено в чернетки"
+
+msgid "Not in the file: moved to the trash"
+msgstr "Немає у файлі: переміщено в кошик"
+
+msgid "Not in the file: set out of stock"
+msgstr "Немає у файлі: немає в наявності"
+
+msgid "Unknown action for records that are not in the file. Use one of: %s."
+msgstr "Невідома дія для записів, яких немає у файлі. Допустимі значення: %s."
+
+msgid "An action for records that are not in the file requires an available PRO provider."
+msgstr "Дія із записами, яких немає у файлі, потребує активного PRO-доповнення."
+
+msgid "Choose an import job of the same content type to repeat."
+msgstr "Виберіть для повтору завдання імпорту того самого типу вмісту."
+
+#: app/Service/Field_Providers.php
+msgid "These fields are not available on this site."
+msgstr "Ці поля недоступні на цьому сайті."
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "not changed: %s"
+msgstr "без змін: %s"
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "Row %1$d: %2$s field \"%3$s\": %4$s"
+msgstr "Рядок %1$d: поле %2$s «%3$s»: %4$s"
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "there is no media file with ID %s"
+msgstr "немає медіафайлу з ID %s"
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "\"%s\" is not a file URL"
+msgstr "«%s» не адреса файлу"
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "could not load the file %s"
+msgstr "не вдалося завантажити файл %s"
+
+#. translators: 1: content type, 2: number of mapped fields.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "%1$s, %2$d field"
+msgid_plural "%1$s, %2$d fields"
+msgstr[0] "%1$s, %2$d поле"
+msgstr[1] "%1$s, %2$d поля"
+msgstr[2] "%1$s, %2$d полів"
+
+#. translators: %d: number of choices.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "%d choice does not exist on this site (for example a post type or PRO screen) and was left out."
+msgid_plural "%d choices do not exist on this site (for example a post type or PRO screen) and were left out."
+msgstr[0] "%d варіант відсутній на цьому сайті (наприклад, тип записів або екран PRO) і пропущений."
+msgstr[1] "%d варіанти відсутні на цьому сайті (наприклад, тип записів або екран PRO) і пропущені."
+msgstr[2] "%d варіантів відсутні на цьому сайті (наприклад, тип записів або екран PRO) і пропущені."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A schedule with this name already exists."
+msgstr "Розклад з такою назвою вже є."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A server with this name already exists; it is used for the schedules and triggers of this file."
+msgstr "Сервер з такою назвою вже є; розклади й тригери з файлу використовуватимуть його."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A trigger with this name already exists."
+msgstr "Тригер з такою назвою вже є."
+
+#: app/View/settings/plugin_settings.php
+msgid "Action"
+msgstr "Дія"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Added"
+msgstr "Додано"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Admin menu, content lists, export and sync buttons"
+msgstr "Меню адмінки, списки записів, кнопки експорту та синхронізації"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Already the same on this site."
+msgstr "На цьому сайті вже так само."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Arrives paused."
+msgstr "Надійде на паузі."
+
+#: app/View/settings/plugin_settings.php
+msgid "Check what will change, then load the settings."
+msgstr "Перевірте, що зміниться, і завантажте налаштування."
+
+#: app/Controller/Settings_Controller.php
+#: app/View/settings/plugin_settings.php
+msgid "Choose a settings file first."
+msgstr "Спочатку виберіть файл налаштувань."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Created from a settings file: this job holds the settings that schedules and triggers repeat. Nothing was imported or exported."
+msgstr "Створено з файлу налаштувань: це завдання зберігає налаштування, які повторюють розклади й тригери. Нічого не імпортовано й не експортовано."
+
+#: app/View/settings/plugin_settings.php
+msgid "Download settings file"
+msgstr "Скачати файл налаштувань"
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+msgid "Enter the server password before turning it on."
+msgstr "Перед увімкненням введіть пароль сервера."
+
+#. translators: %s: content type.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Export of %s."
+msgstr "Експорт: %s."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "FTP/SFTP servers"
+msgstr "Сервери FTP/SFTP"
+
+#. translators: 1: site address, 2: date and time.
+#: app/View/settings/plugin_settings.php
+#, php-format
+msgid "File from %1$s, made %2$s."
+msgstr "Файл із сайту %1$s, створено %2$s."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Functions (PRO)"
+msgstr "Функції (PRO)"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "General settings"
+msgstr "Загальні налаштування"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Gets a new token, shown once after loading."
+msgstr "Отримає новий токен, його буде показано один раз після завантаження."
+
+#. translators: %s: URL.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Import from %s; the file is downloaded again on each run."
+msgstr "Імпорт із %s; файл завантажується наново під час кожного запуску."
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Import from server \"%s\"; the file is downloaded again on each run."
+msgstr "Імпорт із сервера «%s»; файл завантажується наново під час кожного запуску."
+
+#: app/View/settings/plugin_settings.php
+msgid "Item"
+msgstr "Елемент"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Job notifications"
+msgstr "Сповіщення про завдання"
+
+#: app/View/settings/plugin_settings.php
+msgid "Load the settings from this file into this site?"
+msgstr "Завантажити налаштування з цього файлу на цей сайт?"
+
+#: app/View/settings/plugin_settings.php
+msgid "Load these settings"
+msgstr "Завантажити ці налаштування"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Mapping templates"
+msgstr "Шаблони зіставлення"
+
+#: app/View/settings/plugin_settings.php
+msgid "Move mapping templates, schedules, triggers, notifications, FTP/SFTP servers and general settings to another site with one file, for example from staging to the live site."
+msgstr "Перенесіть шаблони зіставлення, розклади, тригери, сповіщення, сервери FTP/SFTP і загальні налаштування на інший сайт одним файлом, наприклад зі staging на робочий сайт."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Needs the PRO add-on on this site. Activate it and upload the file again to add this section."
+msgstr "Потрібне доповнення PRO на цьому сайті. Активуйте його й завантажте файл ще раз, щоб додати цей розділ."
+
+#. translators: %s: webhook URL.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "New webhook URL: %s. Copy the token now, it is not shown again."
+msgstr "Нова адреса вебхука: %s. Скопіюйте токен зараз, більше він не показується."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred"
+msgstr "Не перенесено"
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred yet: server \"%s\" needs its password. Enter it here before loading, or on the Servers screen, then upload the file again."
+msgstr "Поки не перенесено: серверу «%s» потрібен пароль. Введіть його тут перед завантаженням або на екрані «Сервери», потім завантажте файл ще раз."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: it runs a Content Sync job, and site connections are not part of the settings file."
+msgstr "Не перенесено: запускає завдання Content Sync, а підключення сайтів до файлу налаштувань не входять."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: its source job in the file is damaged."
+msgstr "Не перенесено: вихідне завдання у файлі пошкоджене."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: its source job was deleted on the source site."
+msgstr "Не перенесено: вихідне завдання видалено на сайті-джерелі."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: jobs of this kind cannot be moved to another site."
+msgstr "Не перенесено: завдання такого виду не можна перенести на інший сайт."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the FTP/SFTP server of its export is not in the file or was not added."
+msgstr "Не перенесено: сервера FTP/SFTP цього експорту немає у файлі або його не додано."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the FTP/SFTP server of its import is not in the file or was not added."
+msgstr "Не перенесено: сервера FTP/SFTP цього імпорту немає у файлі або його не додано."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the file address contains a password, and settings files do not carry passwords."
+msgstr "Не перенесено: в адресі файлу є пароль, а файл налаштувань паролів не містить."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the file has no source job for it."
+msgstr "Не перенесено: у файлі немає його вихідного завдання."
+
+#. translators: %s: error message.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred: the import file could not be downloaded here (%s)."
+msgstr "Не перенесено: файл імпорту не вдалося завантажити на цей сайт (%s)."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the source file was uploaded and stays on the source site. Import the file here once and create the schedule or trigger from that job."
+msgstr "Не перенесено: вихідний файл було завантажено вручну, і він залишився на сайті-джерелі. Імпортуйте файл тут один раз і створіть розклад або тригер із цього завдання."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the source job could not be saved."
+msgstr "Не перенесено: не вдалося зберегти вихідне завдання."
+
+#: app/View/settings/plugin_settings.php
+msgid "Off: items whose name already exists on this site are skipped. Loading the same file twice adds nothing new."
+msgstr "Вимкнено: елементи, назва яких уже є на сайті, пропускаються. Повторне завантаження того самого файлу нічого не додасть."
+
+#: app/View/settings/servers.php
+msgid "Password needed: edit the server and enter it."
+msgstr "Потрібен пароль: відкрийте сервер і введіть його."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Password needed: enter it on the Servers screen."
+msgstr "Потрібен пароль: введіть його на екрані «Сервери»."
+
+#. translators: %d: job ID.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Paused. Runs a copy of job #%d. Turn it on on the Schedules screen."
+msgstr "На паузі. Запускає копію завдання #%d. Увімкніть його на екрані «Розклади»."
+
+#. translators: %d: job ID.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Paused. Runs a copy of job #%d. Turn it on on the Triggers screen."
+msgstr "На паузі. Запускає копію завдання #%d. Увімкніть його на екрані «Тригери»."
+
+#: app/View/settings/plugin_settings.php
+msgid "Replace existing items with the same name"
+msgstr "Замінювати наявні елементи з тією ж назвою"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Replaced"
+msgstr "Замінено"
+
+#: app/View/settings/plugin_settings.php
+msgid "Section"
+msgstr "Розділ"
+
+#: app/View/settings/plugin_settings.php
+msgid "Server password (optional, not stored in the file)"
+msgstr "Пароль сервера (необов’язково, у файлі не зберігається)"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Settings are being transferred in another tab. Wait a moment and try again."
+msgstr "Налаштування вже завантажуються в іншій вкладці. Зачекайте й спробуйте ще раз."
+
+#: app/View/settings/plugin_settings.php
+msgid "Settings loaded. Schedules and triggers are paused until you turn them on."
+msgstr "Налаштування завантажено. Розклади й тригери на паузі, доки ви їх не увімкнете."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Slack was on there: paste its webhook address on the Notifications screen to turn it on here."
+msgstr "Там був увімкнений Slack: вставте його адресу вебхука на екрані «Сповіщення», щоб увімкнути його тут."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The PRO add-on on this site cannot read this section yet. Update it and upload the file again."
+msgstr "Доповнення PRO на цьому сайті поки не вміє читати цей розділ. Оновіть його й завантажте файл ще раз."
+
+#: app/Controller/Settings_Controller.php
+msgid "The file could not be uploaded. Try again."
+msgstr "Файл не вдалося завантажити. Спробуйте ще раз."
+
+#: app/View/settings/plugin_settings.php
+msgid "The file has no passwords, tokens or keys. Content Sync connections and the AI key are not included. Schedules and triggers arrive paused. Schedules of uploaded files are not transferred: their file stays on this site."
+msgstr "У файлі немає паролів, токенів і ключів. Підключення Content Sync і ключ ШІ не переносяться. Розклади й тригери надходять на паузі. Розклади завантажених вручну файлів не переносяться: їхній файл залишається на цьому сайті."
+
+#: app/View/settings/plugin_settings.php
+msgid "The file has nothing to load."
+msgstr "У файлі нічого завантажувати."
+
+#. translators: %s: size such as 5 MB.
+#: app/Controller/Settings_Controller.php
+#: app/Service/Settings_Transfer_Service.php
+#: app/View/settings/plugin_settings.php
+#, php-format
+msgid "The file is too large. A settings file is at most %s."
+msgstr "Файл завеликий. Файл налаштувань — не більше %s."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The file lists this name twice; the first one is used."
+msgstr "У файлі ця назва трапляється двічі; використовується перша."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The file lists this server twice; the first one is used."
+msgstr "У файлі цей сервер трапляється двічі; використовується перший."
+
+#. translators: %s: size such as 5 MB.
+#: app/View/settings/plugin_settings.php
+msgid "The request failed. Reload the page and try again."
+msgstr "Запит не виконано. Оновіть сторінку й спробуйте ще раз."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The schedule has no name."
+msgstr "Розклад не має назви."
+
+#. translators: %d: number of items.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "The section has more than %d items and was not read."
+msgstr "У розділі понад %d елементів, його не прочитано."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The section is damaged and was not read."
+msgstr "Розділ пошкоджено, його не прочитано."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The server has no name."
+msgstr "Сервер не має назви."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The template has no name or content type."
+msgstr "Шаблон не має назви або типу вмісту."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The trigger has no name."
+msgstr "Тригер не має назви."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The webhook was on there: enter its address on the Notifications screen to turn it on here (it gets a new signing secret)."
+msgstr "Там був увімкнений вебхук: введіть його адресу на екрані «Сповіщення», щоб увімкнути його тут (буде створено новий секрет підпису)."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This is not a settings file of Import Export by RockStarLab. Choose the file downloaded with \"Download settings file\"."
+msgstr "Це не файл налаштувань Import Export by RockStarLab. Виберіть файл, отриманий кнопкою «Скачати файл налаштувань»."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This is not a settings file: it is not valid JSON. Choose the file downloaded with \"Download settings file\"."
+msgstr "Це не файл налаштувань: у ньому немає коректного JSON. Виберіть файл, отриманий кнопкою «Скачати файл налаштувань»."
+
+#: app/Service/Remote_File_Service.php
+msgid "This server has no password yet: settings files do not carry passwords. Enter the password on the Servers screen."
+msgstr "Цей сервер поки не має пароля: файли налаштувань паролів не переносять. Введіть пароль на екрані «Сервери»."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This settings file was made by a newer version of Import Export by RockStarLab. Update the plugin on this site, then upload the file again."
+msgstr "Цей файл налаштувань створено новішою версією Import Export by RockStarLab. Оновіть плагін на цьому сайті й завантажте файл ще раз."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This site already has its own general settings. Tick \"Replace existing\" to overwrite them."
+msgstr "На цьому сайті вже є свої загальні налаштування. Позначте «Замінювати наявні», щоб перезаписати їх."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This site already has its own notification settings. Tick \"Replace existing\" to overwrite them."
+msgstr "На цьому сайті вже є свої налаштування сповіщень. Позначте «Замінювати наявні», щоб перезаписати їх."
+
+#. translators: %s: original message.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Too many entries: %s"
+msgstr "Забагато записів: %s"
+
+#: app/View/settings/plugin_settings.php
+msgid "Transfer settings"
+msgstr "Перенесення налаштувань"
+
+#. translators: %s: section name from the file.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Unknown section \"%s\": not read."
+msgstr "Невідомий розділ «%s»: не прочитано."
+
+#. translators: %s: setting names from the file.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Unknown settings ignored: %s."
+msgstr "Невідомі налаштування пропущено: %s."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Unknown trigger event."
+msgstr "Невідома подія тригера."
+
+#: app/View/settings/plugin_settings.php
+msgid "Upload settings file"
+msgstr "Завантажити файл налаштувань"
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Uploads to server \"%s\"."
+msgstr "Вивантажує файл на сервер «%s»."
+
+#: app/View/settings/plugin_settings.php
+msgid "Webhook token (shown only now):"
+msgstr "Токен вебхука (показується лише зараз):"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Will be added"
+msgstr "Буде додано"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Will replace the existing one"
+msgstr "Замінить наявний"
+
+#. translators: %s: setting name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "\"%s\" is damaged and was ignored."
+msgstr "«%s» пошкоджено й пропущено."
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A password is needed: enter it below or later on the Servers screen."
+msgstr "Потрібен пароль: введіть його нижче або пізніше на екрані «Сервери»."
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Import from server \"%s\": added only if you enter its password above; otherwise it is not transferred."
+msgstr "Імпорт із сервера «%s»: додасться, лише якщо ввести його пароль вище; інакше не переноситься."
+
+#. translators: %s: address of the server saved on this site.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Warning: the saved server here connects to %s. Its saved password is removed and not sent to the new address."
+msgstr "Увага: збережений тут сервер підключається до %s. Його збережений пароль видаляється й на нову адресу не надсилається."
+
+#. translators: %s: file address without its parameters.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred: the file address %s had parameters after \"?\" (they often hold a key or token), and settings files do not carry them. Import from the full address here once and create the schedule or trigger from that job."
+msgstr "Не перенесено: адреса файлу %s мала параметри після «?» (у них часто ключ або токен), а файл налаштувань їх не переносить. Імпортуйте тут один раз із повної адреси й створіть розклад або тригер із цього завдання."
+
+#. translators: %s: content type from the file.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Content type \"%s\" is not available on this site."
+msgstr "Тип вмісту «%s» на цьому сайті недоступний."
+
+#. translators: %s: reason.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Will not be added: %s"
+msgstr "Не буде додано: %s"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address contains a user name, password or token before the host"
+msgstr "адреса файлу містить ім’я користувача, пароль або токен перед хостом"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address has parameters after \"?\" or \"#\", which often hold a key or token"
+msgstr "в адресі файлу є параметри після «?» або «#», у них часто ключ або токен"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address is a private share link (Google, Dropbox, OneDrive and similar), which works as a key"
+msgstr "адреса файлу — особисте посилання доступу (Google, Dropbox, OneDrive тощо), воно працює як ключ"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address contains a part that looks like a key or token"
+msgstr "в адресі файлу є частина, схожа на ключ або токен"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "its settings contain a value that looks like a key or token"
+msgstr "у його налаштуваннях є значення, схоже на ключ або токен"
+
+#. translators: 1: reason, 2: \" (host example.com)\" or empty.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred: %1$s%2$s, and settings files carry no logins, keys or tokens. Import from the full address here once and create the schedule or trigger from that job."
+msgstr "Не перенесено: %1$s%2$s, а файл налаштувань не переносить логіни, ключі й токени. Імпортуйте тут один раз із повної адреси й створіть розклад або тригер із цього завдання."
+
+#. translators: %s: host name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid " (host %s)"
+msgstr " (хост %s)"
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the template contains a web address with a login, key or token, and settings files do not carry them. Create the template again here."
+msgstr "Не перенесено: у шаблоні є вебадреса з логіном, ключем або токеном, а файл налаштувань їх не переносить. Створіть шаблон тут заново."
+
+msgid "Not transferred: the template uses a PRO function that was not added to this site (see the Functions rows). Add the function, then upload the file again."
+msgstr "Не перенесено: шаблон використовує функцію PRO, яку не додано на цей сайт (див. рядки «Функції»). Додайте функцію і завантажте файл ще раз."
+
+msgid "Not transferred: its job uses a PRO function that was not added to this site (see the Functions rows). Add the function, then upload the file again."
+msgstr "Не перенесено: його завдання використовує функцію PRO, яку не додано на цей сайт (див. рядки «Функції»). Додайте функцію і завантажте файл ще раз."
+
+msgid "Saved passwords, tokens and keys are not included: server passwords, the AI key, Content Sync connections and webhook tokens stay on this site, and web addresses with a login, parameters after \"?\" or a key-like part are left out. A key hidden in an ordinary-looking address or text cannot always be recognized, so look through the file before you share it. Schedules and triggers arrive paused. Schedules of uploaded files are not transferred: their file stays on this site."
+msgstr "Збережені паролі, токени й ключі до файлу не потрапляють: паролі серверів, ключ ШІ, підключення Content Sync і токени вебхуків лишаються на цьому сайті, а адреси з логіном, параметрами після «?» або частиною, схожою на ключ, не записуються. Ключ, схований у звичайній на вигляд адресі чи тексті, розпізнати вдається не завжди, тому перегляньте файл, перш ніж передавати його. Розклади й тригери приходять на паузі. Розклади завантажених файлів не переносяться: їхній файл лишається на цьому сайті."
+
+#: app/Service/Export_Request.php
+msgid "Product feed templates need Import Export PRO with an active license."
+msgstr "Шаблонам товарних фідів потрібен Import Export PRO з активною ліцензією."
+
+#. translators: %d: number of skipped items.
+#: assets/js/app.js:2
+msgid "Skipped %d item. Its ID and the reason are in the Jobs Log."
+msgid_plural "Skipped %d items. Their IDs and the reasons are in the Jobs Log."
+msgstr[0] "Пропущено %d елемент. Його ID і причина є в журналі завдань."
+msgstr[1] "Пропущено %d елементи. Їхні ID і причини є в журналі завдань."
+msgstr[2] "Пропущено %d елементів. Їхні ID і причини є в журналі завдань."
+
+#: app/Helper/Admin_Menu_Settings.php:51
+msgid "Table editor"
+msgstr "Редактор таблиці"
+
+#. translators: %s: meta key.
+#: app/Model/Import/Post_Importer.php
+msgid "The custom field %s was skipped: fields that start with _rsl_ie_ belong to the plugin and are not imported from a file."
+msgstr "Довільне поле %s пропущено: поля, що починаються з _rsl_ie_, належать плагіну й не імпортуються з файлу."
+
+msgid "The custom field %1$s was skipped: \"%2$s\" is not a number."
+msgstr "Довільне поле %1$s пропущено: «%2$s» не число."

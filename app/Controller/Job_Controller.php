@@ -145,7 +145,8 @@ class Job_Controller extends Base_Controller {
 		$type   = $this->get_request_param( 'type', '' );
 		$status = $this->get_request_param( 'status', '' );
 		$limit  = (int) $this->get_request_param( 'limit', 20 );
-		$offset = (int) $this->get_request_param( 'offset', 0 );
+		$limit  = $limit < 1 ? 20 : min( $limit, 200 );
+		$offset = max( 0, (int) $this->get_request_param( 'offset', 0 ) );
 
 		$job_model = rsl_ie()->Model->job;
 		$where     = [];
@@ -166,6 +167,12 @@ class Job_Controller extends Base_Controller {
 		$favorite_ids = \RockStarLab\ImportExport\Service\Job_Favorites::ids();
 		if ( ! empty( $this->get_request_param( 'favorites', '' ) ) ) {
 			$where['ids'] = $favorite_ids;
+		}
+
+		// A link to one job (Job #N in the import history, schedules, triggers).
+		$only_job = absint( $this->get_request_param( 'job_id', 0 ) );
+		if ( $only_job ) {
+			$where['ids'] = [ $only_job ];
 		}
 
 		// Get jobs using get_all method
@@ -559,7 +566,7 @@ class Job_Controller extends Base_Controller {
 			if ( is_wp_error( $permission ) ) {
 				$this->send_error( $permission, null, 403 );
 				return; }
-			$result = ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( (int) $source->id, 'restart:' . (int) $source->id . ':' . wp_generate_uuid4() );
+			$result = ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( (int) $source->id, 'restart:' . (int) $source->id . ':' . wp_generate_uuid4(), '', '', 'restart' );
 			if ( is_wp_error( $result ) ) {
 				$this->send_error( $result, null, $result->get_error_data()['status'] ?? 400 );
 				return; }

@@ -95,10 +95,14 @@ class Background_Processor {
 			)
 		);
 
+		// A dry run left by a closed tab.
+		( new \RockStarLab\ImportExport\Service\Import_Service() )->cleanup_dry_runs();
+
 		// Get oldest pending or processing job. Content Sync push/pull rows record a sync that runs
 		// inside the user's own request; the queue must not claim them while that request works.
+		// Dry runs are run only by the browser that started them: the result is returned to it and the job removed.
 		$job = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Polling the plugin's custom jobs table.
-			$wpdb->prepare( "SELECT * FROM %i WHERE status IN ('pending', 'processing') AND type NOT IN ('content_sync_push', 'content_sync_pull') ORDER BY created_at ASC LIMIT 1", $table ),
+			$wpdb->prepare( "SELECT * FROM %i WHERE status IN ('pending', 'processing') AND type NOT IN ('content_sync_push', 'content_sync_pull') AND NOT ( type = 'import' AND file_path = '' AND parameters LIKE %s ) ORDER BY created_at ASC LIMIT 1", $table, '%"dry_run":true%' ),
 			ARRAY_A
 		);
 

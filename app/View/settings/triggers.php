@@ -248,7 +248,7 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 					<td><?php echo esc_html( $rsl_ie_reasons[ $rsl_ie_e['reason'] ] ?? $rsl_ie_e['reason'] ); ?></td>
 					<td>
 						<?php if ( $rsl_ie_e['ok'] ) : ?>
-							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rsl-ie-jobs-log' ) ); ?>">
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rsl-ie-jobs-log&job_id=' . (int) $rsl_ie_e['job_id'] ) ); ?>">
 							<?php
 							/* translators: %d: job ID. */
 							echo esc_html( sprintf( __( 'Started job #%d', 'import-export-by-rockstarlab' ), $rsl_ie_e['job_id'] ) );

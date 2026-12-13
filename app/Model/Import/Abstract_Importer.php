@@ -42,6 +42,20 @@ abstract class Abstract_Importer implements Importer_Interface {
 	protected $options = [];
 
 	/**
+	 * Dry run: decide every row as the import does, write nothing (see Dry_Run_Importer).
+	 *
+	 * @var bool
+	 */
+	protected $dry_run = false;
+
+	/**
+	 * What the last row of a dry run would change.
+	 *
+	 * @var array|null
+	 */
+	protected $dry_run_change = null;
+
+	/**
 	 * Import statistics
 	 *
 	 * @var array
@@ -135,7 +149,15 @@ abstract class Abstract_Importer implements Importer_Interface {
 				break;
 			}
 
-			$result = $this->import_item( $item, $index );
+			\RockStarLab\ImportExport\Helper\Import_Origin::guard_meta_writes( true );
+			try {
+				$result = $this->import_item( $item, $index );
+			} finally {
+				\RockStarLab\ImportExport\Helper\Import_Origin::guard_meta_writes( false );
+			}
+			foreach ( \RockStarLab\ImportExport\Helper\ACF_Fields::take_warnings() as $warning ) {
+				$this->log_warning( $warning );
+			}
 
 			if ( is_wp_error( $result ) ) {
 				++$this->stats['failed'];
@@ -521,6 +543,24 @@ abstract class Abstract_Importer implements Importer_Interface {
 	}
 
 	/**
+	 * Remove every HTML tag from a title, keeping literal text such as "<100 pcs>" or "5 < 10".
+	 *
+	 * A tag is "<" followed by a letter, "/" and a letter, or "!", up to the next ">" (or the end
+	 * when unclosed). Repeats until the text stops changing, so nested pieces can't rebuild a tag.
+	 *
+	 * @param string $title Title.
+	 * @return string
+	 */
+	public static function strip_title_tags( $title ) {
+		$title = (string) $title;
+		do {
+			$before = $title;
+			$title  = preg_replace( '#<(?:[a-z]|/[a-z]|!)[^>]*(?:>|$)#i', '', $title );
+		} while ( null !== $title && $title !== $before );
+		return (string) $title;
+	}
+
+	/**
 	 * Get option value
 	 *
 	 * @param string $key     Option key
@@ -541,9 +581,94 @@ abstract class Abstract_Importer implements Importer_Interface {
 	 */
 	protected function item_saved( $result, $post_id, $item ) {
 		$id = is_int( $result ) && $result > 0 ? $result : (int) $post_id;
-		if ( $id > 0 && ! is_wp_error( $result ) && 'skipped' !== $result ) {
+		if ( ! $this->dry_run && $id > 0 && ! is_wp_error( $result ) && 'skipped' !== $result ) {
 			do_action( 'rsl_ie_import_item_saved', $id, (array) $item, $this );
 		}
 		return $result;
+	}
+
+	/**
+	 * Whether this importer is in a dry run.
+	 *
+	 * @return bool
+	 */
+	public function is_dry_run() {
+		return $this->dry_run;
+	}
+
+	/**
+	 * What the last row of a dry run would change, then forget it.
+	 *
+	 * @return array|null
+	 */
+	public function take_dry_run_change() {
+		$change               = $this->dry_run_change;
+		$this->dry_run_change = null;
+		return $change;
+	}
+
+	/**
+	 * Call a WordPress write function with the Dry_Run_Guard on, to get its own validation errors
+	 * (empty content, invalid date, unknown post type) without writing: the guard refuses the final
+	 * INSERT/UPDATE, and the function reports that as $expected_code.
+	 *
+	 * @param callable $write         Write call, for example wp_insert_post( $data, true ).
+	 * @param string   $expected_code Error code of the refused write (db_insert_error, db_update_error).
+	 * @return true|\WP_Error True when only the guarded write failed.
+	 */
+	protected function dry_run_probe( callable $write, $expected_code ) {
+		if ( ! Dry_Run_Guard::active() ) {
+			// Never call a write function outside the guard: it would write.
+			return new \WP_Error( 'rsl_ie_dry_run_unguarded', __( 'The dry run stopped: its write protection is not active.', 'import-export-by-rockstarlab' ) );
+		}
+		$before = Dry_Run_Guard::blocked();
+		$result = $write();
+		if ( is_wp_error( $result ) ) {
+			return $expected_code === $result->get_error_code() && Dry_Run_Guard::blocked() > $before ? true : $result;
+		}
+		return true;
+	}
+
+	/**
+	 * One value of the dry run table, as plain text: arrays as JSON, long text cut.
+	 *
+	 * @param mixed $value Value.
+	 * @return string|null Null for "no value".
+	 */
+	public static function dry_run_text( $value ) {
+		if ( null === $value ) {
+			return null;
+		}
+		if ( is_bool( $value ) ) {
+			$value = $value ? '1' : '0';
+		} elseif ( is_array( $value ) || is_object( $value ) ) {
+			$value = (string) wp_json_encode( $value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		}
+		$value = (string) $value;
+		$limit = (int) apply_filters( 'rsl_ie_dry_run_value_length', 200 );
+		if ( function_exists( 'mb_strlen' ) ? mb_strlen( $value, 'UTF-8' ) > $limit : strlen( $value ) > $limit ) {
+			$value = ( function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $limit, 'UTF-8' ) : substr( $value, 0, $limit ) ) . "\u{2026}";
+		}
+		return $value;
+	}
+
+	/**
+	 * One field of a dry run change.
+	 *
+	 * @param string     $field Field name.
+	 * @param mixed      $old   Current value, null when the item is new.
+	 * @param mixed      $new   Value after the import.
+	 * @param bool|null  $changed Override of the comparison.
+	 * @return array
+	 */
+	protected function dry_run_field( $field, $old, $new, $changed = null ) {
+		$old_full = null === $old ? null : ( is_scalar( $old ) ? (string) $old : (string) wp_json_encode( $old ) );
+		$new_full = is_scalar( $new ) || null === $new ? (string) $new : (string) wp_json_encode( $new );
+		return [
+			'field'   => (string) $field,
+			'old'     => self::dry_run_text( $old ),
+			'new'     => (string) self::dry_run_text( $new ),
+			'changed' => null === $changed ? $old_full !== $new_full : (bool) $changed,
+		];
 	}
 }

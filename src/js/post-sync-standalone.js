@@ -2085,6 +2085,9 @@ const getActionNonce = ( action ) =>
 			$( '.rsl-ie-filter-item[data-status="future"]' )
 				.find( '.rsl-ie-filter-count' )
 				.text( counts.future || 0 );
+			$( '.rsl-ie-filter-item[data-status="private"]' )
+				.find( '.rsl-ie-filter-count' )
+				.text( counts.private || 0 );
 		},
 
 		/**

@@ -16,6 +16,7 @@ const JobsLogModule = {
 		type: '',
 		status: '',
 		favorites: false,
+		job_id: 0,
 	},
 
 	/**
@@ -26,6 +27,11 @@ const JobsLogModule = {
 			return;
 		}
 
+		this.filters.job_id =
+			parseInt(
+				new URLSearchParams( window.location.search ).get( 'job_id' ),
+				10
+			) || 0;
 		this.bindEvents();
 		this.loadJobs();
 	},
@@ -140,6 +146,7 @@ const JobsLogModule = {
 		this.filters.type = jQuery( '#filter-type' ).val();
 		this.filters.status = jQuery( '#filter-status' ).val();
 		this.filters.favorites = jQuery( '#filter-favorites' ).is( ':checked' );
+		this.filters.job_id = 0;
 		this.currentPage = 1;
 		this.loadJobs();
 	},
@@ -151,7 +158,7 @@ const JobsLogModule = {
 		jQuery( '#filter-type' ).val( '' );
 		jQuery( '#filter-status' ).val( '' );
 		jQuery( '#filter-favorites' ).prop( 'checked', false );
-		this.filters = { type: '', status: '', favorites: false };
+		this.filters = { type: '', status: '', favorites: false, job_id: 0 };
 		this.currentPage = 1;
 		this.loadJobs();
 	},
@@ -173,6 +180,7 @@ const JobsLogModule = {
 				type: this.filters.type,
 				status: this.filters.status,
 				favorites: this.filters.favorites ? 1 : '',
+				job_id: this.filters.job_id || '',
 				limit: this.perPage,
 				offset: offset,
 			} );
@@ -1073,6 +1081,7 @@ const JobsLogModule = {
 							__( 'Failed', 'import-export-by-rockstarlab' )
 						}: ${ job.failed_items })</td>
 					</tr>
+					${ this.renderResultNotes( job.result ) }
 					${
 						job.created_at
 							? `<tr>
@@ -1171,6 +1180,26 @@ const JobsLogModule = {
 
 		jQuery( '#job-details-content' ).html( html );
 		jQuery( '#job-details-modal' ).show();
+	},
+
+	/**
+	 * Extra result lines of an import (result.notes, for example records that are not in the file).
+	 *
+	 * @param {Object} result Job result.
+	 * @return {string} Table rows (escaped).
+	 */
+	renderResultNotes( result ) {
+		const notes = Array.isArray( result?.notes ) ? result.notes : [];
+		return notes
+			.map(
+				( note ) =>
+					`<tr><th>${ this.escapeHtml(
+						String( note?.label || '' )
+					) }:</th><td>${ this.escapeHtml(
+						String( note?.text || '' )
+					) }</td></tr>`
+			)
+			.join( '' );
 	},
 
 	/**

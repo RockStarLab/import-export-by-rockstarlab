@@ -203,7 +203,7 @@ class Content_Sync_Service {
 			$result = Media_Reference_Transfer::run( $direction ?? '', $site ?? [], function () use ( $action, $input ) {
 				return $this->$action( $input );
 			} );
-			if ( is_wp_error( $result ) && $this->job_id ) {
+			if ( is_wp_error( $result ) && $this->job_id && 'rsl_ie_sync_failed' !== $result->get_error_code() ) {
 				$this->fail_content_sync_job( $this->job_id, $result->get_error_message() );
 			}
 			if ( ! is_wp_error( $result ) && ! empty( $this->sync_result['failed'] ) ) {
@@ -221,7 +221,7 @@ class Content_Sync_Service {
 					[
 						'status' => $result->get_error_data()['status'] ?? 400,
 						'job_id' => $this->job_id,
-					]
+					] + (array) $result->get_error_data()
 				);
 			}
 			if ( ! is_wp_error( $result ) && $this->job_id ) {
@@ -1036,10 +1036,11 @@ class Content_Sync_Service {
 	 *
 	 * @param int    $job_id Job ID.
 	 * @param string $message Error message.
+	 * @param bool   $keep_message Keep the message in the free scope (a text this plugin wrote).
 	 * @return void
 	 */
-	private function fail_content_sync_job( $job_id, $message ) {
-		if ( $this->free_scope ) {
+	private function fail_content_sync_job( $job_id, $message, $keep_message = false ) {
+		if ( $this->free_scope && ! $keep_message ) {
 			$message = __( 'Sync failed. Check the connection and selection; some content may already have changed.', 'import-export-by-rockstarlab' );
 		}
 		$job_id = absint( $job_id );
@@ -1626,6 +1627,9 @@ class Content_Sync_Service {
 			return $posts_data;
 		}
 		$this->batch_source_ids = array_values( array_filter( array_map( static function ( $p ) { return is_array( $p ) ? (int) ( $p['ID'] ?? 0 ) : 0; }, (array) $posts_data ) ) );
+		if ( ! isset( $input['hierarchy'] ) ) {
+			$post_mapping = $this->origin_post_mapping( $site, (array) $posts_data, $post_mapping );
+		}
 
 		if ( array_key_exists( 'woo_product_mapping', $input ) ) {
 			$posts_data = Sync_Product_Links::run(
@@ -1795,6 +1799,7 @@ class Content_Sync_Service {
 							'post_mapping'    => $post_mapping,
 							'synced_patterns' => $synced_patterns,
 							'block_terms'     => Sync_Synced_Patterns::collect_terms( $posts_data ),
+							'source_site'     => $source_domain,
 						// translators: %s = content placeholder.
 						) + ( isset( $input['author_mapping'] ) ? [ 'author_mapping' => $input['author_mapping'] ] : [] ) + ( isset( $input['comment_user_mapping'] ) ? [ 'comment_user_mapping' => $input['comment_user_mapping'] ] : [] ) + ( isset( $input['acf_user_mapping'] ) ? [ 'acf_user_mapping' => $input['acf_user_mapping'] ] : [] ) + ( isset( $input['acf_term_mapping'] ) ? [ 'acf_term_mapping' => $input['acf_term_mapping'] ] : [] ) + ( isset( $input['acf_post_mapping'] ) ? [ 'acf_post_mapping' => $input['acf_post_mapping'] ] : [] ) + ( array_key_exists( 'woo_product_mapping', $input ) ? [ 'woo_product_mapping' => $input['woo_product_mapping'] ] : [] ) + ( ! empty( $input['acf_media_references'] ) ? [ 'acf_media_version' => 1 ] : [] ),
 						$input
@@ -1803,6 +1808,11 @@ class Content_Sync_Service {
 			)
 		);
 
+		$unreached = __( 'The other site did not answer, nothing was sent.', 'import-export-by-rockstarlab' );
+		if ( is_wp_error( $response ) && false === stripos( $response->get_error_message(), 'timed out' ) ) {
+			$this->fail_content_sync_job( $job_id, $unreached, true );
+			return new \WP_Error( 'rsl_ie_sync_failed', $unreached, [ 'status' => 503, 'job_id' => $job_id, 'nothing_sent' => true ] );
+		}
 		if ( is_wp_error( $response ) ) {
 			$this->fail_content_sync_job( $job_id, $response->get_error_message() );
 			return $this->error( \RockStarLab\ImportExport\Helper\Remote_API::failure_message( $response ) );
@@ -1811,6 +1821,10 @@ class Content_Sync_Service {
 		$status_code = wp_remote_retrieve_response_code( $response );
 		$body        = wp_remote_retrieve_body( $response );
 
+		if ( in_array( $status_code, [ 502, 503 ], true ) ) {
+			$this->fail_content_sync_job( $job_id, $unreached, true );
+			return new \WP_Error( 'rsl_ie_sync_failed', $unreached, [ 'status' => 503, 'job_id' => $job_id, 'nothing_sent' => true ] );
+		}
 		if ( 200 !== $status_code ) {
 			$error_data = json_decode( $body, true );
 			// translators: %d is a dynamic value.
@@ -2201,6 +2215,13 @@ class Content_Sync_Service {
 	 * @return void
 	 */
 	public function save_synced_post_meta( $post_id, $key, $value ) {
+		// Import marks describe imports made on the receiving site; the sender's are ignored. Any other
+		// key the database reads as a plugin key is taken only in the plugin's own form (sync's own keys).
+		if ( \RockStarLab\ImportExport\Helper\Import_History::is_mark( $key )
+			|| ( \RockStarLab\ImportExport\Helper\Import_Origin::is_plugin_key( $key ) && ! preg_match( '/^_rsl_ie_[a-z0-9_]+$/', (string) $key ) ) ) {
+			return;
+		}
+
 		// Live inventory, sales counts and ratings belong to the receiving store.
 		if ( $this->is_target_owned_product_meta( (int) $post_id, (string) $key ) ) {
 			return;
@@ -2421,10 +2442,7 @@ class Content_Sync_Service {
 			}
 			$destinations = array_flip( array_filter( $post_mapping ) );
 			foreach ( $posts_data as $candidate ) {
-				$destination = $destinations[ $candidate['ID'] ] ?? $this->find_existing_post_by_slug( $candidate );
-				if ( ! $destination ) {
-					$destination = $this->find_existing_post_by_original_id( $candidate['ID'] );
-				}
+				$destination = $destinations[ $candidate['ID'] ] ?? $this->find_pull_destination( (array) $candidate );
 				if ( $destination ) {
 					$access = $this->policy_class::local_post( (int) $destination, $this->input['post_type'] );
 					if ( is_wp_error( $access ) ) {
@@ -2603,6 +2621,7 @@ class Content_Sync_Service {
 		// to look up by REMOTE id (the ID coming from the remote post data).
 		// Build a reversed map { remote_id: local_id } for fast lookup.
 		$remote_to_local_map = array();
+		$origin_claims       = array();
 		foreach ( $post_mapping as $local_id => $remote_id ) {
 			if ( null !== $remote_id && is_numeric( $remote_id ) && $remote_id > 0 ) {
 				$remote_to_local_map[ intval( $remote_id ) ] = intval( $local_id );
@@ -2628,11 +2647,8 @@ class Content_Sync_Service {
 					$local_post_id = $this->find_existing_post_by_original_id( $remote_post_id );
 				}
 			} else {
-				// No mapping provided, use default logic.
-				$local_post_id = $this->find_existing_post_by_slug( (array) $post_data );
-				if ( ! $local_post_id ) {
-					$local_post_id = $this->find_existing_post_by_original_id( $remote_post_id );
-				}
+				// No mapping provided: the post this site sent first, then slug, then an earlier pull.
+				$local_post_id = $this->find_pull_destination( (array) $post_data, $origin_claims );
 			}
 			if ( ! $local_post_id ) {
 				$local_post_id = $this->find_existing_product_by_sku( (array) $post_data );
@@ -2723,6 +2739,7 @@ class Content_Sync_Service {
 			// Store original post ID for future reference.
 			update_post_meta( $post_id, '_rsl_ie_original_post_id', $remote_post_id );
 			update_post_meta( $post_id, '_rsl_ie_source_id', $remote_post_id );
+			\RockStarLab\ImportExport\Helper\Sync_Origin::remember( (int) $post_id, (string) $site['remote_url'] );
 
 			// Domains and media IDs were translated once by replace_post_domains.
 			// Reapplying the map here corrupts IDs when source and target overlap.
@@ -2730,6 +2747,10 @@ class Content_Sync_Service {
 				$this->delete_stale_synced_post_meta( (int) $post_id, $post_data['meta'] );
 
 				foreach ( $post_data['meta'] as $key => $value ) {
+					// Sync bookkeeping of the other site (older versions sent it) is not this post's.
+					if ( in_array( (string) $key, array( '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META ), true ) ) {
+						continue;
+					}
 					$this->save_synced_post_meta( (int) $post_id, (string) $key, $value );
 				}
 
@@ -3965,6 +3986,89 @@ class Content_Sync_Service {
 	}
 
 	/**
+	 * Explicit destinations for posts that are copies of a post on the target site.
+	 *
+	 * Receivers up to 2.3.20 ignore rsl_ie_origin and look up by slug, so a draft copied
+	 * from the target came back as a second post. They do honour post_mapping
+	 * (source ID => target ID), so the origin is sent that way too. Rows the caller
+	 * already mapped are kept. Every candidate is checked on the target first: it must
+	 * exist (not trashed) with the same type; when the copy does not record its origin
+	 * site (synced by an older version), the title or slug must agree as well.
+	 *
+	 * @param array $site         Connected site.
+	 * @param array $posts_data   Outgoing posts.
+	 * @param array $post_mapping Local ID => remote ID (or "new").
+	 * @return array
+	 */
+	private function origin_post_mapping( array $site, array $posts_data, array $post_mapping ) {
+		$candidates = array();
+		foreach ( $posts_data as $post_data ) {
+			$local_id = (int) ( $post_data['ID'] ?? 0 );
+			$origin   = isset( $post_data['rsl_ie_origin'] ) && is_array( $post_data['rsl_ie_origin'] ) ? $post_data['rsl_ie_origin'] : array();
+			$remote   = absint( $origin['id'] ?? 0 );
+			if ( ! $local_id || ! $remote || array_key_exists( $local_id, $post_mapping ) || array_key_exists( (string) $local_id, $post_mapping ) ) {
+				continue;
+			}
+			$origin_site = (string) ( $origin['site'] ?? '' );
+			if ( '' !== $origin_site && ! \RockStarLab\ImportExport\Helper\Sync_Origin::same_site( $origin_site, (string) $site['remote_url'] ) ) {
+				continue; // A copy of a third site's post.
+			}
+			$candidates[ $local_id ] = array(
+				'remote' => $remote,
+				'known'  => '' !== $origin_site,
+			);
+		}
+		if ( ! $candidates || count( $candidates ) > 50 ) {
+			return $post_mapping;
+		}
+
+		$data = $this->remote_post( $site, 'send-content', array( 'post_ids' => array_values( array_unique( array_column( $candidates, 'remote' ) ) ) ), 60 );
+		if ( is_wp_error( $data ) || ! isset( $data['data']['posts'] ) || ! is_array( $data['data']['posts'] ) ) {
+			return $post_mapping; // Unverified: leave the receiver's own lookup.
+		}
+		$remote_posts = array();
+		foreach ( $data['data']['posts'] as $remote_post ) {
+			if ( is_array( $remote_post ) && isset( $remote_post['ID'] ) ) {
+				$remote_posts[ (int) $remote_post['ID'] ] = $remote_post;
+			}
+		}
+		foreach ( $candidates as $local_id => $candidate ) {
+			$local       = get_post( $local_id );
+			$remote_post = $remote_posts[ $candidate['remote'] ] ?? null;
+			if ( ! $local || ! $remote_post || ( $remote_post['post_type'] ?? '' ) !== $local->post_type || 'trash' === ( $remote_post['post_status'] ?? '' ) ) {
+				continue;
+			}
+			if ( ! $candidate['known'] && ! \RockStarLab\ImportExport\Helper\Sync_Origin::same_record( $local, $remote_post ) ) {
+				continue;
+			}
+			$post_mapping[ $local_id ] = $candidate['remote'];
+		}
+		return $post_mapping;
+	}
+
+	/**
+	 * Local post a pulled post updates when no mapping was given: the post this site sent
+	 * first (its original ID travels with the copy; drafts have no slug), then a post with
+	 * the same slug, then the copy made by an earlier pull.
+	 *
+	 * @param array $post_data Remote post data.
+	 * @param array $claimed   Local IDs chosen through an origin in this pull (updated).
+	 * @return int|false
+	 */
+	private function find_pull_destination( array $post_data, array &$claimed = array() ) {
+		$origin = \RockStarLab\ImportExport\Helper\Sync_Origin::local_post( $post_data, $claimed );
+		if ( $origin ) {
+			$claimed[ $origin ] = true;
+			return $origin;
+		}
+		$found = $this->find_existing_post_by_slug( $post_data );
+		if ( ! $found ) {
+			$found = $this->find_existing_post_by_original_id( (int) ( $post_data['ID'] ?? 0 ) );
+		}
+		return $found;
+	}
+
+	/**
 	 * Find a single existing local post by post type and slug.
 	 *
 	 * This lets first-run migrations update default WordPress content such as
@@ -4910,9 +5014,11 @@ class Content_Sync_Service {
 				// Internal Content Sync meta: must never be pushed to remote, otherwise it
 				// overwrites the receiving site's own "_rsl_ie_original_post_id" mapping.
 				'_rsl_ie_original_post_id',
+				'_rsl_ie_source_id',
+				\RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META,
 			);
 			foreach ( $meta as $key => $values ) {
-				if ( in_array( $key, $skip_meta_keys, true ) || $this->should_skip_synced_meta_key( (string) $key ) ) {
+				if ( in_array( $key, $skip_meta_keys, true ) || \RockStarLab\ImportExport\Helper\Import_History::is_mark( $key ) || $this->should_skip_synced_meta_key( (string) $key ) ) {
 					continue;
 				}
 				$prepared_meta[ $key ] = $this->portable_synced_meta_value( maybe_unserialize( $values[0] ) );
@@ -5069,6 +5175,8 @@ class Content_Sync_Service {
 					'post_status'       => $post->post_status,
 					'post_type'         => $post->post_type,
 					'post_parent'       => $post->post_parent,
+					// The receiver finds a parent it never got from us by this path (as a pull does by slug).
+					'post_parent_path'  => $post->post_parent && is_post_type_hierarchical( $post->post_type ) ? (string) get_page_uri( (int) $post->post_parent ) : '',
 					'menu_order'        => $post->menu_order,
 					'post_name'         => $post->post_name,
 					'post_date'         => $post->post_date,
@@ -5089,6 +5197,7 @@ class Content_Sync_Service {
 					'comments'          => $this->collect_post_comments_for_sync( $post->ID ),
 				);
 				$post_data += \RockStarLab\ImportExport\Helper\Sync_Post_Author::payload( $post->post_author ); // Portable author identity: email + login.
+				$post_data += \RockStarLab\ImportExport\Helper\Sync_Origin::payload( (int) $post->ID ); // Where this post was copied from, so its origin site updates it instead of creating another.
 				// Elementor templates the post uses (Template widget, shortcode, global widgets) travel with it.
 				$elementor_templates = \RockStarLab\ImportExport\Helper\Elementor_Templates::records_for_post( (int) $post->ID );
 				if ( $elementor_templates ) {

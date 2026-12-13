@@ -46,7 +46,10 @@ class Admin_Menu_Settings {
 			// Directly after Export, as in the admin menu.
 			$after = array_search( 'export', array_keys( $items ), true ) + 1;
 			$items = array_slice( $items, 0, $after, true )
-				+ [ 'content_updater' => __( 'Content Updater', 'import-export-by-rockstarlab' ) ]
+				+ [
+					'content_updater' => __( 'Content Updater', 'import-export-by-rockstarlab' ),
+					'table_editor'    => __( 'Table editor', 'import-export-by-rockstarlab' ),
+				]
 				+ array_slice( $items, $after, null, true );
 			// Functions is a PRO screen: without PRO it has no page (the options screen hid it, the settings ability listed it).
 			$after = array_search( 'schedules', array_keys( $items ), true ) + 1;
@@ -200,6 +203,7 @@ class Admin_Menu_Settings {
 			'rsl-ie-import'                         => 'import',
 			'rsl-ie-export'                         => 'export',
 			'rsl-ie-content-updater'                => 'content_updater',
+			'rsl-ie-table-editor'                   => 'table_editor',
 			'rsl-ie-content-sync'                   => 'content_sync',
 			'rsl-ie-site-migration'                 => 'site_migration',
 			'rsl-ie-media-sync'                     => 'media_sync',
@@ -207,6 +211,7 @@ class Admin_Menu_Settings {
 			'rsl-ie-tools'                          => 'tools',
 			'rsl-ie-jobs-log'                       => 'jobs_log',
 			'rsl-ie-schedules'                      => 'schedules',
+			'rsl-ie-functions'                      => 'functions',
 			self::PARENT_SLUG . '-affiliation'      => 'affiliation',
 			self::PARENT_SLUG . '-account'          => 'account',
 			self::PARENT_SLUG . '-contact'          => 'contact_us',

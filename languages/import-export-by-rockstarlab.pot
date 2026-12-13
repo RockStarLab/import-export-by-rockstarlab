@@ -830,7 +830,7 @@ msgstr ""
 #: app/Service/File_Service.php:62
 #: assets/js/app.js:2
 #: assets/js/app.js:2141
-msgid "This type of file cannot be imported. Use a CSV, XLSX, ODS, JSON, XML or ZIP file. A tab-separated .txt file can be renamed to .csv."
+msgid "This type of file cannot be imported. Use a CSV, TSV, TXT, XLSX, ODS, JSON, XML, ATOM or ZIP file."
 msgstr ""
 
 #. translators: 1: Shopify CSV rows, 2: products, 3: variations.
@@ -8360,7 +8360,7 @@ msgid "Google Sheets returned a page instead of the sheet. In Google Sheets, cli
 msgstr ""
 
 #: app/Service/File_Service.php:269
-msgid "The address does not return a CSV, XML, JSON, XLSX, ODS or ZIP file."
+msgid "The address does not return a CSV, TSV, TXT, XML, JSON, XLSX, ODS or ZIP file."
 msgstr ""
 
 #: app/Service/File_Service.php:930
@@ -16279,4 +16279,588 @@ msgstr ""
 
 #: assets/js/app.js:2
 msgid "Item Category"
+msgstr ""
+
+#: app/Service/File_Service.php
+msgid "This file is not a text file with columns (CSV, TSV or TXT). Save the data from its program as CSV or XLSX and upload it again."
+msgstr ""
+
+#. translators: 1: unknown statuses, 2: valid statuses.
+#: app/Service/Export_Request.php
+#, php-format
+msgid "Unknown post status: %1$s. Valid statuses: %2$s."
+msgstr ""
+
+#: app/Service/Media_Folder_Service.php
+msgid "Please enter a folder path."
+msgstr ""
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file could not be processed as an image and was not added to the Media Library."
+msgstr ""
+
+#: app/Service/Media_Folder_Service.php
+msgid "Unsupported file type, or the file content does not match its extension."
+msgstr ""
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file is missing or is outside the selected folder."
+msgstr ""
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file could not be moved to the uploads folder."
+msgstr ""
+
+#: app/Service/Media_Folder_Service.php
+msgid "The file was copied to the Media Library, but the original could not be deleted (check the folder permissions)."
+msgstr ""
+
+msgid "Remove key"
+msgstr ""
+
+msgid "Remove the saved OpenAI API key?"
+msgstr ""
+
+msgid "Open progress"
+msgstr ""
+
+#, php-format
+msgid "Import #%1$d is running in the background (%2$s)."
+msgstr ""
+
+#, php-format
+msgid "Export #%1$d is running in the background (%2$s)."
+msgstr ""
+
+#, php-format
+msgid "Current key: %s. Leave the field empty to keep it, or type a new key to replace it."
+msgstr ""
+
+#: app/Service/Field_Providers.php
+msgid "These fields are not available on this site."
+msgstr ""
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "not changed: %s"
+msgstr ""
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "Row %1$d: %2$s field \"%3$s\": %4$s"
+msgstr ""
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "there is no media file with ID %s"
+msgstr ""
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "\"%s\" is not a file URL"
+msgstr ""
+
+#: app/Service/Field_Providers.php
+#, php-format
+msgid "could not load the file %s"
+msgstr ""
+
+#. translators: 1: content type, 2: number of mapped fields.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "%1$s, %2$d field"
+msgid_plural "%1$s, %2$d fields"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of choices.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "%d choice does not exist on this site (for example a post type or PRO screen) and was left out."
+msgid_plural "%d choices do not exist on this site (for example a post type or PRO screen) and were left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A schedule with this name already exists."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A server with this name already exists; it is used for the schedules and triggers of this file."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A trigger with this name already exists."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Action"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Added"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Admin menu, content lists, export and sync buttons"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Already the same on this site."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Arrives paused."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Check what will change, then load the settings."
+msgstr ""
+
+#: app/Controller/Settings_Controller.php
+#: app/View/settings/plugin_settings.php
+msgid "Choose a settings file first."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Created from a settings file: this job holds the settings that schedules and triggers repeat. Nothing was imported or exported."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Download settings file"
+msgstr ""
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+msgid "Enter the server password before turning it on."
+msgstr ""
+
+#. translators: %s: content type.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Export of %s."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "FTP/SFTP servers"
+msgstr ""
+
+#. translators: 1: site address, 2: date and time.
+#: app/View/settings/plugin_settings.php
+#, php-format
+msgid "File from %1$s, made %2$s."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Functions (PRO)"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "General settings"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Gets a new token, shown once after loading."
+msgstr ""
+
+#. translators: %s: URL.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Import from %s; the file is downloaded again on each run."
+msgstr ""
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Import from server \"%s\"; the file is downloaded again on each run."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Item"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Job notifications"
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Load the settings from this file into this site?"
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Load these settings"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Mapping templates"
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Move mapping templates, schedules, triggers, notifications, FTP/SFTP servers and general settings to another site with one file, for example from staging to the live site."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Needs the PRO add-on on this site. Activate it and upload the file again to add this section."
+msgstr ""
+
+#. translators: %s: webhook URL.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "New webhook URL: %s. Copy the token now, it is not shown again."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred"
+msgstr ""
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred yet: server \"%s\" needs its password. Enter it here before loading, or on the Servers screen, then upload the file again."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: it runs a Content Sync job, and site connections are not part of the settings file."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: its source job in the file is damaged."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: its source job was deleted on the source site."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: jobs of this kind cannot be moved to another site."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the FTP/SFTP server of its export is not in the file or was not added."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the FTP/SFTP server of its import is not in the file or was not added."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the file address contains a password, and settings files do not carry passwords."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the file has no source job for it."
+msgstr ""
+
+#. translators: %s: error message.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred: the import file could not be downloaded here (%s)."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the source file was uploaded and stays on the source site. Import the file here once and create the schedule or trigger from that job."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the source job could not be saved."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Off: items whose name already exists on this site are skipped. Loading the same file twice adds nothing new."
+msgstr ""
+
+#: app/View/settings/servers.php
+msgid "Password needed: edit the server and enter it."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Password needed: enter it on the Servers screen."
+msgstr ""
+
+#. translators: %d: job ID.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Paused. Runs a copy of job #%d. Turn it on on the Schedules screen."
+msgstr ""
+
+#. translators: %d: job ID.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Paused. Runs a copy of job #%d. Turn it on on the Triggers screen."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Replace existing items with the same name"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Replaced"
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Section"
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Server password (optional, not stored in the file)"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Settings are being transferred in another tab. Wait a moment and try again."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Settings loaded. Schedules and triggers are paused until you turn them on."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Slack was on there: paste its webhook address on the Notifications screen to turn it on here."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The PRO add-on on this site cannot read this section yet. Update it and upload the file again."
+msgstr ""
+
+#: app/Controller/Settings_Controller.php
+msgid "The file could not be uploaded. Try again."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "The file has no passwords, tokens or keys. Content Sync connections and the AI key are not included. Schedules and triggers arrive paused. Schedules of uploaded files are not transferred: their file stays on this site."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "The file has nothing to load."
+msgstr ""
+
+#. translators: %s: size such as 5 MB.
+#: app/Controller/Settings_Controller.php
+#: app/Service/Settings_Transfer_Service.php
+#: app/View/settings/plugin_settings.php
+#, php-format
+msgid "The file is too large. A settings file is at most %s."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The file lists this name twice; the first one is used."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The file lists this server twice; the first one is used."
+msgstr ""
+
+#. translators: %s: size such as 5 MB.
+#: app/View/settings/plugin_settings.php
+msgid "The request failed. Reload the page and try again."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The schedule has no name."
+msgstr ""
+
+#. translators: %d: number of items.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "The section has more than %d items and was not read."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The section is damaged and was not read."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The server has no name."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The template has no name or content type."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The trigger has no name."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "The webhook was on there: enter its address on the Notifications screen to turn it on here (it gets a new signing secret)."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This is not a settings file of Import Export by RockStarLab. Choose the file downloaded with \"Download settings file\"."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This is not a settings file: it is not valid JSON. Choose the file downloaded with \"Download settings file\"."
+msgstr ""
+
+#: app/Service/Remote_File_Service.php
+msgid "This server has no password yet: settings files do not carry passwords. Enter the password on the Servers screen."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This settings file was made by a newer version of Import Export by RockStarLab. Update the plugin on this site, then upload the file again."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This site already has its own general settings. Tick \"Replace existing\" to overwrite them."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "This site already has its own notification settings. Tick \"Replace existing\" to overwrite them."
+msgstr ""
+
+#. translators: %s: original message.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Too many entries: %s"
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Transfer settings"
+msgstr ""
+
+#. translators: %s: section name from the file.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Unknown section \"%s\": not read."
+msgstr ""
+
+#. translators: %s: setting names from the file.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Unknown settings ignored: %s."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Unknown trigger event."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Upload settings file"
+msgstr ""
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Uploads to server \"%s\"."
+msgstr ""
+
+#: app/View/settings/plugin_settings.php
+msgid "Webhook token (shown only now):"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Will be added"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Will replace the existing one"
+msgstr ""
+
+#. translators: %s: setting name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "\"%s\" is damaged and was ignored."
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "A password is needed: enter it below or later on the Servers screen."
+msgstr ""
+
+#. translators: %s: server name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Import from server \"%s\": added only if you enter its password above; otherwise it is not transferred."
+msgstr ""
+
+#. translators: %s: address of the server saved on this site.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Warning: the saved server here connects to %s. Its saved password is removed and not sent to the new address."
+msgstr ""
+
+#. translators: %s: file address without its parameters.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred: the file address %s had parameters after \"?\" (they often hold a key or token), and settings files do not carry them. Import from the full address here once and create the schedule or trigger from that job."
+msgstr ""
+
+#. translators: %s: content type from the file.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Content type \"%s\" is not available on this site."
+msgstr ""
+
+#. translators: %s: reason.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Will not be added: %s"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address contains a user name, password or token before the host"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address has parameters after \"?\" or \"#\", which often hold a key or token"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address is a private share link (Google, Dropbox, OneDrive and similar), which works as a key"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "the file address contains a part that looks like a key or token"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "its settings contain a value that looks like a key or token"
+msgstr ""
+
+#. translators: 1: reason, 2: \" (host example.com)\" or empty.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid "Not transferred: %1$s%2$s, and settings files carry no logins, keys or tokens. Import from the full address here once and create the schedule or trigger from that job."
+msgstr ""
+
+#. translators: %s: host name.
+#: app/Service/Settings_Transfer_Service.php
+#, php-format
+msgid " (host %s)"
+msgstr ""
+
+#: app/Service/Settings_Transfer_Service.php
+msgid "Not transferred: the template contains a web address with a login, key or token, and settings files do not carry them. Create the template again here."
+msgstr ""
+
+
+msgid "Not transferred: the template uses a PRO function that was not added to this site (see the Functions rows). Add the function, then upload the file again."
+msgstr ""
+
+msgid "Not transferred: its job uses a PRO function that was not added to this site (see the Functions rows). Add the function, then upload the file again."
+msgstr ""
+
+msgid "Saved passwords, tokens and keys are not included: server passwords, the AI key, Content Sync connections and webhook tokens stay on this site, and web addresses with a login, parameters after \"?\" or a key-like part are left out. A key hidden in an ordinary-looking address or text cannot always be recognized, so look through the file before you share it. Schedules and triggers arrive paused. Schedules of uploaded files are not transferred: their file stays on this site."
+msgstr ""
+
+#: app/Service/Export_Request.php
+msgid "Product feed templates need Import Export PRO with an active license."
+msgstr ""
+
+#. translators: %d: number of skipped items.
+#: assets/js/app.js:2
+msgid "Skipped %d item. Its ID and the reason are in the Jobs Log."
+msgid_plural "Skipped %d items. Their IDs and the reasons are in the Jobs Log."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/Helper/Admin_Menu_Settings.php:51
+msgid "Table editor"
+msgstr ""
+
+#. translators: %s: meta key.
+#: app/Model/Import/Post_Importer.php
+msgid "The custom field %s was skipped: fields that start with _rsl_ie_ belong to the plugin and are not imported from a file."
+msgstr ""
+
+msgid "The custom field %1$s was skipped: \"%2$s\" is not a number."
 msgstr ""
