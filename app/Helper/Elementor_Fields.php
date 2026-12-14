@@ -384,7 +384,7 @@ class Elementor_Fields {
 			if ( self::looks_like_media_url( $trimmed ) ) {
 				$attachment_id = self::import_media_from_url( $trimmed, $post_id );
 				if ( $attachment_id > 0 ) {
-					$url = wp_get_attachment_url( $attachment_id );
+					$url = ACF_Fields::sized_attachment_url( $attachment_id, $trimmed );
 					return $url ? $url : $value;
 				}
 			}
@@ -398,7 +398,8 @@ class Elementor_Fields {
 						continue;
 					}
 					$attachment_id = self::import_media_from_url( $plain, $post_id );
-					$local         = $attachment_id > 0 ? wp_get_attachment_url( $attachment_id ) : '';
+					// A resized copy (-300x200) stays resized, as in post content.
+					$local = $attachment_id > 0 ? ACF_Fields::sized_attachment_url( $attachment_id, $plain ) : '';
 					if ( $local ) {
 						$value = str_replace( $media_url, esc_url( $local ), $value );
 					}

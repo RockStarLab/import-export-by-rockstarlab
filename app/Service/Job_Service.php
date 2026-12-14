@@ -23,7 +23,7 @@ class Job_Service {
 	 * @return bool
 	 */
 	public static function supports( $job ) {
-		return $job && empty( json_decode( $job->parameters, true )['migration_parent_id'] ) && in_array( $job->type, [ 'import', 'export' ], true ) && ! in_array( $job->data_type, [ 'media_sync', 'content_update', 'ai_url' ], true );
+		return $job && empty( json_decode( $job->parameters, true )['migration_parent_id'] ) && in_array( $job->type, [ 'import', 'export' ], true ) && ! in_array( $job->data_type, [ 'media_sync', 'content_update', 'ai_url', 'search_replace' ], true );
 	}
 
 	/**

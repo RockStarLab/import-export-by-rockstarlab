@@ -10,6 +10,13 @@ defined( 'ABSPATH' ) || exit;
 
 <div id="rsl-ie-content-sync" class="import-export-by-rockstarlab wrap">
 	<h1><?php esc_html_e( 'Content Sync', 'import-export-by-rockstarlab' ); ?></h1>
+	<div class="rsl-ie-pro-license-notice-slot">
+		<?php
+		// PRO explains here why PRO content is missing (no license on this site or subsite).
+		// Wrapped: messages of the screen replace ".wrap > .notice" elements.
+		do_action( 'rsl_ie_pro_license_notice', 'sync' );
+		?>
+	</div>
 	<p class="description">
 		<?php esc_html_e( 'Manage connections between WordPress sites for content synchronization. Connect multiple sites and sync posts, pages, and other content types.', 'import-export-by-rockstarlab' ); ?>
 	</p>

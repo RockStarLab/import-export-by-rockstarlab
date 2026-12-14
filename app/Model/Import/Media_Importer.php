@@ -333,6 +333,7 @@ class Media_Importer extends Abstract_Importer {
 			$duplicate_mode = $this->get_option( 'duplicate_mode', 'skip' );
 
 			if ( 'skip' === $duplicate_mode ) {
+				$this->remember_source_url( (int) $existing, $url );
 				return 'skipped';
 			}
 
@@ -365,6 +366,7 @@ class Media_Importer extends Abstract_Importer {
 			$duplicate_mode = $this->get_option( 'duplicate_mode', 'skip' );
 
 			if ( 'skip' === $duplicate_mode ) {
+				$this->remember_source_url( (int) $existing, $url );
 				return 'skipped';
 			}
 
@@ -399,6 +401,7 @@ class Media_Importer extends Abstract_Importer {
 			}
 
 			if ( 'skip' === $duplicate_mode ) {
+				$this->remember_source_url( (int) $existing, $url );
 				return 'skipped';
 			}
 
@@ -844,6 +847,29 @@ class Media_Importer extends Abstract_Importer {
 
 
 	/**
+	 * A skipped file that is already on this site (same file under another name): remember its
+	 * source URL on the existing attachment, so posts, ACF and Elementor that point at that URL
+	 * use it instead of downloading a second copy. Earlier source URLs of the attachment stay.
+	 *
+	 * @param int    $attachment_id Existing attachment.
+	 * @param string $url           Source file URL.
+	 * @return void
+	 */
+	private function remember_source_url( $attachment_id, $url ) {
+		$url = is_string( $url ) ? $this->normalize_source_url( self::encode_url( $url ) ) : '';
+		if ( $attachment_id <= 0 || '' === $url || ! filter_var( $url, FILTER_VALIDATE_URL ) ) {
+			return;
+		}
+		$hash = $this->get_source_url_hash( $url );
+		if ( ! in_array( $hash, (array) get_post_meta( $attachment_id, 'rsl_ie_source_url_hash', false ), true ) ) {
+			add_post_meta( $attachment_id, 'rsl_ie_source_url_hash', $hash );
+		}
+		if ( '' === (string) get_post_meta( $attachment_id, 'rsl_ie_source_url', true ) ) {
+			update_post_meta( $attachment_id, 'rsl_ie_source_url', $url );
+		}
+	}
+
+	/**
 	 *
 	 * @param array $item          Imported item data.
 	 * @param int   $attachment_id Target attachment ID.
@@ -1256,8 +1282,13 @@ class Media_Importer extends Abstract_Importer {
 
 		$relative = substr( $path, $pos + strlen( $uploads_path ) + 1 );
 		$relative = ltrim( wp_normalize_path( rawurldecode( (string) $relative ) ), '/\\' );
+		// A file of network subsite N lives in uploads/sites/N/ there. Here it belongs in this
+		// site's own uploads folder: on a single site (or the main site of a network) the
+		// sites/N/ folder would be a foreign subsite's folder.
+		$relative = (string) preg_replace( '#^sites/\d+/#', '', $relative );
 
-		return false === strpos( $relative, '..' ) ? $relative : '';
+		// A nested sites/N/sites/M/ prefix would still point into subsite M's folder.
+		return ( false === strpos( $relative, '..' ) && ! preg_match( '#^sites/\d+/#', $relative ) ) ? $relative : '';
 	}
 
 	/**

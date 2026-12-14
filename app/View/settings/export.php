@@ -7,6 +7,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// This query only selects a view; it does not export anything.
+if ( isset( $_GET['export_mode'] ) && is_string( $_GET['export_mode'] ) && 'site-settings' === $_GET['export_mode'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation.
+	require __DIR__ . '/site_settings_export.php';
+	return;
+}
+
 $rsl_ie_field_transformations_enabled = \RockStarLab\ImportExport\Helper\Field_Transformation_Bridge::is_enabled();
 ?>
 

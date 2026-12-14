@@ -1377,6 +1377,11 @@ class ACF_Fields {
 		];
 
 		$extension           = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+		// An SVG can carry scripts: it is uploaded only after it was cleaned.
+		if ( 'svg' === $extension && ( ! \RockStarLab\ImportExport\Service\Sync_SVG::available() || ! \RockStarLab\ImportExport\Service\Sync_SVG::sanitize( $tmp, $file['name'] ) ) ) {
+			wp_delete_file( $tmp );
+			return 0;
+		}
 		$upload_mimes_filter = self::get_sideload_mimes_filter( $extension );
 		if ( is_callable( $upload_mimes_filter ) ) {
 			add_filter( 'upload_mimes', $upload_mimes_filter );
@@ -1969,11 +1974,32 @@ class ACF_Fields {
 					return $matches[0];
 				}
 
-				$local_url = wp_get_attachment_url( $id );
+				$local_url = self::sized_attachment_url( $id, $url );
 				return $local_url ? $attribute . '=' . $matches[1] . esc_url_raw( $local_url ) . $matches[1] : $matches[0];
 			},
 			$tag
 		);
+	}
+
+	/**
+	 * Local URL of the same size the source URL showed (photo-300x200.jpg stays a 300x200 copy).
+	 *
+	 * @param int    $id  Local attachment.
+	 * @param string $url Source URL.
+	 * @return string|false Full-size URL when this site has no copy of that size.
+	 */
+	public static function sized_attachment_url( $id, $url ) {
+		$full = wp_get_attachment_url( $id );
+		if ( ! $full || ! preg_match( '/-(\d+)x(\d+)\.[a-z0-9]+$/i', (string) Content_Sync_Media::url_path( $url ), $m ) ) {
+			return $full;
+		}
+		$meta = wp_get_attachment_metadata( $id );
+		foreach ( (array) ( is_array( $meta ) ? ( $meta['sizes'] ?? [] ) : [] ) as $size ) {
+			if ( is_array( $size ) && ! empty( $size['file'] ) && (int) ( $size['width'] ?? 0 ) === (int) $m[1] && (int) ( $size['height'] ?? 0 ) === (int) $m[2] ) {
+				return trailingslashit( dirname( $full ) ) . wp_basename( (string) $size['file'] );
+			}
+		}
+		return $full;
 	}
 
 	private static function is_media_url( $url ) {

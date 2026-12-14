@@ -1,5 +1,6 @@
 import TabProgress from '../utils/tab-progress';
 import Utils from './utils';
+import SearchReplace from './search-replace';
 
 import { __ } from '@wordpress/i18n';
 const MediaHash = {
@@ -10,6 +11,7 @@ const MediaHash = {
 
 		this.initTabs();
 		this.initDebugTool();
+		SearchReplace.init();
 
 		if ( ! document.getElementById( 'rsl-ie-media-hash-tool' ) ) {
 			return;

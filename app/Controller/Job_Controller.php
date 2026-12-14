@@ -98,6 +98,18 @@ class Job_Controller extends Base_Controller {
 		return self::is_special_managed_job( $job ) || Job_Service::supports( $job ) || \RockStarLab\ImportExport\Service\Media_Folder_Service::supports( $job ) || \RockStarLab\ImportExport\Service\Sync_Job_Service::supports( $job ) || \RockStarLab\ImportExport\Service\Migration_Service::supports( $job ) || ( $job && ! empty( json_decode( $job->parameters, true )['migration_parent_id'] ) );
 	}
 
+	/**
+	 * Refuse to repeat a Search & Replace from Jobs Log (it is a history row only).
+	 *
+	 * @return void
+	 */
+	private function refuse_search_replace() {
+		$job = rsl_ie()->Model->job->find( (int) $this->get_request_param( 'job_id' ) );
+		if ( $job && 'search_replace' === $job->data_type ) {
+			$this->send_error( __( 'A search and replace cannot be repeated from Jobs Log. Run it again in Tools > Search & Replace, starting with a dry run.', 'import-export-by-rockstarlab' ), null, 400 );
+		}
+	}
+
 	/** Stop a managed job after validating the existing AJAX nonce. */
 	public function pause_job() {
 		$permission = $this->verify_request();
@@ -151,8 +163,8 @@ class Job_Controller extends Base_Controller {
 		$job_model = rsl_ie()->Model->job;
 		$where     = [];
 
-		if ( in_array( $type, [ 'content_update', 'media_sync', 'ai_url' ], true ) ) {
-			// Content Updater, Media Sync (folders) and AI URL Importer jobs are stored as type=import with their own data_type.
+		if ( in_array( $type, [ 'content_update', 'media_sync', 'ai_url', 'search_replace' ], true ) ) {
+			// Content Updater, Media Sync (folders), AI URL Importer and Search & Replace jobs are stored as type=import with their own data_type.
 			$where['type']      = 'import';
 			$where['data_type'] = $type;
 		} elseif ( ! empty( $type ) ) {
@@ -208,6 +220,13 @@ class Job_Controller extends Base_Controller {
 				$job->can_restart = in_array( 'restart', $actions, true );
 				$job->can_resume  = in_array( 'resume', $actions, true );
 				$job->can_delete  = in_array( 'delete', $actions, true );
+			}
+			if ( 'search_replace' === $job->data_type ) {
+				// History of a Search & Replace (Tools): a person runs it again from Tools, never from here.
+				$job->can_retry   = false;
+				$job->can_restart = false;
+				$job->can_resume  = false;
+				$job->can_delete  = true;
 			}
 			unset( $job->request_payload, $job->request_key, $job->request_hash );
 			$job->upload_failed = \RockStarLab\ImportExport\Service\Job_Notification_Service::upload_failed( $job );
@@ -476,6 +495,7 @@ class Job_Controller extends Base_Controller {
 	 * Resume job
 	 */
 	public function resume_job() {
+		$this->refuse_search_replace();
 		if ( $this->managed_request() ) {
 			$permission = $this->verify_request();
 			if ( is_wp_error( $permission ) ) {
@@ -558,6 +578,7 @@ class Job_Controller extends Base_Controller {
 	 * Restart job (create new job with same settings)
 	 */
 	public function restart_job() {
+		$this->refuse_search_replace();
 		$source = rsl_ie()->Model->job->find( (int) $this->get_request_param( 'job_id' ) );
 		if ( $source && in_array( $source->type, [ 'content_sync_push', 'content_sync_pull' ], true ) ) {
 			// Immediate syncs keep only a history row; run them again through the queued sync
@@ -688,6 +709,7 @@ class Job_Controller extends Base_Controller {
 	 * Retry job (create new job and set to processing immediately)
 	 */
 	public function retry_job() {
+		$this->refuse_search_replace();
 		if ( $this->managed_request() ) {
 			$permission = $this->verify_request();
 			if ( is_wp_error( $permission ) ) {

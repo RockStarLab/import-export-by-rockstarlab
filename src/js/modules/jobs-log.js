@@ -362,7 +362,9 @@ const JobsLogModule = {
 			return String( job.job_name ).trim();
 		}
 
-		if ( 'content_update' === job.data_type ) {
+		if (
+			[ 'content_update', 'search_replace' ].includes( job.data_type )
+		) {
 			return `#${ job.id } ${ typeLabel }`;
 		}
 
@@ -515,9 +517,12 @@ const JobsLogModule = {
 		if (
 			[ 'import', 'export' ].includes( job.type ) &&
 			[ 'pending', 'processing' ].includes( job.status ) &&
-			! [ 'content_update', 'migration', 'site_migration' ].includes(
-				job.data_type
-			)
+			! [
+				'content_update',
+				'migration',
+				'site_migration',
+				'search_replace',
+			].includes( job.data_type )
 		) {
 			actions.push(
 				`<button class="button button-small job-action-continue" data-type="${ Utils.escapeHtml(
@@ -576,6 +581,7 @@ const JobsLogModule = {
 				'content_update',
 				'migration',
 				'site_migration',
+				'search_replace',
 			].includes( job.data_type )
 		) {
 			actions.push(
@@ -1435,6 +1441,9 @@ const JobsLogModule = {
 		// Content Updater jobs are stored as type=import with data_type=content_update.
 		if ( 'import' === type && 'content_update' === dataType ) {
 			return __( 'Content Update', 'import-export-by-rockstarlab' );
+		}
+		if ( 'import' === type && 'search_replace' === dataType ) {
+			return __( 'Search & Replace', 'import-export-by-rockstarlab' );
 		}
 
 		const labels = {
