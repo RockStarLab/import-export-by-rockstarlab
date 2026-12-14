@@ -1007,6 +1007,10 @@ class Content_Sync_Controller extends Base_Controller {
 		if ( null !== $this->get_request_param( 'with_translations', null ) ) {
 			$input['with_translations'] = (bool) absint( $this->get_request_param( 'with_translations', 0 ) );
 		}
+		// "Push anyway": overwrite records changed on the receiving site after the last sync.
+		if ( absint( $this->get_request_param( 'overwrite_changed', 0 ) ) ) {
+			$input['overwrite_changed'] = true;
+		}
 		$result = ( new \RockStarLab\ImportExport\Service\Content_Sync_Service() )->execute( 'push_content', $input );
 		if ( is_wp_error( $result ) ) {
 			$this->send_error( $result->get_error_message() );
@@ -1040,6 +1044,10 @@ class Content_Sync_Controller extends Base_Controller {
 		);
 		if ( null !== $this->get_request_param( 'with_translations', null ) ) {
 			$input['with_translations'] = (bool) absint( $this->get_request_param( 'with_translations', 0 ) );
+		}
+		// "Pull anyway": overwrite records changed on the receiving site after the last sync.
+		if ( absint( $this->get_request_param( 'overwrite_changed', 0 ) ) ) {
+			$input['overwrite_changed'] = true;
 		}
 		$result = ( new \RockStarLab\ImportExport\Service\Content_Sync_Service() )->execute( 'pull_content', $input );
 		if ( is_wp_error( $result ) ) {

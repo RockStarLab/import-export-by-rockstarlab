@@ -731,9 +731,11 @@ class Sync_Job_Service {
 		}
 		// Translations (Polylang) travel with the selected posts: the run can sync more than were selected.
 		$total  = max( (int) $job->total_items, is_array( $result['result']['selected_ids'] ?? null ) ? count( $result['result']['selected_ids'] ) : 0 );
-		$counts = [
-			'success_items' => $total,
-			'skipped_items' => 0,
+		// Records kept because they were changed on the receiving site after the last sync are skipped.
+		$skipped = min( $total, absint( $result['result']['skipped'] ?? 0 ) );
+		$counts  = [
+			'success_items' => $total - $skipped,
+			'skipped_items' => $skipped,
 			'failed_items'  => 0,
 		];
 		foreach ( $provider['definitions'][ $params['operation'] ]['background']['counters'] ?? [] as $column => $field ) {

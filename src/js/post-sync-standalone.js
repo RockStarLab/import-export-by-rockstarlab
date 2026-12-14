@@ -1,5 +1,10 @@
 import syncButtonBusy from './utils/sync-button-busy';
 import TabProgress from './utils/tab-progress';
+import {
+	responseConflicts,
+	conflictSelection,
+	conflictsHtml,
+} from './utils/sync-conflicts';
 /**
  * Post Sync Standalone Module
  *
@@ -1548,7 +1553,13 @@ const getActionNonce = ( action ) =>
 		/**
 		 * Perform actual sync
 		 */
-		performSync( direction, siteId, postIds, postMapping ) {
+		performSync(
+			direction,
+			siteId,
+			postIds,
+			postMapping,
+			overwrite = false
+		) {
 			// Set syncing flag
 			this.isSyncing = true;
 
@@ -1593,6 +1604,8 @@ const getActionNonce = ( action ) =>
 					site_id: siteId,
 					post_ids: postIds,
 					post_mapping: JSON.stringify( postMapping ),
+					// "Push anyway" / "Pull anyway": overwrite records changed after the last sync.
+					...( overwrite ? { overwrite_changed: 1 } : {} ),
 					...( $( '#rsl-ie-sync-with-translations' ).length
 						? {
 								with_translations: $(
@@ -1623,6 +1636,17 @@ const getActionNonce = ( action ) =>
 									'Sync completed successfully',
 									'import-export-by-rockstarlab'
 								);
+							const conflicts = responseConflicts( response );
+							if ( conflicts.length ) {
+								this.showConflicts(
+									direction,
+									siteId,
+									postMapping,
+									successMsg,
+									conflicts
+								);
+								return;
+							}
 							this.showResult( 'success', successMsg, direction );
 						}, 500 );
 					} else {
@@ -2294,6 +2318,48 @@ const getActionNonce = ( action ) =>
 		/**
 		 * Show sync result
 		 */
+		/**
+		 * Records that were not overwritten (changed after the last sync), with "Push anyway" /
+		 * "Pull anyway" for them. The dialog stays open: the user decides.
+		 *
+		 * @param {string} direction   push or pull.
+		 * @param {string} siteId      Connection.
+		 * @param {Object} postMapping Mapping of the sync.
+		 * @param {string} message     Result message.
+		 * @param {Array}  conflicts   Skipped records.
+		 */
+		showConflicts( direction, siteId, postMapping, message, conflicts ) {
+			TabProgress.finish( 'sync', 'completed' );
+			this.isSyncing = false;
+			$(
+				'.rsl-ie-sync-info, .rsl-ie-form-group, .rsl-ie-sync-direction, .rsl-ie-browse-section, .rsl-ie-no-selection-message'
+			).css( 'display', 'none' );
+			const $result = $( '#rsl-ie-sync-result' );
+			$result
+				.removeClass( 'notice-success notice-error' )
+				.addClass( 'notice notice-warning' )
+				.html( conflictsHtml( direction, message, conflicts ) )
+				.fadeIn( 200 );
+			$result
+				.find( '.rsl-ie-sync-overwrite' )
+				.one( 'click', ( event ) => {
+					$( event.currentTarget ).prop( 'disabled', true );
+					const selection = conflictSelection(
+						direction,
+						conflicts,
+						postMapping
+					);
+					$result.removeClass( 'notice-warning' ).hide();
+					this.performSync(
+						direction,
+						siteId,
+						selection.postIds,
+						selection.postMapping,
+						true
+					);
+				} );
+		},
+
 		showResult( type, message, direction = '' ) {
 			TabProgress.finish(
 				'sync',

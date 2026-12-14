@@ -145,6 +145,35 @@ class Export_Request {
 		} else {
 			unset( $options['public_feed'] );
 		}
+		// Send the finished export to a web address (http_post_* options). The PRO add-on checks
+		// and stores them; Free refuses them. Without an address the other http_post_* keys are dropped.
+		$http_post = preg_grep( '/^http_post_/', array_map( 'strval', array_keys( $options ) ) );
+		if ( $http_post ) {
+			$url = $options['http_post_url'] ?? '';
+			if ( ! is_scalar( $url ) || '' === trim( (string) $url ) ) {
+				$options = array_diff_key( $options, array_flip( $http_post ) );
+			} else {
+				/**
+				 * Check and store the HTTP POST destination of an export: return the options with
+				 * the checked http_post_* keys, or a WP_Error that refuses the request.
+				 *
+				 * @param array|\WP_Error $result  Refusal from Free.
+				 * @param array           $options Export options with the requested http_post_* keys.
+				 */
+				$checked = apply_filters(
+					'rsl_ie_normalize_export_destinations',
+					new \WP_Error( 'rsl_ie_http_post_unavailable', __( 'Sending the export to a web address (HTTP POST) needs Import Export PRO with an active license.', 'import-export-by-rockstarlab' ), [ 'status' => 403 ] ),
+					$options
+				);
+				if ( is_wp_error( $checked ) ) {
+					return $checked;
+				}
+				if ( ! is_array( $checked ) ) {
+					return self::error();
+				}
+				$options = $checked;
+			}
+		}
 		$transformations = Access_Policy::check_transformations( $options['field_functions'] ?? [] );
 		if ( is_wp_error( $transformations ) ) {
 			return $transformations; }

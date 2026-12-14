@@ -168,7 +168,7 @@ class Sync_Workflow_Service {
 			return Sync_Policy::denied();
 		}
 		$result = json_decode( (string) $job->result, true );
-		$fields = [ 'direction', 'selected_ids', 'post_mapping', 'created', 'updated', 'failed', 'images_synced', 'image_map', 'variation_map', 'posts' ];
+		$fields = [ 'direction', 'selected_ids', 'post_mapping', 'created', 'updated', 'failed', 'skipped', 'conflicts', 'images_synced', 'image_map', 'variation_map', 'posts' ];
 		return [
 			'job_id'  => (int) $id,
 			'message' => (string) $job->status,

@@ -188,7 +188,7 @@ class Content_Sync_Replacer {
 			};
 			foreach ( $post_data['terms'] as &$taxonomy_terms ) {
 				foreach ( is_array( $taxonomy_terms ) ? $taxonomy_terms : [] as $index => $term_info ) {
-					if ( is_array( $term_info ) && ( ! empty( $term_info['yoast_seo'] ) || ! empty( $term_info['seo_meta'] ) ) ) {
+					if ( is_array( $term_info ) && ( ! empty( $term_info['yoast_seo'] ) || ! empty( $term_info['seo_meta'] ) || ! empty( $term_info['tsf_seo'] ) ) ) {
 						$taxonomy_terms[ $index ] = \RockStarLab\ImportExport\Helper\Seo_Fields::map_term_seo_urls( $term_info, $map_url );
 					}
 				}

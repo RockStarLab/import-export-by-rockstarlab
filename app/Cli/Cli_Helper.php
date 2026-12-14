@@ -482,7 +482,7 @@ class Cli_Helper {
 	 * @param array  $extra  Extra fields (file path).
 	 */
 	public static function finish( array $result, $format, array $extra = [] ) {
-		$row    = array_intersect_key( $result, array_flip( [ 'job_id', 'operation', 'content_type', 'job_name', 'status', 'total', 'processed', 'success', 'failed', 'skipped', 'remote_upload' ] ) ) + $extra;
+		$row    = array_intersect_key( $result, array_flip( [ 'job_id', 'operation', 'content_type', 'job_name', 'status', 'total', 'processed', 'success', 'failed', 'skipped', 'remote_upload', 'destinations' ] ) ) + $extra;
 		if ( ! empty( $result['media_errors'] ) ) {
 			$row['media_errors'] = (int) $result['media_errors'];
 		}

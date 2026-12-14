@@ -255,7 +255,8 @@ abstract class Abstract_Importer implements Importer_Interface {
 		// Detect UI format: array of objects with 'source_field' / 'target_field' keys.
 		$is_ui_format = isset( $mapping[0] ) && is_array( $mapping[0] ) && array_key_exists( 'source_field', $mapping[0] );
 
-		// Normalise to a flat [ source => target ] map.
+		// Normalise to a list of [ source, target ] pairs: one column may feed several fields
+		// (Title to post_title and, through a function, to categories).
 		// Also collect taxonomy_format and transformations per target field.
 		$flat_map         = [];
 		$taxonomy_formats = []; // [ target_field => 'name'|'slug'|'id' ]
@@ -265,7 +266,7 @@ abstract class Abstract_Importer implements Importer_Interface {
 				$src = $entry['source_field'] ?? '';
 				$tgt = $entry['target_field'] ?? '';
 				if ( '' !== $src && '' !== $tgt ) {
-					$flat_map[ $src ] = $tgt;
+					$flat_map[]       = [ $src, $tgt ];
 					if ( ! empty( $entry['taxonomy_format'] ) ) {
 						$taxonomy_formats[ $tgt ] = $entry['taxonomy_format'];
 					}
@@ -279,7 +280,7 @@ abstract class Abstract_Importer implements Importer_Interface {
 			// Legacy format already is flat.
 			foreach ( $mapping as $src => $tgt ) {
 				if ( is_string( $src ) && is_string( $tgt ) && '' !== $src && '' !== $tgt ) {
-					$flat_map[ $src ] = $tgt;
+					$flat_map[] = [ $src, $tgt ];
 				}
 			}
 		}
@@ -293,7 +294,7 @@ abstract class Abstract_Importer implements Importer_Interface {
 		foreach ( $raw_data as $item ) {
 			$prepared_item = [];
 
-			foreach ( $flat_map as $source_field => $target_field ) {
+			foreach ( $flat_map as list( $source_field, $target_field ) ) {
 				if ( isset( $item[ $source_field ] ) ) {
 					$value = $item[ $source_field ];
 

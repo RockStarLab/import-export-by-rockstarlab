@@ -1,5 +1,10 @@
 import syncButtonBusy from '../utils/sync-button-busy';
 import TabProgress from '../utils/tab-progress';
+import {
+	responseConflicts,
+	conflictSelection,
+	conflictsHtml,
+} from '../utils/sync-conflicts';
 import { __ } from '@wordpress/i18n';
 /**
  * Post Sync Module
@@ -132,10 +137,10 @@ const PostSync = {
 	/**
 	 * Sync content (push or pull)
 	 */
-	syncContent( direction ) {
+	syncContent( direction, onlyIds = null, overwrite = false ) {
 		const $ = jQuery;
 		const siteId = $( '#rsl-ie-sync-site-select' ).val();
-		const postIds = this.getSelectedPostIds();
+		const postIds = onlyIds || this.getSelectedPostIds();
 
 		if ( ! siteId ) {
 			alert( window.rslIeData.i18n.selectSite );
@@ -167,7 +172,8 @@ const PostSync = {
 			.replace( '%2$s', siteName )
 			.replace( '%3$s', postIds.length );
 
-		if ( ! confirm( message ) ) {
+		// "Push anyway" / "Pull anyway" was already a confirmation.
+		if ( ! overwrite && ! confirm( message ) ) {
 			return;
 		}
 
@@ -258,6 +264,7 @@ const PostSync = {
 			nonce: nonce,
 			site_id: siteId,
 			post_ids: postIds,
+			...( overwrite ? { overwrite_changed: 1 } : {} ),
 		};
 
 		$.ajax( {
@@ -319,6 +326,17 @@ const PostSync = {
 							successMsg += `<br>${ syncedImagesMsg }`;
 						}
 
+						const conflicts = responseConflicts( response );
+						if ( conflicts.length ) {
+							this.showConflicts(
+								direction,
+								response.message ||
+									response.data?.message ||
+									'',
+								conflicts
+							);
+							return;
+						}
 						this.showResult( 'success', successMsg );
 					}, 800 );
 				} else {
@@ -413,6 +431,34 @@ const PostSync = {
 		}
 
 		$( '.rsl-ie-progress-text' ).html( progressText );
+	},
+
+	/**
+	 * Records not overwritten because they changed after the last sync, with "Push anyway" /
+	 * "Pull anyway". The dialog stays open.
+	 *
+	 * @param {string} direction push or pull.
+	 * @param {string} message   Result message.
+	 * @param {Array}  conflicts Skipped records.
+	 */
+	showConflicts( direction, message, conflicts ) {
+		TabProgress.finish( 'sync', 'completed' );
+		const $ = jQuery;
+		const $result = $( '#rsl-ie-sync-result' );
+		$result
+			.removeClass( 'notice-success notice-error' )
+			.addClass( 'notice notice-warning' )
+			.html( conflictsHtml( direction, message, conflicts ) )
+			.fadeIn( 200 );
+		$result.find( '.rsl-ie-sync-overwrite' ).one( 'click', ( event ) => {
+			$( event.currentTarget ).prop( 'disabled', true );
+			$result.removeClass( 'notice-warning' ).hide();
+			this.syncContent(
+				direction,
+				conflictSelection( direction, conflicts ).postIds,
+				true
+			);
+		} );
 	},
 
 	/**

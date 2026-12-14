@@ -5481,7 +5481,7 @@ class Post_Exporter extends Abstract_Exporter {
 			}
 
 			// Yoast / Rank Math settings of the term (titles, descriptions, social images).
-			$item += array_intersect_key( \RockStarLab\ImportExport\Helper\Seo_Fields::add_term_seo_to_payload( [], $term, $taxonomy ), [ 'yoast_seo' => 1, 'seo_meta' => 1 ] );
+			$item += array_intersect_key( \RockStarLab\ImportExport\Helper\Seo_Fields::add_term_seo_to_payload( [], $term, $taxonomy ), [ 'yoast_seo' => 1, 'seo_meta' => 1, 'tsf_seo' => 1 ] );
 
 			$out[] = $item;
 		}

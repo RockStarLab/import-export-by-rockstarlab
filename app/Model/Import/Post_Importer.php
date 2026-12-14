@@ -669,6 +669,17 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			}
 		}
 
+		// The Yoast SEO fields of import step 4 name the meta key without its "_"
+		// ("yoast_wpseo_title" is "_yoast_wpseo_title"): store them as Yoast does.
+		foreach ( array_keys( $item ) as $key ) {
+			if ( is_string( $key ) && 0 === strpos( $key, 'yoast_wpseo_' ) ) {
+				if ( ! array_key_exists( '_' . $key, $item ) ) {
+					$item[ '_' . $key ] = $item[ $key ];
+				}
+				unset( $item[ $key ] );
+			}
+		}
+
 		// ── Pass 3: Portable meta keys (leading underscore) ───────────────────
 		// Some exporters (including this plugin) produce "portable" meta columns
 		// without a `meta_` prefix for keys that already start with `_` (Yoast SEO,
@@ -814,6 +825,18 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$this->dry_run_change     = null;
 		if ( $this->is_job_cancelled() ) {
 			return new \WP_Error( 'import_cancelled', __( 'Import cancelled.', 'import-export-by-rockstarlab' ) );
+		}
+
+		// SEO values moved to another SEO plugin: variables that plugin does not have (Seo_Convert).
+		$seo_notes = \RockStarLab\ImportExport\Helper\Seo_Convert::NOTES_KEY;
+		if ( is_array( $item ) && array_key_exists( $seo_notes, $item ) ) {
+			foreach ( (array) $item[ $seo_notes ] as $note ) {
+				if ( is_string( $note ) && '' !== $note ) {
+					/* translators: 1: row number, 2: problem. */
+					$this->log_warning( sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $this->current_row, $note ) );
+				}
+			}
+			unset( $item[ $seo_notes ] );
 		}
 
 		// Sanitize data
@@ -1437,6 +1460,24 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 
 
 	/**
+	 * A featured_image_id column alone (the export writes one) sets the featured image when the ID is an
+	 * image attachment of this site. featured_image and featured_image_url in the same row win.
+	 *
+	 * @param array $item Post data.
+	 * @return array
+	 */
+	private function featured_image_from_id( $item ) {
+		if ( ! empty( $item['featured_image'] ) || empty( $item['featured_image_id'] ) || ! is_numeric( $item['featured_image_id'] ) ) {
+			return $item;
+		}
+		$id = (int) $item['featured_image_id'];
+		if ( $id > 0 && 'attachment' === get_post_type( $id ) && wp_attachment_is_image( $id ) ) {
+			$item['featured_image'] = $id;
+		}
+		return $item;
+	}
+
+	/**
 	 * Create new post
 	 *
 	 * @param array $item Post data
@@ -1447,6 +1488,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		if ( empty( $item['featured_image'] ) && ! empty( $item['featured_image_url'] ) ) {
 			$item['featured_image'] = $item['featured_image_url'];
 		}
+		$item = $this->featured_image_from_id( $item );
 		$item = $this->first_featured_image( $item );
 
 		$post_data = $this->prepare_post_data( $item );
@@ -1618,6 +1660,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		if ( empty( $item['featured_image'] ) && ! empty( $item['featured_image_url'] ) ) {
 			$item['featured_image'] = $item['featured_image_url'];
 		}
+		$item = $this->featured_image_from_id( $item );
 		$item = $this->first_featured_image( $item );
 
 		// Updates are partial: only columns present in the row change. Creation
@@ -3178,6 +3221,31 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			'subtype'     => '' === $type || 'any' === $type ? 'post' : $type,
 			'id'          => (int) $post_id,
 		];
+	}
+
+	/**
+	 * Map the source rows, then turn SEO values mapped to the fields of another SEO plugin
+	 * (a Yoast SEO file on a Rank Math site) into the format of that plugin.
+	 *
+	 * @param array $raw_data Source rows.
+	 * @param array $mapping  Mapping.
+	 * @return array
+	 */
+	public function prepare( $raw_data, $mapping = [] ) {
+		$prepared = parent::prepare( $raw_data, $mapping );
+		if ( empty( $mapping ) || ! is_array( $mapping ) || ! is_array( $raw_data ) || ! is_array( $prepared ) || $prepared === $raw_data ) {
+			return $prepared;
+		}
+		return \RockStarLab\ImportExport\Helper\Seo_Convert::convert_rows( $raw_data, $prepared, $mapping );
+	}
+
+	/**
+	 * Whether this import downloads media files of other sites (SEO image fields of field plugins).
+	 *
+	 * @return bool
+	 */
+	public function downloads_media() {
+		return (bool) $this->get_option( 'auto_import_media', false );
 	}
 
 	/**
@@ -4771,7 +4839,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		}
 
 		// Yoast / Rank Math settings of the term; social images point at the local copies.
-		if ( $term_id > 0 && ( ! empty( $term_data['yoast_seo'] ) || ! empty( $term_data['seo_meta'] ) ) ) {
+		if ( $term_id > 0 && ( ! empty( $term_data['yoast_seo'] ) || ! empty( $term_data['seo_meta'] ) || ! empty( $term_data['tsf_seo'] ) ) ) {
 			\RockStarLab\ImportExport\Helper\Seo_Fields::apply_synced_term_seo(
 				$term_id,
 				$taxonomy,

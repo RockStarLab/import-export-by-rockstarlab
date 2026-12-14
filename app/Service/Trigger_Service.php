@@ -24,6 +24,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * Post and order events are debounced: many events within the delay start one job.
  * A trigger never starts a second job while its previous job is still running.
+ *
+ * Add-ons can add their own events (filter rsl_ie_trigger_events) with their own
+ * settings (rsl_ie_trigger_settings), queue runs with queue() and prepare each run
+ * (rsl_ie_trigger_before_run / rsl_ie_trigger_after_run). An event whose add-on is
+ * missing or unavailable never runs its job; the reason goes to last_result.
  */
 class Trigger_Service {
 	const OPTION          = 'rsl_ie_triggers';
@@ -35,6 +40,43 @@ class Trigger_Service {
 	const MIN_INTERVAL    = 60;
 	const AUTH_FAIL_LIMIT = 20;
 	const EVENTS          = [ 'webhook', 'post_published', 'woo_order_created', 'file_changed' ];
+
+	/**
+	 * Events added by add-ons: key => label, available (true or WP_Error with the reason),
+	 * form (shown in the New trigger form). Keys are lowercase, up to 40 characters,
+	 * and never replace a built-in event.
+	 *
+	 * @return array
+	 */
+	public static function extra_events() {
+		/**
+		 * Add trigger events.
+		 *
+		 * @param array $events Event key => [ label, available, form ].
+		 */
+		$raw = apply_filters( 'rsl_ie_trigger_events', [] );
+		$out = [];
+		foreach ( is_array( $raw ) ? $raw : [] as $key => $def ) {
+			if ( ! is_string( $key ) || ! preg_match( '/^[a-z0-9_]{1,40}$/', $key ) || in_array( $key, self::EVENTS, true ) || ! is_array( $def ) ) {
+				continue;
+			}
+			$out[ $key ] = [
+				'label'     => isset( $def['label'] ) && is_string( $def['label'] ) ? $def['label'] : $key,
+				'available' => isset( $def['available'] ) && is_wp_error( $def['available'] ) ? $def['available'] : true,
+				'form'      => ! empty( $def['form'] ),
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * Every event a trigger can use now: built-in ones and those of active add-ons.
+	 *
+	 * @return string[]
+	 */
+	public static function event_keys() {
+		return array_merge( self::EVENTS, array_keys( self::extra_events() ) );
+	}
 
 	/** Register hooks. */
 	public static function init() {
@@ -114,8 +156,13 @@ class Trigger_Service {
 			return $this->error( 'trigger_limit', __( 'You have reached the limit of triggers. Delete one you no longer need.', 'import-export-by-rockstarlab' ), 409 );
 		}
 		$event = (string) ( $input['event'] ?? '' );
-		if ( ! in_array( $event, self::EVENTS, true ) ) {
-			return $this->error( 'trigger_event', __( 'Choose what starts the job.', 'import-export-by-rockstarlab' ) );
+		if ( ! in_array( $event, self::event_keys(), true ) ) {
+			/* translators: %s: list of events. */
+			return $this->error( 'trigger_event', sprintf( __( 'Choose what starts the job. Available events: %s.', 'import-export-by-rockstarlab' ), implode( ', ', self::event_keys() ) ) );
+		}
+		$extra = self::extra_events()[ $event ] ?? null;
+		if ( $extra && is_wp_error( $extra['available'] ) ) {
+			return $extra['available'];
 		}
 		$source = $this->validate_source( (int) ( $input['source_job_id'] ?? 0 ), $event );
 		if ( is_wp_error( $source ) ) {
@@ -141,6 +188,7 @@ class Trigger_Service {
 			'runs'          => 0,
 			'jobs'          => [],
 			'allow_file_url' => false,
+			'settings'      => [],
 			'created_at'    => $now,
 			'updated_at'    => $now,
 		];
@@ -149,6 +197,15 @@ class Trigger_Service {
 		}
 		if ( 'woo_order_created' === $event && ! class_exists( 'WooCommerce' ) ) {
 			return $this->error( 'trigger_woocommerce', __( 'WooCommerce is not active on this site.', 'import-export-by-rockstarlab' ) );
+		}
+		if ( $extra ) {
+			$settings = $this->event_settings( $event, $input['settings'] ?? [], [], $source );
+			if ( is_wp_error( $settings ) ) {
+				return $settings;
+			}
+			$trigger['settings'] = $settings;
+		} elseif ( ! empty( $input['settings'] ) ) {
+			return $this->error( 'trigger_settings', __( 'This event has no settings.', 'import-export-by-rockstarlab' ) );
 		}
 		if ( ! empty( $input['allow_file_url'] ) ) {
 			if ( 'webhook' !== $event || 'import' !== $source->type ) {
@@ -219,6 +276,24 @@ class Trigger_Service {
 		if ( isset( $input['delay'] ) ) {
 			$t['delay'] = $this->clean_delay( $input['delay'], $t['event'] );
 		}
+		if ( isset( $input['settings'] ) ) {
+			if ( ! in_array( $t['event'], self::EVENTS, true ) ) {
+				$extra = self::extra_events()[ $t['event'] ] ?? null;
+				if ( ! $extra ) {
+					return $this->unavailable();
+				}
+				if ( is_wp_error( $extra['available'] ) ) {
+					return $extra['available'];
+				}
+				$settings = $this->event_settings( $t['event'], $input['settings'], (array) $t['settings'], rsl_ie()->Model->job->find( (int) $t['source_job_id'] ) );
+				if ( is_wp_error( $settings ) ) {
+					return $settings;
+				}
+				$t['settings'] = $settings;
+			} elseif ( ! empty( $input['settings'] ) ) {
+				return $this->error( 'trigger_settings', __( 'This event has no settings.', 'import-export-by-rockstarlab' ) );
+			}
+		}
 		$t['updated_at'] = gmdate( 'Y-m-d H:i:s' );
 		$all[ $id ]      = $t;
 		$this->store( self::OPTION, $all );
@@ -239,6 +314,12 @@ class Trigger_Service {
 		unset( $all[ $id ] );
 		$this->store( self::OPTION, $all );
 		wp_clear_scheduled_hook( self::RUN_HOOK, [ $id ] );
+		/**
+		 * A trigger was deleted (add-ons drop their own state for it).
+		 *
+		 * @param string $id Trigger ID.
+		 */
+		do_action( 'rsl_ie_trigger_deleted', $id );
 		return [
 			'deleted'    => true,
 			'trigger_id' => $id,
@@ -300,6 +381,16 @@ class Trigger_Service {
 			if ( 'active' !== $t['status'] && 'manual' !== $reason ) {
 				return $this->finish( $t, $reason, $this->error( 'trigger_paused', __( 'This trigger is paused.', 'import-export-by-rockstarlab' ), 409 ) );
 			}
+			if ( ! in_array( $t['event'], self::EVENTS, true ) ) {
+				// An add-on event: never run the job when the add-on is gone or says it cannot (license, WooCommerce).
+				$extra = self::extra_events()[ $t['event'] ] ?? null;
+				if ( ! $extra ) {
+					return $this->finish( $t, $reason, $this->unavailable() );
+				}
+				if ( is_wp_error( $extra['available'] ) ) {
+					return $this->finish( $t, $reason, $extra['available'] );
+				}
+			}
 			$last = $t['last_job_id'] ? rsl_ie()->Model->job->find( (int) $t['last_job_id'] ) : null;
 			if ( $last && in_array( $last->status, [ 'pending', 'processing', 'paused' ], true ) ) {
 				return $this->finish( $t, $reason, $this->error( 'trigger_overlap', __( 'The previous job of this trigger is still running.', 'import-export-by-rockstarlab' ), 409 ) );
@@ -307,14 +398,38 @@ class Trigger_Service {
 			if ( in_array( $reason, [ 'webhook', 'webhook_file', 'manual' ], true ) && $t['last_run_at'] && time() - strtotime( $t['last_run_at'] . ' UTC' ) < self::MIN_INTERVAL ) {
 				return $this->finish( $t, $reason, $this->error( 'trigger_too_soon', __( 'This trigger ran less than a minute ago. Try again later.', 'import-export-by-rockstarlab' ), 429 ) );
 			}
-			$context = Execution_Context::from_storage( (int) $t['created_by'], get_current_blog_id() );
-			$result  = is_wp_error( $context ) ? $context : $context->run(
-				static function () use ( $t, $file_url ) {
-					return ( new Schedule_Source_Service() )->execute( (int) $t['source_job_id'], 'trigger:' . $t['trigger_id'] . ':' . wp_generate_uuid4(), '', (string) $file_url, 'trigger' );
+			/**
+			 * Last check before the job starts; an add-on may refuse (WP_Error) or prepare the run.
+			 * When it does not refuse, rsl_ie_trigger_after_run always follows.
+			 *
+			 * @param true|\WP_Error $ready  True to run.
+			 * @param array          $t      Trigger.
+			 * @param string         $reason manual|webhook|webhook_file|event|file.
+			 */
+			$ready = apply_filters( 'rsl_ie_trigger_before_run', true, $t, $reason );
+			if ( is_wp_error( $ready ) ) {
+				return $this->finish( $t, $reason, $ready );
+			}
+			$result = $this->error( 'trigger_no_job', __( 'The source job could not be started.', 'import-export-by-rockstarlab' ), 500 );
+			try {
+				$context = Execution_Context::from_storage( (int) $t['created_by'], get_current_blog_id() );
+				$result  = is_wp_error( $context ) ? $context : $context->run(
+					static function () use ( $t, $file_url ) {
+						return ( new Schedule_Source_Service() )->execute( (int) $t['source_job_id'], 'trigger:' . $t['trigger_id'] . ':' . wp_generate_uuid4(), '', (string) $file_url, 'trigger' );
+					}
+				);
+				if ( ! is_wp_error( $result ) && empty( $result['job_id'] ) ) {
+					$result = $this->error( 'trigger_no_job', __( 'The source job could not be started.', 'import-export-by-rockstarlab' ), 500 );
 				}
-			);
-			if ( ! is_wp_error( $result ) && empty( $result['job_id'] ) ) {
-				$result = $this->error( 'trigger_no_job', __( 'The source job could not be started.', 'import-export-by-rockstarlab' ), 500 );
+			} finally {
+				/**
+				 * The run of a trigger ended: started a job (array with job_id) or failed (WP_Error).
+				 *
+				 * @param array           $t      Trigger.
+				 * @param string          $reason Reason.
+				 * @param array|\WP_Error $result Result.
+				 */
+				do_action( 'rsl_ie_trigger_after_run', $t, $reason, $result );
 			}
 			return $this->finish( $t, $reason, $result );
 		} finally {
@@ -815,8 +930,26 @@ class Trigger_Service {
 			'last_result'   => self::result_label( (string) $t['last_result'] ),
 			'runs'          => (int) $t['runs'],
 			'allow_file_url' => ! empty( $t['allow_file_url'] ),
+			'settings'      => (object) ( is_array( $t['settings'] ) ? $t['settings'] : [] ),
 			'created_at'    => $t['created_at'],
 		];
+	}
+
+	/**
+	 * Active triggers of one event (internal view), for add-ons that listen to their own event.
+	 *
+	 * @param string $event Event key.
+	 * @return array[]
+	 */
+	public function active_for_event( $event ) {
+		return array_values(
+			array_filter(
+				$this->all(),
+				static function ( $t ) use ( $event ) {
+					return 'active' === $t['status'] && $event === $t['event'];
+				}
+			)
+		);
 	}
 
 	/**
@@ -824,7 +957,7 @@ class Trigger_Service {
 	 *
 	 * @param string $id Trigger ID.
 	 */
-	private function queue( $id ) {
+	public function queue( $id ) {
 		if ( wp_next_scheduled( self::RUN_HOOK, [ $id ] ) ) {
 			return;
 		}
@@ -851,9 +984,20 @@ class Trigger_Service {
 			'rsl_ie_trigger_no_job'           => __( 'The source job could not be started', 'import-export-by-rockstarlab' ),
 			'rsl_ie_trigger_file_unreachable' => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
 			'rsl_ie_trigger_file_http'        => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
+			'rsl_ie_trigger_event_unavailable' => __( 'Not started: the event of this trigger is not available (the add-on that provides it is not active)', 'import-export-by-rockstarlab' ),
 		];
 		if ( isset( $labels[ $code ] ) ) {
 			return $labels[ $code ];
+		}
+		/**
+		 * Readable text for a last-result code of an add-on.
+		 *
+		 * @param string $label Label, empty when unknown.
+		 * @param string $code  Code.
+		 */
+		$label = (string) apply_filters( 'rsl_ie_trigger_result_label', '', $code );
+		if ( '' !== $label ) {
+			return $label;
 		}
 		return trim( str_replace( [ 'rsl_ie_trigger_', 'rsl_ie_', '_' ], [ '', '', ' ' ], $code ) );
 	}
@@ -871,7 +1015,8 @@ class Trigger_Service {
 		if ( isset( $all[ $t['trigger_id'] ] ) ) {
 			$x = &$all[ $t['trigger_id'] ];
 			// A refused call (previous job running, too soon, paused, busy) must not hide the result of the last real run.
-			$refused = is_wp_error( $result ) && in_array( $result->get_error_code(), [ 'rsl_ie_trigger_overlap', 'rsl_ie_trigger_too_soon', 'rsl_ie_trigger_paused', 'rsl_ie_trigger_busy' ], true );
+			$data    = is_wp_error( $result ) ? $result->get_error_data() : null;
+			$refused = is_wp_error( $result ) && ( in_array( $result->get_error_code(), [ 'rsl_ie_trigger_overlap', 'rsl_ie_trigger_too_soon', 'rsl_ie_trigger_paused', 'rsl_ie_trigger_busy' ], true ) || ! empty( $data['refusal'] ) );
 			if ( ! $refused ) {
 				$x['last_result'] = is_wp_error( $result ) ? $result->get_error_code() : 'started';
 			}
@@ -1049,6 +1194,7 @@ class Trigger_Service {
 					'runs'          => 0,
 					'jobs'          => [],
 					'allow_file_url' => false,
+					'settings'      => [],
 					'name'          => $id,
 					'created_by'    => 0,
 					'created_at'    => '',
@@ -1136,6 +1282,38 @@ class Trigger_Service {
 			return;
 		}
 		update_option( $name, $value, false );
+	}
+
+	/**
+	 * Settings of an add-on event, checked by the add-on.
+	 *
+	 * @param string      $event    Event.
+	 * @param mixed       $raw      Settings from the caller.
+	 * @param array       $current  Saved settings (update) or empty (create).
+	 * @param object|null $source   Source job.
+	 * @return array|\WP_Error
+	 */
+	private function event_settings( $event, $raw, array $current, $source ) {
+		/**
+		 * Check and clean the settings of an add-on event.
+		 *
+		 * @param array|\WP_Error $settings Cleaned settings or the reason they are refused.
+		 * @param string          $event    Event.
+		 * @param mixed           $raw      Settings from the form, CLI or ability.
+		 * @param array           $current  Saved settings (on update).
+		 * @param object|null     $source   Source job.
+		 */
+		$settings = apply_filters( 'rsl_ie_trigger_settings', $this->unavailable(), $event, is_array( $raw ) || is_object( $raw ) ? (array) $raw : [], $current, $source );
+		return is_array( $settings ) || is_wp_error( $settings ) ? $settings : $this->unavailable();
+	}
+
+	/**
+	 * The event of a trigger is not available.
+	 *
+	 * @return \WP_Error
+	 */
+	private function unavailable() {
+		return $this->error( 'trigger_event_unavailable', __( 'This event is not available: the add-on that provides it is not active.', 'import-export-by-rockstarlab' ), 403 );
 	}
 
 	/**
