@@ -213,6 +213,23 @@ class Sync_Catalog {
 			),
 			true
 		);
+		// A record changed on the receiving site after the last sync is skipped, not overwritten.
+		$conflict  = Workflow_Schemas::object(
+			[
+				'post_id'    => $n,
+				'remote_id'  => $n,
+				'title'      => $s,
+				'changed_at' => $s + [ 'description' => 'When the record was changed on the receiving site (UTC, ISO 8601); empty when unknown.' ],
+				'changed_by' => $s + [ 'description' => 'Display name of the user who changed it; empty for an automated process (import, schedule, another plugin) or a change received from a third site.' ],
+				'via'        => Workflow_Schemas::string( [ '', 'edit', 'sync' ] ),
+				'message'    => $s,
+			]
+		);
+		$conflicts = Workflow_Schemas::items( $conflict, 1000 ) + [ 'description' => 'Records skipped because they were changed on the receiving site (the other site for a push, this site for a pull) after the last sync. post_id is the ID on this site, remote_id on the other site. Repeat the call for them with overwrite_changed: true to overwrite.' ];
+		$overwrite = [
+			'type'        => 'boolean',
+			'description' => 'Default false: a record changed on the receiving site after the last sync is skipped and returned in conflicts. true overwrites it. A receiving site with a plugin version without this check is always overwritten, as before.',
+		];
 		// The result can hold more posts than the 50 selected: translations (Polylang) and grouped
 		// children travel with them.
 		$result = Workflow_Schemas::object(
@@ -220,6 +237,7 @@ class Sync_Catalog {
 				'job_id'        => $id,
 				'message'       => $s,
 				'images_synced' => $n,
+				'conflicts'     => $conflicts,
 				'result'        => Workflow_Schemas::object(
 					[
 						'direction'     => $s,
@@ -228,6 +246,8 @@ class Sync_Catalog {
 						'created'       => $n,
 						'updated'       => $n,
 						'failed'        => $n,
+						'skipped'       => $n,
+						'conflicts'     => $conflicts,
 						'images_synced' => $n,
 						'image_map'     => array_merge( $map, [ 'maxProperties' => 1000 ] ),
 						'variation_map' => [
@@ -255,12 +275,13 @@ class Sync_Catalog {
 		$add(
 			'sync-push',
 			'push_content',
-			'Synchronously push up to 50 local posts/pages with metadata, ACF, comments, taxonomy relationships and media. post_mapping is local ID to remote ID (null means automatic/new). Returns a history job and maps. This may outlast an HTTP timeout; inspect job history before retrying. No automatic retry or pause/resume for this operation. With Polylang and PRO, with_translations (default true) also sends the translations of the selected posts and links them on the other site.',
+			'Synchronously push up to 50 local posts/pages with metadata, ACF, comments, taxonomy relationships and media. post_mapping is local ID to remote ID (null means automatic/new). Returns a history job and maps. This may outlast an HTTP timeout; inspect job history before retrying. No automatic retry or pause/resume for this operation. With Polylang and PRO, with_translations (default true) also sends the translations of the selected posts and links them on the other site. A post changed on the other site after the last sync is not overwritten: it is skipped and listed in conflicts (who changed it and when); pass overwrite_changed: true to push it anyway.',
 			Workflow_Schemas::object(
 				$selection + [
 					'post_mapping'      => $map,
 					'hierarchy'         => \RockStarLab\ImportExport\Service\Sync_Hierarchy::schema(),
 					'with_translations' => [ 'type' => 'boolean' ],
+					'overwrite_changed' => $overwrite,
 				],
 				[ 'site_id', 'post_type', 'post_ids' ]
 			),
@@ -274,12 +295,13 @@ class Sync_Catalog {
 		$add(
 			'sync-pull',
 			'pull_content',
-			'Synchronously pull up to 50 remote posts/pages. post_ids are remote IDs; optional post_mapping is local ID to remote ID and must cover the same selection. Without it, existing slug/original-ID matches are updated. Preserves comments, metadata, media and hierarchy. Returns a history job and maps; inspect history after a timeout before retrying. No automatic retry or pause/resume. With Polylang and PRO on both sites, with_translations (default true) also pulls the translations of the selected posts.',
+			'Synchronously pull up to 50 remote posts/pages. post_ids are remote IDs; optional post_mapping is local ID to remote ID and must cover the same selection. Without it, existing slug/original-ID matches are updated. Preserves comments, metadata, media and hierarchy. Returns a history job and maps; inspect history after a timeout before retrying. No automatic retry or pause/resume. With Polylang and PRO on both sites, with_translations (default true) also pulls the translations of the selected posts. A local post changed here after the last sync is not overwritten: it is skipped and listed in conflicts; pass overwrite_changed: true to pull it anyway.',
 			Workflow_Schemas::object(
 				$selection + [
 					'post_mapping'      => $pull_map,
 					'hierarchy'         => \RockStarLab\ImportExport\Service\Sync_Hierarchy::pull_schema(),
 					'with_translations' => [ 'type' => 'boolean' ],
+					'overwrite_changed' => $overwrite,
 				],
 				[ 'site_id', 'post_type', 'post_ids' ]
 			),

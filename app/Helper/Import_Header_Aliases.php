@@ -58,7 +58,7 @@ class Import_Header_Aliases {
 			'is_sticky'              => [ 'wp:is_sticky' ],
 			'post_modified'          => [ 'post modified date', 'modified date', 'modified', 'last modified', 'updated at', 'updatedat', 'date modified' ],
 			'post_excerpt'           => [ 'excerpt', 'descr', 'custom_excerpt', 'custom excerpt', 'excerpt:encoded', 'excerpt.rendered' ],
-			'product_cat'            => [ 'categories', 'category', 'product categories', 'product category', 'category_names', 'category names', 'g:product_type', 'google_product_category' ],
+			'product_cat'            => [ 'categories', 'category', 'product categories', 'product category', 'category_names', 'category names', 'g:product_type' ],
 			'product_tag'            => [ 'tags', 'tag', 'product tags', 'tag_names', 'tag names' ],
 			'product_brand'          => [ 'brands', 'brand', 'product brand' ],
 			'product_url'            => [ 'external url', 'product url' ],
@@ -112,6 +112,45 @@ class Import_Header_Aliases {
 			'move_to_taxonomy'       => [ 'move to taxonomy', 'move to', 'new taxonomy', 'change taxonomy' ],
 			'parent_slug'            => [ 'parent slug', 'parent category', 'parent name' ],
 			'image_url'              => [ 'image', 'thumbnail', 'category image', 'image url', 'image src' ],
+		] + self::seo_plugin_headers();
+	}
+
+	/**
+	 * Columns of All in One SEO, SEOPress and The SEO Framework (see Seo_Plugin_Fields) named by the
+	 * post meta keys these plugins use, as other export tools write them. A column takes the field
+	 * only when the plugin is active (the field exists on the import screen).
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function seo_plugin_headers() {
+		return [
+			'aioseo_title'                 => [ '_aioseo_title' ],
+			'aioseo_description'           => [ '_aioseo_description' ],
+			'aioseo_og_title'              => [ '_aioseo_og_title' ],
+			'aioseo_og_description'        => [ '_aioseo_og_description' ],
+			'aioseo_twitter_title'         => [ '_aioseo_twitter_title' ],
+			'aioseo_twitter_description'   => [ '_aioseo_twitter_description' ],
+			'aioseo_keyphrase'             => [ '_aioseo_focus_keyword' ],
+			'seopress_title'               => [ '_seopress_titles_title' ],
+			'seopress_description'         => [ '_seopress_titles_desc' ],
+			'seopress_canonical'           => [ '_seopress_robots_canonical' ],
+			'seopress_noindex'             => [ '_seopress_robots_index' ],
+			'seopress_nofollow'            => [ '_seopress_robots_follow' ],
+			'seopress_og_title'            => [ '_seopress_social_fb_title' ],
+			'seopress_og_description'      => [ '_seopress_social_fb_desc' ],
+			'seopress_og_image'            => [ '_seopress_social_fb_img' ],
+			'seopress_twitter_title'       => [ '_seopress_social_twitter_title' ],
+			'seopress_twitter_description' => [ '_seopress_social_twitter_desc' ],
+			'seopress_twitter_image'       => [ '_seopress_social_twitter_img' ],
+			'seopress_keyphrase'           => [ '_seopress_analysis_target_kw' ],
+			'tsf_title'                    => [ '_genesis_title' ],
+			'tsf_description'              => [ '_genesis_description' ],
+			'tsf_canonical'                => [ '_genesis_canonical_uri' ],
+			'tsf_og_title'                 => [ '_open_graph_title' ],
+			'tsf_og_description'           => [ '_open_graph_description' ],
+			'tsf_twitter_title'            => [ '_twitter_title' ],
+			'tsf_twitter_description'      => [ '_twitter_description' ],
+			'tsf_social_image'             => [ '_social_image_url' ],
 		];
 	}
 
@@ -200,6 +239,8 @@ class Import_Header_Aliases {
 			'weak'          => self::WEAK,
 			'generic'       => self::GENERIC,
 			'prefixPattern' => self::PREFIX_PATTERN,
+			// SEO columns of a plugin that is not active go to the fields of the active one (Seo_Convert).
+			'seo'           => Seo_Convert::for_js(),
 		];
 	}
 
@@ -395,7 +436,8 @@ class Import_Header_Aliases {
 				if ( $is_weak !== $weak_pass ) {
 					continue;
 				}
-				$targets = $lookup[ $column ] ?? [];
+				// SEO columns of a plugin that is not active: the fields of the active SEO plugin.
+				$targets = array_merge( Seo_Convert::suggest_fields( $column, array_values( $columns ) ), $lookup[ $column ] ?? [] );
 				if ( $stripped !== $column ) {
 					// "g:sale_price", "attributes.slug": the name without the prefix, as a field or a synonym.
 					$targets = array_merge( $targets, [ $stripped ], $lookup[ $stripped ] ?? [] );
@@ -420,6 +462,11 @@ class Import_Header_Aliases {
 					$targets[] = $snake;
 				}
 				$field     = $pick( $targets );
+				if ( '' === $field ) {
+					// SEO column and no SEO plugin: a custom field with the same key (Seo_Convert::meta_target).
+					$seo_meta = Seo_Convert::meta_target( $column );
+					$field    = '' !== $seo_meta && empty( $taken[ $seo_meta ] ) ? $seo_meta : '';
+				}
 				if ( '' === $field ) {
 					continue;
 				}

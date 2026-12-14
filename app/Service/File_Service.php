@@ -1503,7 +1503,8 @@ class File_Service {
 			$access = ( new Migration_Service() )->authorize( $job );
 			return is_wp_error( $access ) ? $access : $job;
 		}
-		if ( ! $job || 'export' !== $job->type || 'completed' !== $job->status ) {
+		// A failed export keeps its file when only the delivery failed (HTTP POST destination).
+		if ( ! $job || 'export' !== $job->type || ! ( 'completed' === $job->status || ( 'failed' === $job->status && '' !== (string) $job->file_path ) ) ) {
 			return File_Store::error( 'export_not_ready', 409 );
 		}
 		$params     = json_decode( $job->parameters, true );

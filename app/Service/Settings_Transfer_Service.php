@@ -195,8 +195,9 @@ class Settings_Transfer_Service {
 			'when'      => (string) $s['when'],
 			'job_types' => array_values( (array) $s['job_types'] ),
 			'email'     => [
-				'enabled'    => (bool) $s['email']['enabled'],
-				'recipients' => array_values( (array) $s['email']['recipients'] ),
+				'enabled'       => (bool) $s['email']['enabled'],
+				'recipients'    => array_values( (array) $s['email']['recipients'] ),
+				'attach_export' => ! empty( $s['email']['attach_export'] ),
 			],
 			'slack'     => [ 'enabled' => (bool) $s['slack']['enabled'] ],
 			'webhook'   => [ 'enabled' => (bool) $s['webhook']['enabled'] ],
@@ -322,8 +323,12 @@ class Settings_Transfer_Service {
 				'post_types'     => array_values( $t['post_types'] ),
 				'delay'          => (int) $t['delay'],
 				'allow_file_url' => (bool) $t['allow_file_url'],
+				'settings'       => (array) ( $t['settings'] ?? [] ),
 				'source_job'     => (int) $t['source_job_id'],
 			];
+			if ( ! $out[ count( $out ) - 1 ]['settings'] ) {
+				unset( $out[ count( $out ) - 1 ]['settings'] );
+			}
 		}
 		return $out;
 	}
@@ -397,6 +402,10 @@ class Settings_Transfer_Service {
 			foreach ( $value as $key => $item ) {
 				$found = self::secret_in( is_string( $key ) ? $key : '' );
 				if ( '' === $found && 'public_feed' === $key && is_string( $item ) && self::token_like( $item ) ) {
+					$found = 'secret_value';
+				}
+				// An HTTP POST destination: its address (a Zapier or Make address works as a key) and the authorization header (stored reference or typed value).
+				if ( '' === $found && in_array( $key, [ 'http_post_url', 'http_post_secret', 'http_post_header_value' ], true ) && is_scalar( $item ) && '' !== (string) $item ) {
 					$found = 'secret_value';
 				}
 				if ( '' === $found ) {
@@ -837,8 +846,9 @@ class Settings_Transfer_Service {
 		}
 		if ( isset( $data['email'] ) && is_array( $data['email'] ) ) {
 			$input['email'] = [
-				'enabled'    => ! empty( $data['email']['enabled'] ),
-				'recipients' => is_array( $data['email']['recipients'] ?? null ) ? array_values( array_filter( array_slice( $data['email']['recipients'], 0, 20 ), 'is_string' ) ) : [],
+				'enabled'       => ! empty( $data['email']['enabled'] ),
+				'recipients'    => is_array( $data['email']['recipients'] ?? null ) ? array_values( array_filter( array_slice( $data['email']['recipients'], 0, 20 ), 'is_string' ) ) : [],
+				'attach_export' => ! empty( $data['email']['attach_export'] ),
 			];
 		}
 		foreach ( [ 'subject', 'message' ] as $key ) {
@@ -1227,7 +1237,7 @@ class Settings_Transfer_Service {
 				continue;
 			}
 			$event = is_string( $item['event'] ?? null ) ? $item['event'] : '';
-			if ( ! in_array( $event, Trigger_Service::EVENTS, true ) ) {
+			if ( ! in_array( $event, Trigger_Service::event_keys(), true ) ) {
 				$rows[] = $this->row( 'triggers', $name, $write ? 'failed' : 'skip', __( 'Unknown trigger event.', 'import-export-by-rockstarlab' ), $label );
 				continue;
 			}
@@ -1248,6 +1258,10 @@ class Settings_Transfer_Service {
 			}
 			if ( ! empty( $item['allow_file_url'] ) ) {
 				$input['allow_file_url'] = true;
+			}
+			// Settings of an add-on event (checked by the add-on when the trigger is created).
+			if ( isset( $item['settings'] ) && is_array( $item['settings'] ) && $item['settings'] ) {
+				$input['settings'] = $item['settings'];
 			}
 			if ( ! $write ) {
 				$note   = $source['note'] . ' ' . __( 'Arrives paused.', 'import-export-by-rockstarlab' ) . ( 'webhook' === $event ? ' ' . __( 'Gets a new token, shown once after loading.', 'import-export-by-rockstarlab' ) : '' );
@@ -1349,8 +1363,11 @@ class Settings_Transfer_Service {
 			return $this->error(
 				'source_unavailable',
 				sprintf(
-					/* translators: 1: reason, 2: " (host example.com)" or empty. */
-					__( 'Not transferred: %1$s%2$s, and settings files carry no logins, keys or tokens. Import from the full address here once and create the schedule or trigger from that job.', 'import-export-by-rockstarlab' ),
+					'export' === ( $def['source'] ?? '' )
+						/* translators: 1: reason, 2: " (host example.com)" or empty. */
+						? __( 'Not transferred: %1$s%2$s, and settings files carry no logins, keys or tokens. Run the export here once and enter the address of the receiver (Send to URL) and its header again, then create the schedule or trigger from that job.', 'import-export-by-rockstarlab' )
+						/* translators: 1: reason, 2: " (host example.com)" or empty. */
+						: __( 'Not transferred: %1$s%2$s, and settings files carry no logins, keys or tokens. Import from the full address here once and create the schedule or trigger from that job.', 'import-export-by-rockstarlab' ),
 					$secret_reasons[ $unavailable ],
 					/* translators: %s: host name. */
 					'' !== $host ? sprintf( __( ' (host %s)', 'import-export-by-rockstarlab' ), $host ) : ''

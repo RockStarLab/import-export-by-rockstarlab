@@ -402,6 +402,22 @@ class Init {
 					'elementor'   => \RockStarLab\ImportExport\Helper\Elementor_Fields::is_active(),
 					'woocommerce' => class_exists( 'WooCommerce' ),
 				),
+				/**
+				 * Step 2 notice texts for converted third-party exports, keyed by `converted_from`.
+				 * Each text may use %1$s source rows, %2$s products, %3$s variations.
+				 * Add-ons add their own source here; no FREE change is needed.
+				 *
+				 * @param array<string,string> $notices Notice text by source key.
+				 */
+				'conversionNotices'           => apply_filters(
+					'rsl_ie_conversion_notices',
+					array(
+						/* translators: 1: BigCommerce CSV rows, 2: products, 3: variations. */
+						'bigcommerce' => __( 'BigCommerce product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.', 'import-export-by-rockstarlab' ),
+						/* translators: 1: PrestaShop CSV rows, 2: products. */
+						'prestashop'  => __( 'PrestaShop product export detected: %1$s rows were converted into %2$s products. The PrestaShop export has no descriptions, combinations, gallery or weight: names, references, prices without tax, quantities, the default category and the cover image are imported, in the language of the admin who exported the file.', 'import-export-by-rockstarlab' ),
+					)
+				),
 				'i18n'                        => array(
 					// General
 					'skip'                              => __( 'Skip', 'import-export-by-rockstarlab' ),

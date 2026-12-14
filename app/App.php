@@ -81,6 +81,8 @@ class App {
 		new \RockStarLab\ImportExport\Helper\Chunk_Upload();
 		\RockStarLab\ImportExport\Service\Job_Runner::register();
 		\RockStarLab\ImportExport\Helper\Import_History::register();
+		// Content Sync: remember edits of synced posts, so a sync does not overwrite them silently.
+		\RockStarLab\ImportExport\Helper\Sync_Conflict::register();
 		// WP Recipe Maker recipes travel with the posts that show them.
 		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::register();
 		\RockStarLab\ImportExport\Service\Sync_TablePress::register();
@@ -88,6 +90,8 @@ class App {
 		\RockStarLab\ImportExport\Service\Pods_Fields::register();
 		// Field plugins added with the rsl_ie_field_providers filter (Meta Box, …).
 		\RockStarLab\ImportExport\Service\Field_Providers::register();
+		// All in One SEO, SEOPress and The SEO Framework as field plugins (Yoast and Rank Math have their own groups).
+		\RockStarLab\ImportExport\Helper\Seo_Plugin_Fields::register();
 		\RockStarLab\ImportExport\Service\Sync_LearnPress::register();
 		\RockStarLab\ImportExport\Service\Sync_BbPress::register();
 

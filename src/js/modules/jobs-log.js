@@ -590,10 +590,11 @@ const JobsLogModule = {
 		}
 
 		// Download (for exports)
+		// A failed export keeps its file when only the delivery (HTTP POST) failed.
 		if (
 			job.type === 'export' &&
 			job.file_path &&
-			job.status === 'completed'
+			( job.status === 'completed' || job.status === 'failed' )
 		) {
 			actions.push(
 				`<button class="button button-small job-action-download" title="${
@@ -1147,6 +1148,7 @@ const JobsLogModule = {
 					}
 				</table>
 				
+				${ this.renderJobDestinations( job ) }
 				${ this.renderJobErrors( job ) }
 				${ this.renderJobWarnings( job ) }
 				${
@@ -1243,6 +1245,38 @@ const JobsLogModule = {
 			} (${ warnings.length })</h3>
 			<ul class="job-warnings">${ items }</ul>
 		`;
+	},
+
+	/**
+	 * Where an export was sent (PRO: HTTP POST): address without secrets, answer and time.
+	 *
+	 * @param {Object} job Job details.
+	 * @return {string} HTML.
+	 */
+	renderJobDestinations( job ) {
+		const destinations =
+			job.result && 'object' === typeof job.result.destinations
+				? job.result.destinations
+				: null;
+		if ( ! destinations ) {
+			return '';
+		}
+		const items = Object.keys( destinations )
+			.map( ( key ) => destinations[ key ] )
+			.filter( ( d ) => d && d.message )
+			.map(
+				( d ) =>
+					`<li class="${
+						'failed' === d.status ? 'is-failed' : 'is-sent'
+					}">${ this.escapeHtml( String( d.message ) ) }</li>`
+			)
+			.join( '' );
+		return items
+			? `<h3>${ __(
+					'Delivery',
+					'import-export-by-rockstarlab'
+			  ) }</h3><ul class="job-warnings job-destinations">${ items }</ul>`
+			: '';
 	},
 
 	/**

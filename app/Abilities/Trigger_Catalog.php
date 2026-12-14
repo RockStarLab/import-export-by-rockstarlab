@@ -25,7 +25,10 @@ class Trigger_Catalog {
 			'pattern' => '^trg_[a-f0-9]{12}$',
 		];
 		$by_id   = Workflow_Schemas::object( [ 'trigger_id' => $id ], [ 'trigger_id' ] );
-		$events  = Workflow_Schemas::string( [ 'webhook', 'post_published', 'woo_order_created', 'file_changed' ] );
+		// Built-in events plus those of active add-ons (rsl_ie_trigger_events).
+		$events  = Workflow_Schemas::string( \RockStarLab\ImportExport\Service\Trigger_Service::event_keys() );
+		// Settings of add-on events; an add-on describes its keys with rsl_ie_trigger_definitions.
+		$settings = Workflow_Schemas::object( [] );
 		$types   = Workflow_Schemas::items(
 			[
 				'type'      => 'string',
@@ -56,6 +59,7 @@ class Trigger_Catalog {
 				'last_result'   => $s,
 				'runs'          => $n,
 				'allow_file_url' => $b,
+				'settings'      => [ 'type' => 'object' ],
 				'created_at'    => $s,
 				'token'         => $s,
 			],
@@ -93,6 +97,7 @@ class Trigger_Catalog {
 						'post_types'    => $types,
 						'delay'         => $delay,
 						'allow_file_url' => $b,
+						'settings'      => $settings,
 					],
 					[ 'source_job_id', 'event' ]
 				),
@@ -110,6 +115,7 @@ class Trigger_Catalog {
 						'post_types' => $types,
 						'delay'      => $delay,
 						'allow_file_url' => $b,
+						'settings'   => $settings,
 					],
 					[ 'trigger_id' ]
 				),
@@ -177,6 +183,11 @@ class Trigger_Catalog {
 				'idempotent'  => $contract[3] || 'trigger-delete' === $key,
 			];
 		}
-		return $out;
+		/**
+		 * Let add-ons describe their trigger events (settings keys, descriptions).
+		 *
+		 * @param array $out Ability name => contract.
+		 */
+		return apply_filters( 'rsl_ie_trigger_definitions', $out );
 	}
 }

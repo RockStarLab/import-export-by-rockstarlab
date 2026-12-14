@@ -290,6 +290,19 @@ class Job_Service {
 		if ( 'export' === $job->type && is_array( $result ) && is_array( $result['remote_upload'] ?? null ) ) {
 			$snapshot['remote_upload'] = array_intersect_key( $result['remote_upload'], array_flip( [ 'status', 'server', 'path', 'size', 'error' ] ) );
 		}
+		// Add-on destinations (PRO: HTTP POST): outcome and a line for people, never the address in full or a secret.
+		if ( 'export' === $job->type && is_array( $result ) && is_array( $result['destinations'] ?? null ) ) {
+			foreach ( $result['destinations'] as $name => $destination ) {
+				if ( is_string( $name ) && is_array( $destination ) && isset( $destination['status'] ) ) {
+					$snapshot['destinations'][] = [
+						'destination' => $name,
+						'status'      => (string) $destination['status'],
+						'code'        => (int) ( $destination['code'] ?? 0 ),
+						'message'     => (string) ( $destination['message'] ?? '' ),
+					];
+				}
+			}
+		}
 		return $snapshot;
 	}
 

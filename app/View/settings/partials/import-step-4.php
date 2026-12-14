@@ -99,6 +99,10 @@ defined( 'ABSPATH' ) || exit;
 				<span class="dashicons dashicons-saved" aria-hidden="true"></span>
 				<?php esc_html_e( 'Save as Template', 'import-export-by-rockstarlab' ); ?>
 			</button>
+			<button type="button" class="button-link rsl-ie-template-import-wpai" title="<?php esc_attr_e( 'Upload the .txt file of All Import > Settings > Templates > Export selected', 'import-export-by-rockstarlab' ); ?>">
+				<?php esc_html_e( 'Import WP All Import template', 'import-export-by-rockstarlab' ); ?>
+			</button>
+			<input type="file" class="rsl-ie-template-import-wpai-file" accept=".txt,.json,text/plain,application/json" hidden>
 		</div>
 		<div class="rsl-ie-template-notice" style="display:none;" role="status" aria-live="polite"></div>
 

@@ -409,6 +409,14 @@ const ImportModule = {
 		$wizard.on( 'click', '.rsl-ie-template-delete', () =>
 			this.deleteMappingTemplate()
 		);
+		$wizard.on( 'click', '.rsl-ie-template-import-wpai', () =>
+			jQuery( '.rsl-ie-template-import-wpai-file' )
+				.val( '' )
+				.trigger( 'click' )
+		);
+		$wizard.on( 'change', '.rsl-ie-template-import-wpai-file', ( e ) =>
+			this.importWpaiTemplates( e.target.files?.[ 0 ] )
+		);
 		$wizard.on( 'change', '#rsl-ie-custom-post-type', () => {
 			if ( this.currentStep === 4 ) {
 				this.loadMappingTemplates();
@@ -1094,55 +1102,61 @@ const ImportModule = {
 				}
 
 				// A known third-party export was rewritten into native columns.
+				const extraNotice =
+					( rslIeData.conversionNotices || {} )[
+						result.converted_from
+					] || '';
 				if (
-					[
-						'shopify',
-						'shopify_customers',
-						'wix',
-						'squarespace',
-						'ecwid',
-						'magento',
-						'edd',
-					].includes( result.converted_from ) &&
+					( extraNotice ||
+						[
+							'shopify',
+							'shopify_customers',
+							'wix',
+							'squarespace',
+							'ecwid',
+							'magento',
+							'edd',
+						].includes( result.converted_from ) ) &&
 					result.conversion
 				) {
 					const counts = result.conversion;
-					const productsText =
-						result.converted_from === 'edd'
-							? rslIeData.i18n.eddExportConverted ||
-							  __(
-									'Easy Digital Downloads export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-									'import-export-by-rockstarlab'
-							  )
-							: result.converted_from === 'magento'
-							? rslIeData.i18n.magentoExportConverted ||
-							  __(
-									'Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-									'import-export-by-rockstarlab'
-							  )
-							: result.converted_from === 'ecwid'
-							? rslIeData.i18n.ecwidExportConverted ||
-							  __(
-									'Ecwid product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-									'import-export-by-rockstarlab'
-							  )
-							: result.converted_from === 'squarespace'
-							? rslIeData.i18n.squarespaceExportConverted ||
-							  __(
-									'Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-									'import-export-by-rockstarlab'
-							  )
-							: result.converted_from === 'wix'
-							? rslIeData.i18n.wixExportConverted ||
-							  __(
-									'Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-									'import-export-by-rockstarlab'
-							  )
-							: rslIeData.i18n.shopifyExportConverted ||
-							  __(
-									'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
-									'import-export-by-rockstarlab'
-							  );
+					const productsText = extraNotice
+						? extraNotice
+						: result.converted_from === 'edd'
+						? rslIeData.i18n.eddExportConverted ||
+						  __(
+								'Easy Digital Downloads export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+								'import-export-by-rockstarlab'
+						  )
+						: result.converted_from === 'magento'
+						? rslIeData.i18n.magentoExportConverted ||
+						  __(
+								'Magento product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+								'import-export-by-rockstarlab'
+						  )
+						: result.converted_from === 'ecwid'
+						? rslIeData.i18n.ecwidExportConverted ||
+						  __(
+								'Ecwid product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+								'import-export-by-rockstarlab'
+						  )
+						: result.converted_from === 'squarespace'
+						? rslIeData.i18n.squarespaceExportConverted ||
+						  __(
+								'Squarespace product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+								'import-export-by-rockstarlab'
+						  )
+						: result.converted_from === 'wix'
+						? rslIeData.i18n.wixExportConverted ||
+						  __(
+								'Wix Stores product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+								'import-export-by-rockstarlab'
+						  )
+						: rslIeData.i18n.shopifyExportConverted ||
+						  __(
+								'Shopify product export detected: %1$s rows were combined into %2$s products with %3$s variations. Import it as WooCommerce Products and Auto Map will match every column.',
+								'import-export-by-rockstarlab'
+						  );
 					const conversionText =
 						result.converted_from !== 'shopify_customers'
 							? productsText
@@ -8478,6 +8492,23 @@ const ImportModule = {
 			return;
 		}
 
+		// Yoast SEO and Rank Math fields arrive by AJAX: Auto Map sends the SEO columns of
+		// another SEO plugin to them (planSeoConversion).
+		const pendingSeo = [
+			this.yoastFieldsRequest,
+			this.rankMathFieldsRequest,
+		].find(
+			( request ) =>
+				request && request.state && request.state() === 'pending'
+		);
+		if ( pendingSeo ) {
+			pendingSeo.always( () => {
+				this.setAutoMapLoading( false, $button );
+				this.autoMapFields();
+			} );
+			return;
+		}
+
 		// Venue and organizer columns of The Events Calendar arrive by AJAX.
 		if (
 			this.eventsCalendarRequest &&
@@ -8564,6 +8595,11 @@ const ImportModule = {
 					targetByName.set( name, $el );
 				}
 			} );
+
+			// SEO columns of a plugin that is not active here (a Yoast SEO file on a Rank Math
+			// site) go to the fields of the active SEO plugin; the importer (PHP Seo_Convert)
+			// turns the values into its format. With no SEO plugin they stay unmapped.
+			const seoPlan = this.planSeoConversion();
 
 			// Files made for Really Simple CSV Importer: post_category (slugs),
 			// post_tags, tax_<taxonomy>, post_thumbnail and post_id, and every
@@ -8663,6 +8699,9 @@ const ImportModule = {
 				const $sourceCard = jQuery( sourceCard );
 				const sourceField = $sourceCard.data( 'source-field' );
 				if ( ! sourceField ) return;
+				if ( seoPlan.skip.has( $sourceCard.data( 'source-index' ) ) ) {
+					return;
+				}
 
 				// Skip if a target field with this exact name already exists.
 				if ( targetByName.has( sourceField.toLowerCase() ) ) return;
@@ -8764,6 +8803,78 @@ const ImportModule = {
 					}
 				} );
 			}
+
+			// SEO columns of a plugin that is not active: to the fields of the active one.
+			seoPlan.maps.forEach( ( { $card, targets } ) => {
+				targets.forEach( ( target ) => {
+					let $targetField = targetByName.get(
+						target.name.toLowerCase()
+					);
+					if (
+						( ! $targetField || ! $targetField.length ) &&
+						target.meta
+					) {
+						// The Yoast / Rank Math group did not load: a custom field with the meta key.
+						const $metaTemplate = jQuery(
+							'.rsl-ie-custom-field-template[data-field-type="meta"]'
+						).first();
+						if ( $metaTemplate.length ) {
+							$targetField = this.addCustomFieldToGroup(
+								$metaTemplate,
+								target.meta,
+								'meta',
+								false,
+								''
+							);
+							if ( $targetField && $targetField.length ) {
+								targetByName.set(
+									String(
+										$targetField.data( 'target-field' )
+									).toLowerCase(),
+									$targetField
+								);
+							}
+						}
+					}
+					if (
+						! $targetField ||
+						! $targetField.length ||
+						$targetField.hasClass( 'has-mapping' )
+					) {
+						return;
+					}
+					const sourceIndex = $card.data( 'source-index' );
+					$targetField.find( '.rsl-ie-mapped-source' ).remove();
+					$targetField.find( '.rsl-ie-field-info' ).append( `
+						<div class="rsl-ie-mapped-source">
+							<span class="rsl-ie-source-name">${ Utils.escapeHtml(
+								$card.data( 'source-field' )
+							) }</span>
+							<span class="dashicons dashicons-no-alt rsl-ie-remove-mapping"></span>
+						</div>
+					` );
+					$targetField.addClass( 'has-mapping' );
+					$targetField.data( 'mapped-source-index', sourceIndex );
+					$targetField.data(
+						'mapped-source-field',
+						$card.data( 'source-field' )
+					);
+					mappings.push( {
+						sourceField: $card.data( 'source-field' ),
+						sourceIndex,
+						targetField: $targetField.data( 'target-field' ),
+						fieldType: $targetField.data( 'field-type' ),
+					} );
+					$card.addClass( 'used mapped' );
+				} );
+			} );
+			// No other pass maps them (Yoast columns would become plain custom fields).
+			seoPlan.skip.forEach( ( index ) =>
+				jQuery(
+					`.rsl-ie-field-card[data-source-index="${ index }"]`
+				).addClass( 'rsl-ie-rest-skip' )
+			);
+			this.showSeoConversionNotice( seoPlan );
 
 			// PASS 1: Map exact matches first (highest priority)
 			jQuery( '.rsl-ie-field-card:not(.rsl-ie-rest-skip)' ).each(
@@ -9375,6 +9486,227 @@ const ImportModule = {
 	},
 
 	/**
+	 * Plan for the SEO columns of the file (PHP Seo_Convert, rslIeData.headerAliases.seo): the
+	 * columns of an SEO plugin that is not active go to the fields of the first active SEO plugin
+	 * (Yoast SEO, Rank Math, All in One SEO, SEOPress, The SEO Framework). Columns of an active
+	 * plugin map as usual. With no SEO plugin active, SEO columns are left to the other passes (custom fields).
+	 *
+	 * @return {{maps: Array, skip: Set, notes: Array}} Mappings, source indexes no other pass may map, notice lines.
+	 */
+	planSeoConversion() {
+		const seo = window.rslIeData?.headerAliases?.seo;
+		const plan = { maps: [], skip: new Set(), notes: [] };
+		if ( ! seo || ! seo.sources || ! seo.columns ) {
+			return plan;
+		}
+		const normalize = ( value ) => {
+			let column = String( value || '' )
+				.replace( /^﻿/, '' )
+				.trim()
+				.toLowerCase();
+			if ( column.startsWith( 'meta_' ) ) {
+				column = column.slice( 5 );
+			}
+			if ( column.startsWith( 'yoast_wpseo_' ) ) {
+				column = '_' + column;
+			}
+			return column;
+		};
+		const prefixes = [
+			[ '_yoast_wpseo_', 'yoast' ],
+			[ 'rank_math_', 'rankmath' ],
+			[ 'aioseo_', 'aioseo' ],
+			[ '_aioseo_', 'aioseo' ],
+			[ 'seopress_', 'seopress' ],
+			[ '_seopress_', 'seopress' ],
+			[ 'tsf_', 'tsf' ],
+			[ '_genesis_', 'tsf' ],
+		];
+		const identify = ( column ) => {
+			const name = normalize( column );
+			if ( seo.sources[ name ] ) {
+				return {
+					plugin: seo.sources[ name ][ 0 ],
+					field: seo.sources[ name ][ 1 ],
+				};
+			}
+			const prefix = prefixes.find( ( [ start ] ) =>
+				name.startsWith( start )
+			);
+			return prefix ? { plugin: prefix[ 1 ], field: null } : null;
+		};
+		const receiverFields = ( field, receiver ) => {
+			const columns = seo.columns[ receiver ] || {};
+			if ( 'robots' === field ) {
+				return [ 'noindex', 'nofollow' ].filter(
+					( name ) => columns[ name ]
+				);
+			}
+			if (
+				[ 'noindex', 'nofollow' ].includes( field ) &&
+				columns.robots
+			) {
+				return [ 'robots' ];
+			}
+			return columns[ field ] ? [ field ] : [];
+		};
+		const targetOf = ( receiver, field ) => {
+			const column = seo.columns[ receiver ][ field ];
+			if ( 'yoast' === receiver ) {
+				// The Yoast group names the meta key without its "_".
+				return { name: column.replace( /^_/, '' ), meta: column };
+			}
+			return {
+				name: column,
+				meta: 'rankmath' === receiver ? column : '',
+			};
+		};
+		const active = seo.active || [];
+		const receiver = active[ 0 ] || '';
+		const byPlugin = {};
+		jQuery( '.rsl-ie-field-card' ).each( ( i, card ) => {
+			const $card = jQuery( card );
+			const column = String( $card.data( 'source-field' ) || '' );
+			const info = identify( column );
+			if ( ! info ) {
+				return;
+			}
+			byPlugin[ info.plugin ] = byPlugin[ info.plugin ] || [];
+			byPlugin[ info.plugin ].push( {
+				$card,
+				index: $card.data( 'source-index' ),
+				column,
+				field: info.field,
+			} );
+		} );
+		// Fields the file fills with the receiver's own columns: those columns win.
+		const covered = new Set(
+			( byPlugin[ receiver ] || [] )
+				.map( ( column ) => column.field )
+				.filter( Boolean )
+		);
+		Object.keys( byPlugin ).forEach( ( plugin ) => {
+			if ( active.includes( plugin ) ) {
+				return;
+			}
+			const columns = byPlugin[ plugin ];
+			// No SEO plugin: every SEO column becomes the custom field with the same key
+			// (PHP Seo_Convert::meta_target, the rule of WP-CLI and import-prepare).
+			if ( ! receiver ) {
+				columns.forEach( ( column ) => {
+					const name = 'meta_' + normalize( column.column );
+					plan.maps.push( {
+						$card: column.$card,
+						targets: [ { name, meta: name } ],
+					} );
+				} );
+				columns.forEach( ( column ) => plan.skip.add( column.index ) );
+				return;
+			}
+			columns.forEach( ( column ) => plan.skip.add( column.index ) );
+			const hasNoindex = columns.some(
+				( column ) => 'noindex' === column.field
+			);
+			const moved = [];
+			const kept = [];
+			columns.forEach( ( column ) => {
+				const fields = column.field
+					? receiverFields( column.field, receiver )
+					: [];
+				if ( ! fields.length ) {
+					kept.push( column.column );
+					return;
+				}
+				// Rank Math keeps noindex and nofollow in one field: the noindex column brings both.
+				if (
+					'nofollow' === column.field &&
+					'robots' === fields[ 0 ] &&
+					hasNoindex
+				) {
+					moved.push( column.column );
+					return;
+				}
+				const targets = fields
+					.filter( ( field ) => ! covered.has( field ) )
+					.map( ( field ) => targetOf( receiver, field ) );
+				if ( targets.length ) {
+					plan.maps.push( { $card: column.$card, targets } );
+					moved.push( column.column );
+				}
+			} );
+			plan.notes.push( { plugin, receiver, moved, kept } );
+		} );
+		return plan;
+	},
+
+	/**
+	 * Tell what Auto Map did with the SEO columns of a plugin that is not active.
+	 *
+	 * @param {Object} plan Result of planSeoConversion().
+	 */
+	showSeoConversionNotice( plan ) {
+		jQuery( '.rsl-ie-seo-convert-notice' ).remove();
+		if ( ! plan.notes.length ) {
+			return;
+		}
+		const labels = window.rslIeData?.headerAliases?.seo?.labels || {};
+		const label = ( id ) => Utils.escapeHtml( labels[ id ] || id );
+		const list = ( columns ) =>
+			columns
+				.map(
+					( column ) => `<code>${ Utils.escapeHtml( column ) }</code>`
+				)
+				.join( ', ' );
+		let html = '';
+		plan.notes.forEach( ( note ) => {
+			if ( ! note.receiver ) {
+				html += `<p>${ sprintf(
+					/* translators: 1: SEO plugin name, 2: list of columns. */
+					__(
+						'%1$s columns were left unmapped: no SEO plugin is active on this site. Columns: %2$s.',
+						'import-export-by-rockstarlab'
+					),
+					label( note.plugin ),
+					list( note.kept )
+				) }</p>`;
+				return;
+			}
+			if ( note.moved.length ) {
+				html += `<p>${ sprintf(
+					/* translators: 1: SEO plugin of the file, 2: active SEO plugin, 3: list of columns. */
+					__(
+						'%1$s is not active on this site, so its columns were mapped to the fields of %2$s. The import writes the values in the format of %2$s (robots settings, title variables). Columns: %3$s.',
+						'import-export-by-rockstarlab'
+					),
+					label( note.plugin ),
+					label( note.receiver ),
+					list( note.moved )
+				) }</p>`;
+			}
+			if ( note.kept.length ) {
+				html += `<p>${ sprintf(
+					/* translators: 1: active SEO plugin, 2: list of columns. */
+					__(
+						'Not transferred, %1$s has no such fields: %2$s.',
+						'import-export-by-rockstarlab'
+					),
+					label( note.receiver ),
+					list( note.kept )
+				) }</p>`;
+			}
+		} );
+		const $anchor = jQuery(
+			'.rsl-ie-step-4 .rsl-ie-template-notice'
+		).first();
+		const notice = `<div class="notice notice-info inline rsl-ie-seo-convert-notice" role="status">${ html }</div>`;
+		if ( $anchor.length ) {
+			$anchor.after( notice );
+		} else {
+			jQuery( '#rsl-ie-target-fields' ).before( notice );
+		}
+	},
+
+	/**
 	 * Clear field mapping
 	 */
 	clearFieldMapping() {
@@ -9392,6 +9724,7 @@ const ImportModule = {
 			'rsl-ie-template-missing'
 		);
 		jQuery( '.rsl-ie-template-missing-note' ).remove();
+		jQuery( '.rsl-ie-seo-convert-notice' ).remove();
 
 		// Clear mapped fields section
 		jQuery( '.rsl-ie-mapped-fields' ).html( `
@@ -9576,6 +9909,159 @@ const ImportModule = {
 	},
 
 	/**
+	 * Create mapping templates from a WP All Import template file (T-058) and show
+	 * what was created, what was mapped and what needs manual setup.
+	 *
+	 * @param {File} file Uploaded file.
+	 */
+	async importWpaiTemplates( file ) {
+		if ( ! file ) {
+			return;
+		}
+		const $button = jQuery( '.rsl-ie-template-import-wpai' );
+		this.setTemplateButtonBusy(
+			$button,
+			true,
+			__( 'Importing…', 'import-export-by-rockstarlab' )
+		);
+		const esc = ( value ) => Utils.escapeHtml( String( value ?? '' ) );
+		let data;
+		try {
+			const clientData = window.rslIeData || {};
+			const formData = new FormData();
+			formData.append( 'action', 'rsl_ie_mapping_template_import_wpai' );
+			formData.append(
+				'nonce',
+				clientData.nonces?.rsl_ie_mapping_template_import_wpai || ''
+			);
+			formData.append( 'file', file );
+			const response = await fetch(
+				clientData.ajaxUrl || window.ajaxurl || '',
+				{ method: 'POST', body: formData, credentials: 'same-origin' }
+			);
+			const json = await response.json().catch( () => null );
+			if ( ! json || ! json.success ) {
+				throw new Error(
+					json?.data?.message ||
+						json?.message ||
+						( typeof json?.data === 'string' ? json.data : '' ) ||
+						__( 'Request failed', 'import-export-by-rockstarlab' )
+				);
+			}
+			data = json.data;
+		} catch ( error ) {
+			this.setTemplateButtonBusy( $button, false );
+			this.showTemplateNotice(
+				`<p>${ esc( error.message || error ) }</p>`,
+				'error'
+			);
+			return;
+		}
+		this.setTemplateButtonBusy( $button, false );
+
+		const created = data.created || [];
+		const currentType = this.getTemplateImportType();
+		let html = `<p><strong>${ esc(
+			sprintf(
+				/* translators: 1: templates created, 2: templates in the file, 3: fields mapped. */
+				__(
+					'WP All Import templates: %1$d of %2$d created, %3$d fields mapped.',
+					'import-export-by-rockstarlab'
+				),
+				created.length,
+				data.templates_in_file || 0,
+				data.fields_mapped || 0
+			)
+		) }</strong></p>`;
+		created.forEach( ( template ) => {
+			html += `<p><strong>${ esc( template.name ) }</strong> (${ esc(
+				template.import_type
+			) }): ${ esc(
+				( template.mapped || [] )
+					.map(
+						( entry ) =>
+							`${ entry.source_field } → ${ entry.target_field }`
+					)
+					.join( ', ' )
+			) }`;
+			if ( template.import_type !== currentType ) {
+				html += ` <em>${ esc(
+					__(
+						'Shown when you import this content type.',
+						'import-export-by-rockstarlab'
+					)
+				) }</em>`;
+			}
+			html += '</p>';
+			if ( ( template.manual || [] ).length ) {
+				html += `<p>${ esc(
+					__(
+						'Set up by hand (not transferred, never run):',
+						'import-export-by-rockstarlab'
+					)
+				) }</p><ul>${ template.manual
+					.map(
+						( row ) =>
+							`<li>${ esc( row.field ) }${
+								row.expression
+									? `: <code>${ esc(
+											row.expression
+									  ) }</code>`
+									: ''
+							} – ${ esc( row.reason ) }</li>`
+					)
+					.join( '' ) }</ul>`;
+			}
+			( template.notes || [] ).forEach( ( note ) => {
+				html += `<p class="description">${ esc( note ) }</p>`;
+			} );
+		} );
+		if ( ( data.skipped || [] ).length ) {
+			html += `<p>${ esc(
+				__( 'Not created:', 'import-export-by-rockstarlab' )
+			) }</p><ul>${ data.skipped
+				.slice( 0, 50 )
+				.map(
+					( row ) =>
+						`<li><strong>${ esc( row.name ) }</strong> – ${ esc(
+							row.reason
+						) }</li>`
+				)
+				.join( '' ) }</ul>`;
+			if ( data.skipped.length > 50 ) {
+				html += `<p>${ esc(
+					sprintf(
+						/* translators: %d: number of templates. */
+						__( 'And %d more.', 'import-export-by-rockstarlab' ),
+						data.skipped.length - 50
+					)
+				) }</p>`;
+			}
+		}
+		if ( created.length && data.schedules_url ) {
+			html += `<p>${ esc(
+				__(
+					'Schedules of WP All Import are not transferred. To run this import on a schedule, create a schedule here:',
+					'import-export-by-rockstarlab'
+				)
+			) } <a href="${ esc( data.schedules_url ) }">${ esc(
+				__( 'Schedules', 'import-export-by-rockstarlab' )
+			) }</a></p>`;
+		}
+		this.showTemplateNotice(
+			html,
+			! created.length
+				? 'error'
+				: data.skipped?.length ||
+				  created.some( ( t ) => ( t.manual || [] ).length )
+				? 'warning'
+				: 'success'
+		);
+		const mine = created.find( ( t ) => t.import_type === currentType );
+		await this.loadMappingTemplates( mine ? mine.template_id : '' );
+	},
+
+	/**
 	 * Apply a saved template to the columns of the current file.
 	 */
 	async applySelectedTemplate() {
@@ -9650,11 +10136,25 @@ const ImportModule = {
 				.trim()
 				.replace( /\s+/g, ' ' )
 				.toLowerCase();
+		// WP All Import templates name CSV columns as WP All Import does ({storyid[1]} for
+		// "Story ID"): letters, digits and "_" only, lower case (Wpai_Template_Import::loose_key).
+		const looseKey = ( name ) =>
+			String( name ?? '' )
+				.replace( /[^A-Za-z0-9_@/]/g, '' )
+				.toLowerCase()
+				.replace( /^el_(?=\d)/, '' );
+		// Only templates made from WP All Import match loosely (PHP Mapping_Template_Service::match).
+		const isWpai = 'wpai' === template.source;
 		const columns = new Map();
+		const looseColumns = new Map();
 		( this.fileData.columns || [] ).forEach( ( column, index ) => {
 			const key = columnKey( column );
 			if ( key && ! columns.has( key ) ) {
 				columns.set( key, index );
+			}
+			const loose = isWpai ? looseKey( column ) : '';
+			if ( loose && ! looseColumns.has( loose ) ) {
+				looseColumns.set( loose, index );
 			}
 		} );
 
@@ -9717,7 +10217,11 @@ const ImportModule = {
 				$target.data( 'taxonomy-format', entry.taxonomy_format );
 			}
 
-			const sourceIndex = columns.get( columnKey( entry.source_field ) );
+			const sourceIndex = columns.has( columnKey( entry.source_field ) )
+				? columns.get( columnKey( entry.source_field ) )
+				: isWpai
+				? looseColumns.get( looseKey( entry.source_field ) )
+				: undefined;
 			if ( sourceIndex === undefined ) {
 				missing.push( entry );
 				$target.addClass( 'rsl-ie-template-missing' );
@@ -9807,6 +10311,23 @@ const ImportModule = {
 				)
 				.join( ', ' ) }</p>`;
 		}
+		if ( ( template.manual || [] ).length ) {
+			html += `<p>${ esc(
+				__(
+					'Set up by hand, these fields of the WP All Import template were not transferred:',
+					'import-export-by-rockstarlab'
+				)
+			) }</p><ul>${ template.manual
+				.map(
+					( row ) =>
+						`<li>${ esc( row.field ) }${
+							row.expression
+								? `: <code>${ esc( row.expression ) }</code>`
+								: ''
+						} – ${ esc( row.reason ) }</li>`
+				)
+				.join( '' ) }</ul>`;
+		}
 		if ( noTarget.length ) {
 			html += `<p>${ esc(
 				this.templateText(
@@ -9824,7 +10345,11 @@ const ImportModule = {
 		}
 		this.showTemplateNotice(
 			html,
-			missing.length || noTarget.length ? 'warning' : 'success'
+			missing.length ||
+				noTarget.length ||
+				( template.manual || [] ).length
+				? 'warning'
+				: 'success'
 		);
 	},
 
@@ -12211,7 +12736,7 @@ const ImportModule = {
 			return;
 		}
 
-		jQuery.ajax( {
+		this.yoastFieldsRequest = jQuery.ajax( {
 			url: rslIeData.ajaxUrl,
 			method: 'POST',
 			data: {
@@ -12308,7 +12833,7 @@ const ImportModule = {
 				? jQuery( '#rsl-ie-custom-post-type' ).val()
 				: contentType;
 
-		jQuery.ajax( {
+		this.rankMathFieldsRequest = jQuery.ajax( {
 			url: rslIeData.ajaxUrl,
 			method: 'POST',
 			data: {

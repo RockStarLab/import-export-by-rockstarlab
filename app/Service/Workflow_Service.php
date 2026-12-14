@@ -177,7 +177,9 @@ class Workflow_Service {
 		}
 		$export_fields = $exporter->get_available_fields();
 		if ( in_array( $type, [ 'post', 'page' ], true ) ) {
-			$base_fields   = array_merge( $import['required_fields'], $import['optional_fields'], $exporter->get_default_fields(), [ 'ID', 'guid', 'elementor_document', '_wp_page_template' ] );
+			// Export-only columns for spreadsheets and reports are listed too, so CLI and AI exports can ask for them as the admin does.
+			$readable      = [ 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'embedded_media', 'embed_count', 'parent_title', 'category_names', 'tag_names' ];
+			$base_fields   = array_merge( $import['required_fields'], $import['optional_fields'], $exporter->get_default_fields(), [ 'ID', 'guid', 'elementor_document', '_wp_page_template' ], $readable );
 			$export_fields = array_values(
 				array_filter(
 					$export_fields,

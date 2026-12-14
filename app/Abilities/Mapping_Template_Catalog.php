@@ -60,6 +60,14 @@ class Mapping_Template_Catalog {
 			],
 			[ 'source_field', 'target_field' ]
 		);
+		$manual  = Workflow_Schemas::object(
+			[
+				'field'      => $s,
+				'expression' => $s,
+				'reason'     => $s,
+			],
+			[ 'field', 'expression', 'reason' ]
+		);
 		$pair    = Workflow_Schemas::object(
 			[
 				'source_field' => $s,
@@ -82,6 +90,8 @@ class Mapping_Template_Catalog {
 				'options'       => Workflow_Schemas::value(),
 				'parser'        => Workflow_Schemas::value(),
 				'source_job_id' => $n,
+				'manual'        => Workflow_Schemas::items( $manual, 200 ),
+				'source'        => Workflow_Schemas::string( [ '', 'wpai' ] ),
 				'created_at'    => $s,
 				'updated_at'    => $s,
 			],
@@ -101,21 +111,21 @@ class Mapping_Template_Catalog {
 		$by_id   = Workflow_Schemas::object( [ 'template_id' => $tid ], [ 'template_id' ] );
 		$common  = ' Templates keep column names, target fields, transformations and import settings (match key, update/create choices, status, media options), never file paths or rows. They are shared by all administrators of the site.';
 		$list    = [
-			'mapping-template-list'     => [
+			'mapping-template-list'        => [
 				'List saved import field mapping templates, newest first, optionally for one import_type (post, page, comment, media or a Pro type such as product).',
 				Workflow_Schemas::object( [ 'import_type' => $type ] ),
 				Workflow_Schemas::object( [ 'templates' => Workflow_Schemas::items( $summary, 200 ) ], [ 'templates' ] ),
 				true,
 				false,
 			],
-			'mapping-template-get'      => [
+			'mapping-template-get'         => [
 				'Read one mapping template with its mapping and import options.',
 				$by_id,
 				$full,
 				true,
 				false,
 			],
-			'mapping-template-save'     => [
+			'mapping-template-save'        => [
 				'Create a template, or update one with template_id. mapping entries name the file column (source_field) and the target field; options use the import-start option names. A new template with the name of an existing template of the same import_type fails with rsl_ie_template_exists unless overwrite is true.',
 				Workflow_Schemas::object(
 					[
@@ -133,7 +143,7 @@ class Mapping_Template_Catalog {
 				false,
 				false,
 			],
-			'mapping-template-from-job' => [
+			'mapping-template-from-job'    => [
 				'Create a template from the mapping and settings of an earlier import job (see job-list). name defaults to the job name.',
 				Workflow_Schemas::object(
 					[
@@ -147,7 +157,7 @@ class Mapping_Template_Catalog {
 				false,
 				false,
 			],
-			'mapping-template-apply'    => [
+			'mapping-template-apply'       => [
 				'Match a template to the columns of an uploaded import file (file_id from upload-complete) by column name, ignoring case and surrounding spaces. Returns mapping and options that can be passed unchanged to import-validate and import-start, matched (which file column feeds which field), template columns missing from the file (their fields stay empty), and file columns the template does not use. Nothing is imported.',
 				Workflow_Schemas::object(
 					[
@@ -173,7 +183,56 @@ class Mapping_Template_Catalog {
 				false,
 				false,
 			],
-			'mapping-template-delete'   => [
+			'mapping-template-import-wpai' => [
+				'Create mapping templates from a WP All Import template file (the .txt file of All Import > Settings > Templates > Export selected; pass its text as content). One template per WP All Import template with the same name (a taken name gets " (2)") and content type (post, page, custom post type, WooCommerce product = woo_product, used with PRO). Fields that read one column are mapped by the column name; expressions with several columns, conditions or PHP functions are never run and are listed in manual with the original expression. Users, taxonomies, comments and orders templates are skipped with a reason. Stops at the limit of 200 templates (limit_reached). A file that is not a WP All Import template, or a template whose settings hold PHP objects, creates nothing for it.',
+				Workflow_Schemas::object(
+					[
+						'content' => [
+							'type'      => 'string',
+							'minLength' => 1,
+							'maxLength' => \RockStarLab\ImportExport\Service\Wpai_Template_Import::MAX_BYTES,
+						],
+					],
+					[ 'content' ]
+				),
+				Workflow_Schemas::object(
+					[
+						'templates_in_file' => $n,
+						'created'           => Workflow_Schemas::items(
+							Workflow_Schemas::object(
+								[
+									'template_id'   => $s,
+									'name'          => $s,
+									'original_name' => $s,
+									'import_type'   => $s,
+									'mapped'        => Workflow_Schemas::items( $pair, 1000 ),
+									'manual'        => Workflow_Schemas::items( $manual, 200 ),
+									'notes'         => Workflow_Schemas::items( $s, 50 ),
+								],
+								[ 'template_id', 'name', 'original_name', 'import_type', 'mapped', 'manual', 'notes' ]
+							),
+							200
+						),
+						'skipped'           => Workflow_Schemas::items(
+							Workflow_Schemas::object(
+								[
+									'name'   => $s,
+									'reason' => $s,
+								],
+								[ 'name', 'reason' ]
+							),
+							100000
+						),
+						'fields_mapped'     => $n,
+						'limit_reached'     => $b,
+						'schedules_url'     => $s,
+					],
+					[ 'templates_in_file', 'created', 'skipped', 'fields_mapped', 'limit_reached', 'schedules_url' ]
+				),
+				false,
+				false,
+			],
+			'mapping-template-delete'      => [
 				'Delete a mapping template. Imports and jobs made with it are not affected.',
 				$by_id,
 				Workflow_Schemas::object(

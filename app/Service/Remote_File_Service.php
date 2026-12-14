@@ -464,14 +464,8 @@ class Remote_File_Service {
 		];
 	}
 
-	/**
-	 * Encryption key derived from the site's secret keys.
-	 *
-	 * @return string
-	 */
-	private static function key() {
-		return hash( 'sha256', wp_salt( 'auth' ) . '|rsl-ie-remote-servers', true );
-	}
+	/** Key purpose of the saved server passwords (Secret_Box). */
+	const SECRET_PURPOSE = 'rsl-ie-remote-servers';
 
 	/**
 	 * Encrypt a password for the options table.
@@ -480,17 +474,7 @@ class Remote_File_Service {
 	 * @return string
 	 */
 	private static function encrypt( $plain ) {
-		if ( function_exists( 'sodium_crypto_secretbox' ) ) {
-			$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
-			return 's1:' . base64_encode( $nonce . sodium_crypto_secretbox( $plain, $nonce, self::key() ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Binary ciphertext.
-		}
-		if ( function_exists( 'openssl_encrypt' ) ) {
-			$iv  = random_bytes( 16 );
-			$enc = openssl_encrypt( $plain, 'aes-256-cbc', self::key(), OPENSSL_RAW_DATA, $iv );
-			$mac = hash_hmac( 'sha256', $iv . $enc, self::key(), true );
-			return 'o1:' . base64_encode( $iv . $mac . $enc ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Binary ciphertext.
-		}
-		return 'p0:' . base64_encode( $plain ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- No crypto extension available.
+		return \RockStarLab\ImportExport\Helper\Secret_Box::encrypt( $plain, self::SECRET_PURPOSE );
 	}
 
 	/**
@@ -500,27 +484,7 @@ class Remote_File_Service {
 	 * @return string
 	 */
 	private static function decrypt( $stored ) {
-		$stored = (string) $stored;
-		$data   = base64_decode( substr( $stored, 3 ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Binary ciphertext.
-		if ( false === $data ) {
-			return '';
-		}
-		$prefix = substr( $stored, 0, 3 );
-		if ( 's1:' === $prefix && function_exists( 'sodium_crypto_secretbox_open' ) && strlen( $data ) > SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
-			$plain = sodium_crypto_secretbox_open( substr( $data, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $data, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), self::key() );
-			return false === $plain ? '' : $plain;
-		}
-		if ( 'o1:' === $prefix && function_exists( 'openssl_decrypt' ) && strlen( $data ) > 48 ) {
-			$iv  = substr( $data, 0, 16 );
-			$mac = substr( $data, 16, 32 );
-			$enc = substr( $data, 48 );
-			if ( ! hash_equals( $mac, hash_hmac( 'sha256', $iv . $enc, self::key(), true ) ) ) {
-				return '';
-			}
-			$plain = openssl_decrypt( $enc, 'aes-256-cbc', self::key(), OPENSSL_RAW_DATA, $iv );
-			return false === $plain ? '' : $plain;
-		}
-		return 'p0:' === $prefix ? $data : '';
+		return \RockStarLab\ImportExport\Helper\Secret_Box::decrypt( $stored, self::SECRET_PURPOSE );
 	}
 
 	/**

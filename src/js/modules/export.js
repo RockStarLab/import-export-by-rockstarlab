@@ -2641,6 +2641,8 @@ const ExportModule = {
 		// Show and populate the success card
 		const $card = jQuery( '.rsl-ie-export-complete-card' );
 		$card.show();
+		this.setDeliveryFailedCard( false );
+		this.renderDestinations( result );
 
 		// Use data from result (progress response)
 		jQuery( '.rsl-ie-result-processed' ).text(
@@ -2756,6 +2758,79 @@ const ExportModule = {
 			window.rslIeData.i18n.exportFailed + ': ' + errorMessage,
 			'error'
 		);
+		// The file was made but a destination (HTTP POST) did not get it: offer the file.
+		if (
+			result.file_path &&
+			Array.isArray( result.destinations ) &&
+			result.destinations.length
+		) {
+			jQuery( '.rsl-ie-progress-container' ).hide();
+			jQuery( '.rsl-ie-export-results' ).show();
+			jQuery( '.rsl-ie-export-complete-card' ).show();
+			this.setDeliveryFailedCard( true );
+			this.renderDestinations( result );
+			jQuery( '.rsl-ie-result-processed' ).text(
+				result.success ?? ( result.processed || 0 )
+			);
+			jQuery( '.rsl-ie-result-filesize' ).text(
+				Utils.formatFileSize( result.file_size || 0 )
+			);
+			jQuery( '.rsl-ie-cancel-export' ).hide();
+			jQuery( '.rsl-ie-new-export' ).show();
+		}
+	},
+
+	/**
+	 * Title of the result card: done, or file made but not delivered.
+	 *
+	 * @param {boolean} failed Delivery failed.
+	 */
+	setDeliveryFailedCard( failed ) {
+		const $card = jQuery( '.rsl-ie-export-complete-card' );
+		const $title = $card.find( '.rsl-ie-complete-title' );
+		if ( undefined === $title.data( 'rslIeTitle' ) ) {
+			$title.data( 'rslIeTitle', $title.text() );
+		}
+		$title.text(
+			failed
+				? __(
+						'The file was created, but it was not delivered',
+						'import-export-by-rockstarlab'
+				  )
+				: $title.data( 'rslIeTitle' )
+		);
+		$card.find( '.rsl-ie-complete-subtitle' ).toggle( ! failed );
+		$card
+			.find( '.rsl-ie-complete-icon .dashicons' )
+			.toggleClass( 'dashicons-yes-alt', ! failed )
+			.toggleClass( 'dashicons-warning', failed );
+	},
+
+	/**
+	 * Outcome of add-on destinations (PRO: HTTP POST): address without secrets, answer, time.
+	 *
+	 * @param {Object} result Progress response.
+	 */
+	renderDestinations( result ) {
+		jQuery( '.rsl-ie-destination-result' ).remove();
+		const list = Array.isArray( result.destinations )
+			? result.destinations
+			: [];
+		let $after = jQuery( '.rsl-ie-public-feed-result' );
+		list.forEach( ( destination ) => {
+			if ( ! destination || ! destination.message ) {
+				return;
+			}
+			const $line = jQuery( '<p class="rsl-ie-destination-result"></p>' )
+				.addClass(
+					'failed' === destination.status
+						? 'is-failed'
+						: 'is-uploaded'
+				)
+				.text( String( destination.message ) );
+			$line.insertAfter( $after );
+			$after = $line;
+		} );
 	},
 
 	/**

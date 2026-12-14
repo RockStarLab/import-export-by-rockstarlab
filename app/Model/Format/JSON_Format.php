@@ -294,6 +294,8 @@ class JSON_Format implements File_Format_Interface {
 		if ( ! is_array( $row ) ) {
 			return $row;
 		}
+		// Nested variations and product terms (our own JSON export) go back to the JSON text the importers read.
+		$row   = JSON_Nested_Fields::collapse( $row );
 		$extra = [];
 		$walk  = static function ( $value, $prefix, $level ) use ( &$walk, &$extra, $depth ) {
 			foreach ( $value as $key => $child ) {

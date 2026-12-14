@@ -243,8 +243,9 @@ class Main_Command {
 		$format = $assoc['format'] ?? 'table';
 		if ( ! empty( $assoc['dry-run'] ) ) {
 			$checked = null;
-			if ( 'rsl-ie/' === $ns ) {
-				// The full dry run: the same batches as the import, nothing written.
+			// The full dry run: the same batches as the import, nothing written. PRO runs it for
+			// products and users too; other types answer rsl_ie_dry_run_unsupported and get the file check.
+			if ( in_array( $ns, [ 'rsl-ie/', 'rsl-ie-pro/' ], true ) ) {
 				$checked = Cli_Helper::try_call( $ns . 'import-validate', $input + [ 'dry_run' => true ] );
 				if ( is_wp_error( $checked ) && 'rsl_ie_dry_run_unsupported' !== $checked->get_error_code() ) {
 					Cli_Helper::try_call( 'rsl-ie/upload-abort', [ 'file_id' => $file['file_id'] ] );
