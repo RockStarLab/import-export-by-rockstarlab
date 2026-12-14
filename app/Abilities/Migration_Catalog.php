@@ -34,7 +34,23 @@ class Migration_Catalog {
 			],
 			[ 'key', 'type', 'label', 'filename', 'fields', 'importable', 'order' ]
 		);
-		$result                         = Workflow_Schemas::object( array_fill_keys( [ 'files_count', 'empty_files', 'success', 'created', 'updated', 'skipped', 'failed', 'replaced_urls' ], $n ), [ 'files_count', 'empty_files', 'success', 'created', 'updated', 'skipped', 'failed', 'replaced_urls' ] );
+		$result                         = Workflow_Schemas::object(
+			array_fill_keys( [ 'files_count', 'empty_files', 'success', 'created', 'updated', 'skipped', 'failed', 'replaced_urls', 'failed_media' ], $n ) + [
+				// Store rows (orders, refunds, coupons, reviews) that failed while the migration went on, per step key.
+				'failed_steps' => [
+					'type'                 => 'object',
+					'additionalProperties' => Workflow_Schemas::object(
+						[
+							'type'   => $s,
+							'failed' => $n,
+							'job_id' => $n,
+						],
+						[ 'type', 'failed', 'job_id' ]
+					),
+				],
+			],
+			[ 'files_count', 'empty_files', 'success', 'created', 'updated', 'skipped', 'failed', 'replaced_urls' ]
+		);
 		$status                         = Workflow_Schemas::object(
 			[
 				'job_id'             => $id,
@@ -174,6 +190,8 @@ class Migration_Catalog {
 					'woocommerce_excluded' => [ 'type' => 'boolean' ],
 					// True when PRO-only steps were skipped because PRO is not active or licensed here.
 					'pro_excluded'         => [ 'type' => 'boolean' ],
+					// True when users and customers were skipped because this account cannot create users (on a network: not a super admin).
+					'users_excluded'       => [ 'type' => 'boolean' ],
 				],
 				[ 'package_file_id', 'sha256', 'steps' ]
 			),

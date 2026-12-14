@@ -772,6 +772,16 @@ const ExportModule = {
 	},
 
 	nextStep() {
+		if (
+			this.currentStep === 1 &&
+			jQuery( 'input[name="content_type"]:checked' ).val() ===
+				'site_settings'
+		) {
+			// Site settings have their own short screen (sections and one file).
+			window.location.href =
+				'admin.php?page=rsl-ie-export&export_mode=site-settings';
+			return;
+		}
 		if ( this.currentStep < this.totalSteps ) {
 			let nextStep = this.currentStep + 1;
 
@@ -1072,7 +1082,8 @@ const ExportModule = {
 					! options.post_type &&
 					! hasPostTypeFilter ) ||
 				( contentType === 'taxonomy' && ! hasTaxonomyFilter ) ||
-				( contentType === 'database_table' && ! options.table_name )
+				( contentType === 'database_table' && ! options.table_name ) ||
+				contentType === 'site_settings'
 			) {
 				$count.text( '-' );
 				this.updateStep2NextButton();

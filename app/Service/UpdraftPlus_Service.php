@@ -722,8 +722,9 @@ class UpdraftPlus_Service {
 	private static function idle() {
 		$active = UpdraftPlus_Store::read( 'active' );
 		if ( $active ) {
-			$job = self::refresh( UpdraftPlus_Store::read( 'job-' . $active['job_id'] ) );
-			if ( ! self::terminal( $job ) ) {
+			$job = UpdraftPlus_Store::read( 'job-' . $active['job_id'] );
+			// A pointer to a missing job is stale; create_job() overwrites it.
+			if ( $job && ! self::terminal( self::refresh( $job ) ) ) {
 				self::fail( 'updraft_operation_busy' );
 			}
 		}

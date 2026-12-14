@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.23
+Stable tag: 2.3.24
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,20 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.24 =
+* New: Site settings file: export and import widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings in one file, with a preview of what changes and a dry run. Also in WP-CLI and AI abilities.
+* New: Tools > Search & Replace: find and replace text in the database of the site (for example the old address after a domain or https move), always with a dry run first; serialized data and page builder JSON stay valid. Also wp rsl-ie search-replace.
+* Improved: Content Migration between a multisite subsite and a single site: media keep the right folder, images in content and Elementor stay resized and point at the local copies, and an image already on the site is not copied again.
+* Improved: Content Migration skips a bad store row (for example a refund of an order that is not in the package) and finishes the other steps, and reports what was not imported.
+* Improved: Content Migration by a subsite admin skips users and customers with a notice and imports the rest.
+* Improved: Content Migration shows the progress or result of a running import when the screen is opened again.
+* Improved: A Content Migration package from a newer plugin version is refused with a clear message instead of a partial import.
+* Fix: An author whose role does not exist on the receiving site no longer stops Content Migration; the author gets the author role.
+* Fix: A leftover UpdraftPlus backup pointer no longer breaks the backup before import with a critical error.
+* Fix (security): An SVG linked from imported content is uploaded only after it is cleaned.
+* Fix (security): An ACF user field no longer creates users for an importer who cannot create users.
+* Fix (security): A nested multisite media path no longer writes into another subsite's folder.
+
 = 2.3.23 =
 * New: Content Sync warns before overwriting a post that was changed on the other site since the last sync, per connected site; you choose to skip it or push anyway. Update Import Export PRO to 2.1.77 at the same time.
 * New: SEO fields of All in One SEO, SEOPress and The SEO Framework in import, export and Content Sync; template variables such as %%post_title%% are kept.
@@ -326,8 +340,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: Product export now fills "Category Names" and "Tag Names" with product categories and tags; variation rows show their product's.
 * Fix: WP-CLI export passes field_functions and custom_fields given in --options.
 * Improved: WP-CLI import --dry-run lists the columns that match no field.
-
-= 2.3.19 =
-* Fix (comments): importing comments from a file whose dates are not written as YYYY-MM-DD HH:MM:SS (for example 15/02/2024 10:15, 3 Dec 2026 10:15 PM or a Unix timestamp) no longer saves the date as 0000-00-00, which WordPress shows as "November 30, -0001". The converted date is kept.
 
 Older versions: see changelog.txt in the plugin folder.

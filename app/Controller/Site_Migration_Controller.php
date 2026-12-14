@@ -32,7 +32,53 @@ class Site_Migration_Controller extends Base_Controller {
 			'migration_get_file_headers'      => array( 'callback' => 'get_file_headers' ),
 			'migration_get_download_url'      => array( 'callback' => 'get_download_url' ),
 			'migration_secure_download'       => array( 'callback' => 'secure_download' ),
+			'migration_last_import'           => array( 'callback' => 'last_import' ),
+			'migration_last_import_seen'      => array( 'callback' => 'last_import_seen' ),
 		);
+	}
+
+	/** Per-site user option with the last migration import started from this screen. */
+	const LAST_IMPORT_OPTION = 'rsl_ie_last_migration_import';
+
+	/**
+	 * Last migration import of the current user on this site whose result was not shown yet:
+	 * the screen resumes its progress, or shows its result, after the page was closed.
+	 */
+	public function last_import() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return; }
+		$user   = get_current_user_id();
+		$job_id = (int) get_user_option( self::LAST_IMPORT_OPTION, $user );
+		if ( $job_id <= 0 ) {
+			$this->send_success( array( 'job_id' => 0 ) );
+			return; }
+		$result = ( new \RockStarLab\ImportExport\Service\Migration_Service() )->execute( 'migration-get', array( 'job_id' => $job_id ) );
+		$job    = rsl_ie()->Model->job->find( $job_id );
+		if ( is_wp_error( $result ) || ! $job || 'migration_import' !== $job->type || (int) $job->user_id !== $user ) {
+			delete_user_option( $user, self::LAST_IMPORT_OPTION );
+			$this->send_success( array( 'job_id' => 0 ) );
+			return; }
+		$rules = json_decode( (string) $job->parameters, true )['input']['replace_links_rules'] ?? array();
+		$start = strtotime( (string) ( $job->started_at ?: $job->created_at ) );
+		$end   = in_array( $result['status'], array( 'pending', 'processing' ), true ) ? 0 : strtotime( (string) ( $job->completed_at ?: $job->updated_at ) );
+		$result['replace_links'] = ! empty( $rules );
+		$result['duration_ms']   = $start && $end && $end >= $start ? ( $end - $start ) * 1000 : 0;
+		$this->send_success( $result );
+	}
+
+	/** The result of the last import was shown; do not show it again. */
+	public function last_import_seen() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return; }
+		$user = get_current_user_id();
+		if ( (int) get_user_option( self::LAST_IMPORT_OPTION, $user ) === absint( $this->get_request_param( 'job_id', 0 ) ) ) {
+			delete_user_option( $user, self::LAST_IMPORT_OPTION );
+		}
+		$this->send_success( array( 'seen' => true ) );
 	}
 
 	public function dismiss_intro_notice() {
@@ -134,6 +180,8 @@ class Site_Migration_Controller extends Base_Controller {
 			if ( is_wp_error( $result ) ) {
 				$this->send_error( $result, null, $result->get_error_data()['status'] ?? 400 );
 				return; }
+			// Remember it so the screen can show its progress or result when it is opened again.
+			update_user_option( get_current_user_id(), self::LAST_IMPORT_OPTION, (int) $result['job_id'] );
 			$this->send_success( $result );
 			return;
 		}

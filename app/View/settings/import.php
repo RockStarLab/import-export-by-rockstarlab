@@ -13,6 +13,11 @@ if ( $rsl_ie_media_sync_import ) {
 	require __DIR__ . '/media_sync.php';
 	return;
 }
+$rsl_ie_site_settings_import = isset( $_GET['import_mode'] ) && is_string( $_GET['import_mode'] ) && 'site-settings' === $_GET['import_mode']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation.
+if ( $rsl_ie_site_settings_import ) {
+	require __DIR__ . '/site_settings_import.php';
+	return;
+}
 $rsl_ie_ai_url_import = isset( $_GET['import_mode'] ) && is_string( $_GET['import_mode'] ) && 'ai-url' === $_GET['import_mode']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation.
 if ( $rsl_ie_ai_url_import ) {
 	require __DIR__ . '/ai_url_importer.php';

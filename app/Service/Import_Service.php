@@ -596,7 +596,14 @@ class Import_Service {
 			return is_wp_error( $result ) ? $this->fail( $job->id, $result ) : $result;
 		} catch ( \Throwable $error ) {
 			// Persist failure; never retry a partially executed row automatically.
-			return $this->fail( $job->id, new \WP_Error( 'rsl_ie_import_exception', __( 'Import stopped unexpectedly. Review its progress before retrying.', 'import-export-by-rockstarlab' ) ) );
+			// The reason goes into the message and the job log (admins only), without server paths.
+			$reason = trim( str_replace( [ wp_normalize_path( ABSPATH ), ABSPATH ], '', $error->getMessage() ) );
+			$text   = __( 'Import stopped unexpectedly. Review its progress before retrying.', 'import-export-by-rockstarlab' );
+			if ( '' !== $reason ) {
+				/* translators: 1: generic failure text, 2: reason. */
+				$text = sprintf( __( '%1$s Reason: %2$s', 'import-export-by-rockstarlab' ), $text, mb_substr( $reason, 0, 300 ) );
+			}
+			return $this->fail( $job->id, new \WP_Error( 'rsl_ie_import_exception', $text ) );
 		} finally {
 			Import_Job_Lock::release( $lock );
 		}
@@ -1930,9 +1937,10 @@ class Import_Service {
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
-			// A migration stops on a failed row, except a media file the source site no longer has:
-			// that row is counted as failed and the rest of the package still imports.
-			if ( ! empty( $parameters['migration_parent_id'] ) && is_wp_error( $result ) && ! self::is_missing_source_media( $request, $result ) ) {
+			// A migration stops on a failed row, except a media file the source site no longer has
+			// and a bad store record (an empty order, a refund of a missing order): that row is
+			// counted as failed and the rest of the package still imports.
+			if ( ! empty( $parameters['migration_parent_id'] ) && is_wp_error( $result ) && ! self::is_missing_source_media( $request, $result ) && ! self::is_skippable_migration_row( $request, $result ) ) {
 				return $result; }
 		}
 		if ( $dry ) {
@@ -2365,6 +2373,29 @@ class Import_Service {
 		// download_failed: the source site no longer has the file. upload_error: WordPress here
 		// refused this one file (e.g. SVG or another type this site does not allow, size limit).
 		return 'media' === ( $request['import_type'] ?? '' ) && in_array( $error->get_error_code(), array( 'download_failed', 'upload_error' ), true );
+	}
+
+	/**
+	 * Whether a failed migration row of a store record may be skipped.
+	 *
+	 * Orders, refunds, coupons and reviews are leaves: no later step reads their IDs except
+	 * refunds, which then fail as rows of their own. Access and scope refusals still stop.
+	 *
+	 * @param array     $request Normalized request.
+	 * @param \WP_Error $error   Row failure.
+	 * @return bool
+	 */
+	public static function is_skippable_migration_row( array $request, \WP_Error $error ) {
+		if ( ! in_array( $request['import_type'] ?? '', [ 'woo_order', 'woo_refund', 'woo_coupon', 'woo_review' ], true ) ) {
+			return false;
+		}
+		$data = $error->get_error_data();
+		if ( is_array( $data ) && isset( $data['status'] ) && in_array( (int) $data['status'], [ 401, 403 ], true ) ) {
+			return false;
+		}
+		$code = (string) $error->get_error_code();
+		// A missing product, tax or customer reference of one order is a row problem too.
+		return 0 !== strpos( $code, 'rsl_ie_' ) || 0 === strpos( $code, 'rsl_ie_order_' );
 	}
 
 	/**

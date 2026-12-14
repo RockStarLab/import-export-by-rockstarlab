@@ -19,7 +19,77 @@ const SiteMigration = {
 			return;
 		}
 		this.bindEvents();
-		this.loadPlan();
+		this.loadPlan().then( () => this.resumeLastImport() );
+	},
+
+	/**
+	 * The import goes on in the background when the page is closed. Show the progress of the
+	 * last import started here, or its result if it finished while the page was closed.
+	 */
+	async resumeLastImport() {
+		let progress;
+		try {
+			progress = await Utils.ajax( 'migration_last_import' );
+		} catch ( error ) {
+			return;
+		}
+		if ( ! progress || ! progress.job_id || this.starting ) {
+			return;
+		}
+		const jobId = progress.job_id;
+		this.serverMigration = true;
+		this.parentJobId = jobId;
+		this.migrationStartTime = Date.now() - ( progress.duration_ms || 0 );
+		this.showStep( 3 );
+		this.resetCompletion();
+		this.log(
+			[ 'pending', 'processing' ].includes( progress.status )
+				? __(
+						'The last migration import is still running on the server. Its progress is shown below.',
+						'import-export-by-rockstarlab'
+				  )
+				: __(
+						'The last migration import finished while this page was closed. Its result is shown below.',
+						'import-export-by-rockstarlab'
+				  )
+		);
+		try {
+			while ( [ 'pending', 'processing' ].includes( progress.status ) ) {
+				this.renderPackageProgress( progress );
+				await new Promise( ( resolve ) => setTimeout( resolve, 1000 ) );
+				progress = await Utils.ajax( 'migration_advance', {
+					job_id: jobId,
+				} );
+			}
+			this.renderPackageProgress( progress );
+			const result = progress.result || {};
+			this.completeImport( {
+				...result,
+				filesCount: result.files_count,
+				emptyFiles: result.empty_files,
+				replaceLinks: !! progress.replace_links,
+				replacedUrls: result.replaced_urls,
+			} );
+		} catch ( error ) {
+			const message = this.getErrorMessage( error );
+			this.log(
+				`${ __(
+					'Migration failed',
+					'import-export-by-rockstarlab'
+				) }: ${ message }`,
+				'error'
+			);
+			this.setProgressState(
+				error.migrationStatus || 'interrupted',
+				message
+			);
+			if ( ! error.migrationStatus ) {
+				return;
+			}
+		}
+		try {
+			await Utils.ajax( 'migration_last_import_seen', { job_id: jobId } );
+		} catch ( error ) {}
 	},
 
 	// Keep the native streamed download; the response cookie signals its start.
@@ -263,7 +333,12 @@ const SiteMigration = {
 					/(^|\s)\S/g,
 					( letter ) => letter.toUpperCase()
 				),
-			requires: [],
+			// Refunds belong to orders: without the orders step every refund row fails.
+			requires:
+				leaf.key === 'woo_refund' &&
+				leaves.some( ( item ) => item.key === 'woo_order' )
+					? [ 'woo_order' ]
+					: [],
 		} ) );
 		const groups = [
 			[
@@ -654,7 +729,20 @@ const SiteMigration = {
 						role: 'status',
 					} ).text(
 						__(
-							'Some content in this package (for example menus, users, categories or custom post types) needs the PRO addon with an active license. It is skipped; posts, pages, media and comments can be imported.',
+							'Some content in this package (for example menus, users, categories or custom post types) needs the PRO addon with an active license on this site. On a multisite network each subsite needs its own license activation. Until then it is skipped; posts, pages, media and comments can be imported.',
+							'import-export-by-rockstarlab'
+						)
+					)
+				);
+			}
+			if ( prepared.users_excluded ) {
+				jQuery( '.rsl-ie-migration-file-info' ).append(
+					jQuery( '<div>', {
+						class: 'rsl-ie-package-activity',
+						role: 'status',
+					} ).text(
+						__(
+							'Users and customers in this package are skipped: your account cannot create users here (on a multisite network only a super admin can). The rest of the package can be imported; orders keep their customer only when that user already exists in the network.',
 							'import-export-by-rockstarlab'
 						)
 					)
@@ -903,6 +991,10 @@ const SiteMigration = {
 			emptyFiles: result.empty_files,
 			replacedUrls: result.replaced_urls,
 		} );
+		// Shown here, so the screen does not show it again when it is opened next time.
+		Utils.ajax( 'migration_last_import_seen', {
+			job_id: this.parentJobId,
+		} ).catch( () => {} );
 	},
 
 	toggleReplaceLinksRepeater() {
@@ -1139,11 +1231,17 @@ const SiteMigration = {
 	},
 
 	completeImport( stats ) {
+		const withErrors = Object.keys( stats.failed_steps || {} ).length > 0;
 		this.completeMigrationResult( {
-			title: __(
-				'Migration Import Completed Successfully!',
-				'import-export-by-rockstarlab'
-			),
+			title: withErrors
+				? __(
+						'Migration Import Completed with Errors',
+						'import-export-by-rockstarlab'
+				  )
+				: __(
+						'Migration Import Completed Successfully!',
+						'import-export-by-rockstarlab'
+				  ),
 			subtitle: this.importBreakdown( stats ),
 			filesLabel: __( 'Import Files', 'import-export-by-rockstarlab' ),
 			filesValue: stats.filesCount || 0,
@@ -1184,15 +1282,45 @@ const SiteMigration = {
 			);
 		}
 		const failed = parseInt( stats.failed, 10 ) || 0;
-		if ( failed > 0 ) {
+		const failedSteps = Object.values( stats.failed_steps || {} );
+		const failedOther = failedSteps.reduce(
+			( sum, step ) => sum + ( parseInt( step.failed, 10 ) || 0 ),
+			0
+		);
+		// Older results have no split: every failed row was a media file then.
+		const failedMedia =
+			stats.failed_media !== undefined
+				? parseInt( stats.failed_media, 10 ) || 0
+				: failed - failedOther;
+		if ( failedMedia > 0 ) {
 			text += sprintf(
 				_n(
 					'. %s media file could not be imported (missing on the source site, or a file type this site does not accept, such as SVG); see Jobs Log',
 					'. %s media files could not be imported (missing on the source site, or a file type this site does not accept, such as SVG); see Jobs Log',
-					failed,
+					failedMedia,
 					'import-export-by-rockstarlab'
 				),
-				failed
+				failedMedia
+			);
+		}
+		if ( failedOther > 0 ) {
+			text += sprintf(
+				/* translators: 1: number of rows, 2: content types, e.g. "Orders, Refunds". */
+				_n(
+					'. %1$s item could not be imported (%2$s); the rest of the package was imported, the reason is in Jobs Log',
+					'. %1$s items could not be imported (%2$s); the rest of the package was imported, the reason is in Jobs Log',
+					failedOther,
+					'import-export-by-rockstarlab'
+				),
+				failedOther,
+				failedSteps
+					.map(
+						( step ) =>
+							( this.contentChoices || [] ).find(
+								( choice ) => choice.key === step.type
+							)?.label || step.type
+					)
+					.join( ', ' )
 			);
 		}
 		return text + '.';

@@ -1313,6 +1313,56 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	}
 
 	/**
+	 * Roles a new author from the file may get here.
+	 *
+	 * A role the importing user cannot assign, or one that does not exist on this site
+	 * (shop_manager on a site without WooCommerce, a role of another network site), is
+	 * dropped with a warning; when none is left the author gets "author", then the site's
+	 * default role. Without promote_users no role is assigned and no user is created.
+	 *
+	 * @param string[] $roles Requested roles.
+	 * @param string   $email Author email, for the warning.
+	 * @return string[] Roles to assign; empty when the author must not be created.
+	 */
+	private function assignable_author_roles( array $roles, $email ) {
+		if ( ! current_user_can( 'promote_users' ) ) {
+			$this->log_warning( sprintf( /* translators: %s: author email. */ __( 'The author %s was not created: your account cannot assign user roles. The post keeps the default author.', 'import-export-by-rockstarlab' ), $email ) );
+			return [];
+		}
+		if ( ! function_exists( 'get_editable_roles' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+		}
+		$editable = array_keys( get_editable_roles() );
+		$kept     = array_values( array_intersect( $roles, $editable ) );
+		if ( $kept === $roles && $roles ) {
+			return $roles;
+		}
+		if ( ! $kept ) {
+			foreach ( [ 'author', (string) get_option( 'default_role' ) ] as $fallback ) {
+				if ( in_array( $fallback, $editable, true ) ) {
+					$kept = [ $fallback ];
+					break;
+				}
+			}
+		}
+		$dropped = array_diff( $roles, $kept );
+		if ( $kept && $dropped ) {
+			$this->log_warning(
+				sprintf(
+					/* translators: 1: author email, 2: roles from the file, 3: roles given. */
+					__( 'The author %1$s was created with the role %3$s: the role %2$s does not exist on this site or you cannot assign it.', 'import-export-by-rockstarlab' ),
+					$email,
+					implode( ', ', $dropped ),
+					implode( ', ', $kept )
+				)
+			);
+		} elseif ( ! $kept ) {
+			$this->log_warning( sprintf( /* translators: %s: author email. */ __( 'The author %s was not created: no role on this site can be assigned. The post keeps the default author.', 'import-export-by-rockstarlab' ), $email ) );
+		}
+		return $kept;
+	}
+
+	/**
 	 * Local ID of a parent given by slug, path (about/team) or title instead of an ID.
 	 *
 	 * @param string $reference Value from the file.
@@ -2068,18 +2118,18 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		}
 		if ( ! $user && '' !== $email && is_email( $email ) ) {
 			$user = get_user_by( 'email', $email );
-			if ( ! $user && current_user_can( 'create_users' ) ) {
+			$can_create = ! $user && current_user_can( 'create_users' );
+			if ( $can_create ) {
 				$roles = isset( $item['author_roles'] ) ? ( is_array( $item['author_roles'] ) ? $item['author_roles'] : explode( ',', $item['author_roles'] ) ) : [ 'author' ];
 				$roles = array_values( array_filter( array_map( 'sanitize_key', $roles ) ) );
-				$editable = function_exists( 'get_editable_roles' ) ? get_editable_roles() : wp_roles()->roles;
-				if ( ! current_user_can( 'promote_users' ) || array_diff( $roles, array_keys( $editable ) ) ) {
-					throw new \RuntimeException( __( 'Cannot assign the imported author roles.', 'import-export-by-rockstarlab' ) );
-				}
+				$roles = $this->assignable_author_roles( $roles, $email );
+				// No role can be given here: keep the post and leave the author to the fallbacks below.
+				$can_create = [] !== $roles;
 			}
-			if ( ! $user && $this->dry_run && current_user_can( 'create_users' ) ) {
+			if ( $can_create && $this->dry_run ) {
 				// The import would create this author (and might email them): only say so.
 				$this->dry_run_new_author = $email;
-			} elseif ( ! $user && current_user_can( 'create_users' ) ) {
+			} elseif ( $can_create ) {
 				$base_login = sanitize_user( current( explode( '@', $email ) ), true );
 				$new_login  = '' !== $login ? sanitize_user( $login, true ) : ( $base_login ? $base_login : 'imported_user' );
 				$try        = $new_login;
@@ -2811,6 +2861,13 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				// (or unknown ones) turn this site's upload URLs into attachment IDs.
 				$top_type                     = ( $has_acf && ! preg_match( '/_\d+_/', (string) $key ) ) ? $this->get_acf_field_type_for_meta_key( $post_id, (string) $key ) : '';
 				$this->keep_plain_media_urls  = '' !== $top_type && ! in_array( $top_type, [ 'image', 'file', 'gallery', 'repeater', 'group', 'flexible_content', 'clone' ], true );
+				// A custom field that is no ACF field (no field here, no acf_ column, no "_key" =
+				// "field_..." pair in the row) is plain data: its image URL stays a URL (of the
+				// imported copy) instead of becoming an attachment ID.
+				$acf_ref = is_string( $key ) ? ( $meta[ '_' . $key ] ?? null ) : null;
+				if ( '' === $top_type && ! isset( $acf_keys[ $key ] ) && ! ( is_string( $acf_ref ) && 0 === strpos( $acf_ref, 'field_' ) ) && ! preg_match( '/_\d+_/', (string) $key ) ) {
+					$this->keep_plain_media_urls = true;
+				}
 				// Rank Math schema JSON-LD needs image URLs ("image": {"url": ...}), never attachment IDs.
 				$this->keep_plain_media_urls = $this->keep_plain_media_urls || 0 === strpos( (string) $key, 'rank_math_schema_' );
 				try {
@@ -4063,6 +4120,12 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 						$user = get_user_by( 'login', $login );
 						if ( ! $user && false !== strpos( $login, '@' ) ) {
 							$user = get_user_by( 'email', $login );
+						}
+
+						if ( ! $user && ( ! current_user_can( 'create_users' ) || ! current_user_can( 'promote_users' ) ) ) {
+							/* translators: %s: user login. */
+							$this->log_warning( sprintf( __( 'The user %s was not created: your account cannot create users. The field keeps the users that exist.', 'import-export-by-rockstarlab' ), $login ) );
+							continue;
 						}
 
 						if ( ! $user ) {

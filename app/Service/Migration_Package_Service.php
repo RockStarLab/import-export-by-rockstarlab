@@ -22,11 +22,45 @@ class Migration_Package_Service {
 	private $woocommerce_excluded = false;
 	/** Content that needs the PRO addon (missing or unlicensed) skipped during the most recent inspection. */
 	private $pro_excluded = false;
+	/** Users and customers skipped because this account cannot create users (a subsite administrator). */
+	private $users_excluded = false;
 
 	/** Legacy manifest bound retained for callers; no longer enforced. */
 	const MANIFEST_LIMIT = 1048576;
 	/** Maximum decoded bytes for entries requiring whole-file parsing. */
 	const ENTRY_LIMIT = 16777216;
+
+	/**
+	 * Newest package format this plugin reads. The manifest keeps "version": "1.0", because
+	 * plugins up to 2.3.23 accept only that value and no other manifest fields. A package that
+	 * needs a newer importer says so in the optional "format_version" (with "plugin_version",
+	 * the plugin that made it); without it the package is format 1.0. Packages written now
+	 * have no new fields, so every older plugin still reads them.
+	 */
+	const FORMAT_VERSION = '1.0';
+
+	/**
+	 * Refuse a package written in a newer format before anything is imported.
+	 *
+	 * @param mixed $manifest Decoded manifest.
+	 * @return \WP_Error|null
+	 */
+	public static function newer_format_error( $manifest ) {
+		if ( ! is_array( $manifest ) || ! isset( $manifest['format_version'] ) || ! is_string( $manifest['format_version'] ) ) {
+			return null;
+		}
+		$version = $manifest['format_version'];
+		if ( ! preg_match( '/\A\d{1,3}\.\d{1,3}\z/', $version ) || version_compare( $version, self::FORMAT_VERSION, '<=' ) ) {
+			return null;
+		}
+		$plugin = isset( $manifest['plugin_version'] ) && is_string( $manifest['plugin_version'] ) && preg_match( '/\A\d{1,3}(\.\d{1,3}){1,3}\z/', $manifest['plugin_version'] ) ? $manifest['plugin_version'] : '';
+		$message = '' !== $plugin
+			/* translators: 1: package format version, 2: plugin version that made the package. */
+			? sprintf( __( 'This migration package uses a newer package format (%1$s) than this site can read. Update Import Export by RockStarLab on this site to version %2$s or later, then upload the package again. Nothing was imported.', 'import-export-by-rockstarlab' ), $version, $plugin )
+			/* translators: %s: package format version. */
+			: sprintf( __( 'This migration package uses a newer package format (%s) than this site can read. Update Import Export by RockStarLab on this site to the latest version, then upload the package again. Nothing was imported.', 'import-export-by-rockstarlab' ), $version );
+		return new \WP_Error( 'rsl_ie_migration_package_newer_format', $message, array( 'status' => 400, 'format' => $version, 'plugin_version' => $plugin ) );
+	}
 
 	/**
 	 * Validate the manifest and every regular archive entry without extracting.
@@ -40,6 +74,7 @@ class Migration_Package_Service {
 	public function inspect( $path, $check_only = false, array $selected_keys = array(), $only_index = null ) {
 		$this->woocommerce_excluded = false;
 		$this->pro_excluded         = false;
+		$this->users_excluded       = false;
 		$access = Access_Policy::check_management();
 		if ( is_wp_error( $access ) ) {
 			return $access; }
@@ -100,6 +135,10 @@ class Migration_Package_Service {
 			} finally {
 				wp_delete_file( $temporary );
 			}
+			$newer = self::newer_format_error( $manifest );
+			if ( $newer ) {
+				return $newer;
+			}
 			$s           = Workflow_Schemas::string();
 			$step_schema = Workflow_Schemas::object(
 				array(
@@ -112,8 +151,10 @@ class Migration_Package_Service {
 			);
 			$schema      = Workflow_Schemas::object(
 				array(
-					'version'    => Workflow_Schemas::string( array( '1.0' ) ),
-					'created_at' => $s,
+					'version'        => Workflow_Schemas::string( array( '1.0' ) ),
+					'format_version' => $s,
+					'plugin_version' => $s,
+					'created_at'     => $s,
 					'steps'      => array(
 						'type'     => 'array',
 						'items'    => $step_schema,
@@ -154,6 +195,13 @@ class Migration_Package_Service {
 					$this->pro_excluded = true;
 					$subtype            = $step['taxonomy'] ?? $step['post_type'] ?? '';
 					unset( $remaining_keys[ $step['type'] . ( '' !== $subtype ? ':' . $subtype : '' ) ] );
+					continue;
+				}
+				if ( is_wp_error( $scope ) && 'rsl_ie_user_permission_denied' === $scope->get_error_code() ) {
+					// On a network only a super admin creates users: a subsite administrator
+					// imports the rest of the package without the users and customers.
+					$this->users_excluded = true;
+					unset( $remaining_keys[ $step['type'] ] );
 					continue;
 				}
 				if ( is_wp_error( $scope ) ) {
@@ -780,6 +828,7 @@ class Migration_Package_Service {
 			'complete'        => $next === $total,
 			'woocommerce_excluded' => $this->woocommerce_excluded,
 			'pro_excluded'         => $this->pro_excluded,
+			'users_excluded'       => $this->users_excluded,
 		];
 	}
 

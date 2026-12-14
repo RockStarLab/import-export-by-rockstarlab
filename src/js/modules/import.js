@@ -576,9 +576,11 @@ const ImportModule = {
 		if ( this.currentStep < this.totalSteps ) {
 			// Show backup warning when leaving step 1 (content type selection)
 			if ( this.currentStep === 1 ) {
-				const mode = { media_sync: 'media-sync', ai_url: 'ai-url' }[
-					jQuery( 'input[name="content_type"]:checked' ).val()
-				];
+				const mode = {
+					media_sync: 'media-sync',
+					ai_url: 'ai-url',
+					site_settings: 'site-settings',
+				}[ jQuery( 'input[name="content_type"]:checked' ).val() ];
 				if ( mode ) {
 					window.location.href =
 						'admin.php?page=rsl-ie-import&import_mode=' + mode;

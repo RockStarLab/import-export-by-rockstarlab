@@ -42,7 +42,7 @@ class Main_Command {
 	 * : Path to the file (CSV, TSV, XLSX, ODS, JSON, XML or a ZIP with one of them).
 	 *
 	 * [--type=<type>]
-	 * : What to import: post, page, comment or media. With the PRO plugin also product, order, coupon, customer, review, refund, attribute, shipping-zone, tax-rate, user, taxonomy, menu, custom_post_types and database_table.
+	 * : What to import: post, page, comment, media or site_settings (a site settings file, .json or .zip, from `wp rsl-ie export --type=site_settings`). With the PRO plugin also product, order, coupon, customer, review, refund, attribute, shipping-zone, tax-rate, user, taxonomy, menu, custom_post_types and database_table.
 	 * ---
 	 * default: post
 	 * ---
@@ -105,7 +105,18 @@ class Main_Command {
 	 * ---
 	 *
 	 * [--dry-run]
-	 * : Run the whole file through the import without writing anything (same matching, checks and row errors), print how many rows would be created, updated, skipped or fail, and import nothing. Content types without dry run support only check the file and the mapping.
+	 * : Run the whole file through the import without writing anything (same matching, checks and row errors), print how many rows would be created, updated, skipped or fail, and import nothing. Content types without dry run support only check the file and the mapping. With --type=site_settings: print "now → after import" for each setting and change nothing.
+	 *
+	 * [--sections=<sections>]
+	 * : With --type=site_settings: comma-separated sections to import (widgets, customizer, custom_css, menu_locations, site_identity, reading, permalinks). Default: all sections in the file. Each section replaces the same section of this site.
+	 *
+	 * [--theme-mods=<mode>]
+	 * : With --type=site_settings, when the file comes from another theme: skip the Customizer, Additional CSS and menu locations (default), or store them for the theme of the file (they apply when it is activated).
+	 * ---
+	 * options:
+	 *   - skip
+	 *   - store
+	 * ---
 	 *
 	 * [--[no-]wait]
 	 * : Run the job here until it finishes (default), or leave it to WP-Cron.
@@ -139,6 +150,10 @@ class Main_Command {
 	 */
 	public function import( $args, $assoc ) {
 		Cli_Helper::require_admin();
+		if ( 'site_settings' === strtolower( trim( (string) ( $assoc['type'] ?? '' ) ) ) ) {
+			self::import_site_settings( (string) $args[0], $assoc );
+			return;
+		}
 		$assoc             = Cli_Helper::post_type_shortcut( $assoc );
 		list( $ns, $type ) = Cli_Helper::resolve_type( $assoc['type'] ?? 'post', false );
 		// Everything that can be checked without the file is checked before it is uploaded.
@@ -328,7 +343,7 @@ class Main_Command {
 	 * ## OPTIONS
 	 *
 	 * [--type=<type>]
-	 * : What to export: post, page, comment, media, urls, links (one row per link in post content) or form_entries. With the PRO plugin also product, order, coupon, customer, review, refund, attribute, shipping-zone, tax-rate, user, taxonomy, menu, custom_post_types and database_table.
+	 * : What to export: post, page, comment, media, urls, links (one row per link in post content), form_entries or site_settings (widgets, Customizer, Additional CSS, menu locations, site title and icon, reading, permalinks: one .json file, or .zip with --zip-images). With the PRO plugin also product, order, coupon, customer, review, refund, attribute, shipping-zone, tax-rate, user, taxonomy, menu, custom_post_types and database_table.
 	 * ---
 	 * default: post
 	 * ---
@@ -383,7 +398,10 @@ class Main_Command {
 	 * : Copy the finished file here (a file path or a folder). Defaults to the current folder.
 	 *
 	 * [--zip-images]
-	 * : Save a ZIP with the CSV, JSON or XLSX file and the images of this site it links to (featured images, galleries, images in the content) in an images folder; the file points to images/<name>. Import the ZIP on another site to bring the images along.
+	 * : Save a ZIP with the CSV, JSON or XLSX file and the images of this site it links to (featured images, galleries, images in the content) in an images folder; the file points to images/<name>. Import the ZIP on another site to bring the images along. With --type=site_settings: the logo, site icon, header, background and widget images.
+	 *
+	 * [--sections=<sections>]
+	 * : With --type=site_settings: comma-separated sections (widgets, customizer, custom_css, menu_locations, site_identity, reading, permalinks). Default: all.
 	 *
 	 * [--[no-]wait]
 	 * : Run the job here until it finishes (default), or leave it to WP-Cron.
@@ -417,6 +435,10 @@ class Main_Command {
 	 */
 	public function export( $args, $assoc ) {
 		Cli_Helper::require_admin();
+		if ( 'site_settings' === strtolower( trim( (string) ( $assoc['type'] ?? '' ) ) ) ) {
+			self::export_site_settings( $assoc );
+			return;
+		}
 		$assoc             = Cli_Helper::post_type_shortcut( $assoc );
 		list( $ns, $type ) = Cli_Helper::resolve_type( $assoc['type'] ?? 'post', true );
 		self::check_output( $assoc['output'] ?? getcwd() );
@@ -475,6 +497,103 @@ class Main_Command {
 				return 'completed' === ( $result['status'] ?? '' ) ? [ 'file' => self::copy_export( (int) $result['job_id'], (string) $output, $images ) ] : [];
 			}
 		);
+	}
+
+	/**
+	 * `wp rsl-ie export --type=site_settings`: write the site settings file (no job).
+	 *
+	 * @param array $assoc Flags.
+	 */
+	private static function export_site_settings( array $assoc ) {
+		$output = (string) ( $assoc['output'] ?? getcwd() );
+		self::check_output( $output );
+		$sections = isset( $assoc['sections'] ) ? Cli_Helper::csv_list( $assoc['sections'] ) : [];
+		$unknown  = array_diff( $sections, \RockStarLab\ImportExport\Service\Site_Settings_Service::SECTIONS );
+		if ( $unknown ) {
+			WP_CLI::error( sprintf( 'Unknown section: %1$s. Sections: %2$s.', implode( ', ', $unknown ), implode( ', ', \RockStarLab\ImportExport\Service\Site_Settings_Service::SECTIONS ) ) );
+		}
+		$service = new \RockStarLab\ImportExport\Service\Site_Settings_Service();
+		$file    = $service->export_file( $sections, ! empty( $assoc['zip-images'] ) );
+		if ( is_wp_error( $file ) ) {
+			Cli_Helper::fail( $file );
+		}
+		$name   = isset( $assoc['name'] ) ? sanitize_file_name( (string) $assoc['name'] ) . '.' . pathinfo( $file['filename'], PATHINFO_EXTENSION ) : $file['filename'];
+		$target = is_dir( $output ) ? rtrim( $output, '/\\' ) . DIRECTORY_SEPARATOR . $name : $output;
+		$copied = copy( $file['path'], $target );
+		wp_delete_file( $file['path'] );
+		if ( ! $copied ) {
+			WP_CLI::error( 'Cannot write the file: ' . $target );
+		}
+		if ( ! empty( $assoc['porcelain'] ) ) {
+			WP_CLI::line( $target );
+			return;
+		}
+		WP_CLI::success( 'Site settings saved to ' . $target );
+	}
+
+	/**
+	 * `wp rsl-ie import <file> --type=site_settings`: dry run or import of a site settings file.
+	 *
+	 * @param string $path  File.
+	 * @param array  $assoc Flags.
+	 */
+	private static function import_site_settings( $path, array $assoc ) {
+		if ( ! is_file( $path ) || ! is_readable( $path ) ) {
+			WP_CLI::error( 'The file does not exist or cannot be read: ' . $path );
+		}
+		$sections = isset( $assoc['sections'] ) ? Cli_Helper::csv_list( $assoc['sections'] ) : [];
+		$unknown  = array_diff( $sections, \RockStarLab\ImportExport\Service\Site_Settings_Service::SECTIONS );
+		if ( $unknown ) {
+			WP_CLI::error( sprintf( 'Unknown section: %1$s. Sections: %2$s.', implode( ', ', $unknown ), implode( ', ', \RockStarLab\ImportExport\Service\Site_Settings_Service::SECTIONS ) ) );
+		}
+		$service = new \RockStarLab\ImportExport\Service\Site_Settings_Service();
+		$read    = $service->read_file( $path );
+		if ( is_wp_error( $read ) ) {
+			Cli_Helper::fail( $read );
+		}
+		$result = $service->apply(
+			$read,
+			[
+				'sections'   => $sections,
+				'theme_mods' => (string) ( $assoc['theme-mods'] ?? 'skip' ),
+				'dry_run'    => ! empty( $assoc['dry-run'] ),
+			]
+		);
+		\RockStarLab\ImportExport\Service\Site_Settings_Service::cleanup( $read );
+		if ( is_wp_error( $result ) ) {
+			Cli_Helper::fail( $result );
+		}
+		$format = (string) ( $assoc['format'] ?? 'table' );
+		if ( 'table' !== $format ) {
+			WP_CLI::print_value( $result, [ 'format' => $format ] );
+			return;
+		}
+		$rows = [];
+		foreach ( $result['sections'] as $section ) {
+			foreach ( $section['changes'] ?: [ [ 'label' => '-', 'before' => '', 'after' => '' ] ] as $change ) {
+				$rows[] = [
+					'section' => $section['label'],
+					'status'  => $section['status'],
+					'setting' => $change['label'],
+					'before'  => $change['before'],
+					'after'   => $change['after'],
+				];
+			}
+		}
+		WP_CLI\Utils\format_items( 'table', $rows, [ 'section', 'status', 'setting', 'before', 'after' ] );
+		foreach ( $result['sections'] as $section ) {
+			foreach ( $section['warnings'] as $warning ) {
+				WP_CLI::warning( $section['label'] . ': ' . $warning );
+			}
+		}
+		foreach ( $result['warnings'] as $warning ) {
+			WP_CLI::warning( $warning );
+		}
+		$media = $result['media'];
+		if ( $media['added'] || $media['reused'] || $media['failed'] ) {
+			WP_CLI::log( sprintf( 'Images: %d added, %d already here, %d not added.', $media['added'], $media['reused'], $media['failed'] ) );
+		}
+		WP_CLI::success( $result['dry_run'] ? 'Dry run finished. Nothing was changed.' : 'Site settings imported.' );
 	}
 
 	/**
@@ -605,6 +724,129 @@ class Main_Command {
 		}
 		$fields = Cli_Helper::csv_list( $assoc['fields'] ?? 'job_id,operation,content_type,job_name,status,total,success,failed,skipped' );
 		WP_CLI\Utils\format_items( $format, Cli_Helper::rows( $jobs, $fields ), $fields );
+	}
+
+	/**
+	 * Find and replace a text in the database of this site, keeping serialized data valid.
+	 *
+	 * The same engine and the same numbers as Tools > Search & Replace. Serialized values,
+	 * serialized objects (rewritten as text, no class is loaded) and JSON with escaped slashes
+	 * stay valid. This plugin's own tables and settings (keys, tokens, encrypted passwords) are
+	 * never changed. On a multisite network only the tables of the site given with --url are
+	 * used; network tables need a super admin and --tables.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <from>
+	 * : Text to find, at least 3 characters (plain text, not a regular expression).
+	 *
+	 * <to>
+	 * : Replacement (can be empty: "").
+	 *
+	 * [--tables=<tables>]
+	 * : Comma-separated full table names. Default: all tables with this site's prefix.
+	 *
+	 * [--dry-run]
+	 * : Only count: nothing is written.
+	 *
+	 * [--case-insensitive]
+	 * : Ignore the case of ASCII letters (default: match case).
+	 *
+	 * [--include-guid]
+	 * : Also change the guid column of posts (default: leave it, as WordPress recommends).
+	 *
+	 * [--confirm-site-url]
+	 * : Allow a replacement that changes siteurl or home.
+	 *
+	 * [--include-key-columns]
+	 * : Also change key columns: option_name, meta_key, user_login, user_pass and user_activation_key (default: leave them, a change there renames settings or removes roles).
+	 *
+	 * [--yes]
+	 * : Replace without asking for confirmation.
+	 *
+	 * [--format=<format>]
+	 * : Output format of the table summary.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - csv
+	 *   - json
+	 *   - yaml
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     # Count first
+	 *     $ wp rsl-ie search-replace http://old.test https://new.test --dry-run --user=admin
+	 *
+	 *     # Then replace (the summary is also saved in Jobs Log)
+	 *     $ wp rsl-ie search-replace http://old.test https://new.test --user=admin
+	 *
+	 * @subcommand search-replace
+	 *
+	 * @param array $args  Positional arguments.
+	 * @param array $assoc Flags.
+	 */
+	public function search_replace( $args, $assoc ) {
+		Cli_Helper::require_admin();
+		$service = new \RockStarLab\ImportExport\Service\Search_Replace_Service( 'cli' );
+		$dry_run = ! empty( $assoc['dry-run'] );
+		$input   = [
+			'search'         => (string) ( $args[0] ?? '' ),
+			'replace'        => (string) ( $args[1] ?? '' ),
+			'tables'         => isset( $assoc['tables'] ) ? (string) $assoc['tables'] : null,
+			'case_sensitive' => empty( $assoc['case-insensitive'] ),
+			'skip_guid'      => empty( $assoc['include-guid'] ),
+		];
+		$request = $service->normalize( $input );
+		if ( is_wp_error( $request ) ) {
+			WP_CLI::error( $request->get_error_message() );
+		}
+		if ( ! $dry_run ) {
+			if ( $service->touches_site_url( $request ) && empty( $assoc['confirm-site-url'] ) ) {
+				WP_CLI::error( 'This replacement changes siteurl or home. Add --confirm-site-url to allow it.' );
+			}
+			WP_CLI::confirm( sprintf( 'Replace "%s" with "%s" in %d tables? This cannot be undone without a backup.', $request['search'], $request['replace'], count( $request['tables'] ) ), $assoc );
+		}
+		$progress = static function ( $out ) {
+			WP_CLI::debug( sprintf( '%d%%: %d rows checked, %d matches', $out['progress'], $out['rows_checked'], $out['replacements'] ), 'rsl-ie' );
+		};
+		$out      = $service->run(
+			$input,
+			$dry_run,
+			[
+				'confirmed'           => true,
+				'confirm_site_url'    => ! empty( $assoc['confirm-site-url'] ),
+				'include_key_columns' => ! empty( $assoc['include-key-columns'] ),
+				'source'              => 'cli',
+			],
+			$progress
+		);
+		if ( is_wp_error( $out ) ) {
+			WP_CLI::error( $out->get_error_message() );
+		}
+		$rows = array_map(
+			static function ( $t ) use ( $dry_run ) {
+				return [
+					'table'   => $t['table'],
+					'rows'    => $t['rows'],
+					'changed' => $dry_run ? $t['matched'] : $t['changed'],
+					'matches' => $t['changes'],
+					'notes'   => trim( $t['warning'] . ( $t['skipped'] ? ' ' . $t['skipped'] . ' values left unchanged.' : '' ) . ( $t['failed'] ? ' ' . $t['failed'] . ' rows not saved.' : '' ) ),
+				];
+			},
+			$out['tables']
+		);
+		WP_CLI\Utils\format_items( $assoc['format'] ?? 'table', $rows, [ 'table', 'rows', 'changed', 'matches', 'notes' ] );
+		if ( 'completed' !== $out['status'] ) {
+			WP_CLI::error( sprintf( 'Search & Replace %s after %d rows.', $out['status'], $out['rows_checked'] ) );
+		}
+		if ( $dry_run ) {
+			WP_CLI::success( sprintf( 'Dry run: %d matches in %d rows would be replaced (%d rows checked). Nothing was changed.', $out['replacements'], $out['rows_matched'], $out['rows_checked'] ) );
+			return;
+		}
+		WP_CLI::success( sprintf( 'Replaced %d matches in %d rows (%d rows checked). Jobs Log: job #%d.', $out['replacements'], $out['rows_changed'], $out['rows_checked'], $out['job_id'] ) );
 	}
 
 	/**

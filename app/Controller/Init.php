@@ -224,6 +224,8 @@ class Init {
 
 		$this->settings_controller = new Settings_Controller();
 		$this->settings_controller->init();
+
+		( new Site_Settings_Controller() )->init();
 	}
 
 	/**
