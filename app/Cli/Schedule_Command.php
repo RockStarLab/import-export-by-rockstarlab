@@ -129,7 +129,7 @@ class Schedule_Command {
 		$context = \RockStarLab\ImportExport\Abilities\Execution_Context::from_storage( get_current_user_id(), get_current_blog_id() );
 		$result  = is_wp_error( $context ) ? $context : $context->run(
 			static function () use ( $schedule, $since ) {
-				return ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( (int) $schedule['source_job_id'], Cli_Helper::request_id( 'schedule-' . (int) $schedule['id'] ), $since );
+				return ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( (int) $schedule['source_job_id'], Cli_Helper::request_id( 'schedule-' . (int) $schedule['id'] ), $since, '', 'schedule' );
 			}
 		);
 		if ( is_wp_error( $result ) ) {

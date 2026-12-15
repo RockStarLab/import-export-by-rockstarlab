@@ -23,9 +23,12 @@ class Trigger_Catalog {
 		$id      = array(
 			'type'    => 'string',
 			'pattern' => '^trg_[a-f0-9]{12}$',
-		);
-		$by_id   = Workflow_Schemas::object( array( 'trigger_id' => $id ), array( 'trigger_id' ) );
-		$events  = Workflow_Schemas::string( array( 'webhook', 'post_published', 'woo_order_created', 'file_changed' ) );
+		];
+		$by_id   = Workflow_Schemas::object( [ 'trigger_id' => $id ], [ 'trigger_id' ] );
+		// Built-in events plus those of active add-ons (rsl_ie_trigger_events).
+		$events  = Workflow_Schemas::string( \RockStarLab\ImportExport\Service\Trigger_Service::event_keys() );
+		// Settings of add-on events; an add-on describes its keys with rsl_ie_trigger_definitions.
+		$settings = Workflow_Schemas::object( [] );
 		$types   = Workflow_Schemas::items(
 			array(
 				'type'      => 'string',
@@ -56,10 +59,11 @@ class Trigger_Catalog {
 				'last_result'    => $s,
 				'runs'           => $n,
 				'allow_file_url' => $b,
-				'created_at'     => $s,
-				'token'          => $s,
-			),
-			array( 'trigger_id', 'name', 'event', 'source_job_id', 'status' )
+				'settings'      => [ 'type' => 'object' ],
+				'created_at'    => $s,
+				'token'         => $s,
+			],
+			[ 'trigger_id', 'name', 'event', 'source_job_id', 'status' ]
 		);
 		$list    = array(
 			'trigger-sources'      => array(
@@ -93,8 +97,9 @@ class Trigger_Catalog {
 						'post_types'     => $types,
 						'delay'          => $delay,
 						'allow_file_url' => $b,
-					),
-					array( 'source_job_id', 'event' )
+						'settings'      => $settings,
+					],
+					[ 'source_job_id', 'event' ]
 				),
 				$trigger,
 				false,
@@ -110,8 +115,9 @@ class Trigger_Catalog {
 						'post_types'     => $types,
 						'delay'          => $delay,
 						'allow_file_url' => $b,
-					),
-					array( 'trigger_id' )
+						'settings'   => $settings,
+					],
+					[ 'trigger_id' ]
 				),
 				$trigger,
 				false,
@@ -183,6 +189,11 @@ class Trigger_Catalog {
 				'idempotent'  => $contract[3] || 'trigger-delete' === $key,
 			);
 		}
-		return $out;
+		/**
+		 * Let add-ons describe their trigger events (settings keys, descriptions).
+		 *
+		 * @param array $out Ability name => contract.
+		 */
+		return apply_filters( 'rsl_ie_trigger_definitions', $out );
 	}
 }

@@ -334,6 +334,22 @@ $rsl_ie_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::current_re
 					</div>
 				</td>
 			</tr>
+
+			<?php
+			/**
+			 * More option rows of step 5 (the PRO addon). A row with data-rsl-ie-types="post,page" is shown
+			 * only for those content types; fields with data-rsl-ie-option="<key>" are sent as options[key]
+			 * and restored from templates. A visible element with data-rsl-ie-blocks-start="1" keeps
+			 * Start Import and Dry run disabled.
+			 */
+			do_action( 'rsl_ie_import_step5_options' );
+			?>
+
+			<!-- Backup before import (UpdraftPlus) -->
+			<tr class="rsl-ie-pre-import-backup-row">
+				<th scope="row"><?php esc_html_e( 'Backup', 'import-export-by-rockstarlab' ); ?></th>
+				<td><?php require __DIR__ . '/pre-import-backup.php'; ?></td>
+			</tr>
 		</table>
 
 		<div class="rsl-ie-step-actions">
@@ -345,10 +361,48 @@ $rsl_ie_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::current_re
 				<span class="dashicons dashicons-saved" aria-hidden="true"></span>
 				<?php esc_html_e( 'Save as Template', 'import-export-by-rockstarlab' ); ?>
 			</button>
+			<button type="button" class="button button-secondary button-large rsl-ie-dry-run" data-types="<?php echo esc_attr( implode( ',', \RockStarLab\ImportExport\Model\Import\Importer_Factory::dry_run_types() ) ); ?>" title="<?php esc_attr_e( 'Run the whole file with these settings without changing anything, and see what the import would create, update, skip or fail', 'import-export-by-rockstarlab' ); ?>">
+				<span class="dashicons dashicons-visibility" aria-hidden="true"></span>
+				<?php esc_html_e( 'Dry run (no changes)', 'import-export-by-rockstarlab' ); ?>
+			</button>
 			<button type="button" class="button button-primary button-large rsl-ie-start-import">
 				<span class="dashicons dashicons-download"></span>
 				<span class="rsl-ie-start-import-text"><?php esc_html_e( 'Start Import', 'import-export-by-rockstarlab' ); ?></span>
 			</button>
 		</div>
+
+		<div class="rsl-ie-dry-run-panel" hidden>
+			<h3><?php esc_html_e( 'Dry run', 'import-export-by-rockstarlab' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'The whole file goes through the import with these settings, but nothing is saved: no posts, users or terms are created, no images are downloaded and no emails are sent.', 'import-export-by-rockstarlab' ); ?></p>
+			<div class="rsl-ie-dry-run-progress">
+				<div class="rsl-ie-dry-run-bar"><div class="rsl-ie-dry-run-bar-fill"></div></div>
+			</div>
+			<p class="rsl-ie-dry-run-status-line">
+				<span class="rsl-ie-dry-run-status" role="status" aria-live="polite"></span>
+				<button type="button" class="button button-link-delete rsl-ie-dry-run-cancel"><?php esc_html_e( 'Cancel', 'import-export-by-rockstarlab' ); ?></button>
+			</p>
+			<ul class="rsl-ie-dry-run-counts">
+				<li><?php esc_html_e( 'Created', 'import-export-by-rockstarlab' ); ?>: <strong class="rsl-ie-dry-run-count-created">0</strong></li>
+				<li><?php esc_html_e( 'Updated', 'import-export-by-rockstarlab' ); ?>: <strong class="rsl-ie-dry-run-count-updated">0</strong></li>
+				<li><?php esc_html_e( 'Skipped', 'import-export-by-rockstarlab' ); ?>: <strong class="rsl-ie-dry-run-count-skipped">0</strong></li>
+				<li><?php esc_html_e( 'Failed', 'import-export-by-rockstarlab' ); ?>: <strong class="rsl-ie-dry-run-count-failed">0</strong></li>
+			</ul>
+			<div class="rsl-ie-dry-run-errors"></div>
+			<div class="rsl-ie-dry-run-preview"></div>
+		</div>
+		<style>
+			.rsl-ie-dry-run-panel { margin-top: 20px; padding: 16px; background: #fff; border: 1px solid #c3c4c7; }
+			.rsl-ie-dry-run-panel h3 { margin-top: 0; }
+			.rsl-ie-dry-run-bar { height: 8px; background: #f0f0f1; border-radius: 4px; overflow: hidden; }
+			.rsl-ie-dry-run-bar-fill { height: 100%; width: 0; background: #2271b1; transition: width .3s; }
+			.rsl-ie-dry-run-counts { display: flex; flex-wrap: wrap; gap: 24px; margin: 12px 0; font-size: 14px; }
+			.rsl-ie-dry-run-row { margin: 12px 0 20px; }
+			.rsl-ie-dry-run-row-title { font-weight: 600; margin-bottom: 4px; }
+			.rsl-ie-dry-run-table { table-layout: fixed; }
+			.rsl-ie-dry-run-table td { white-space: pre-wrap; word-break: break-word; vertical-align: top; }
+			.rsl-ie-dry-run-table td:first-child { width: 18%; font-family: monospace; }
+			.rsl-ie-dry-run-table tr.rsl-ie-dry-run-changed td { background: #fcf9e8; }
+			.rsl-ie-dry-run-table tr.rsl-ie-dry-run-changed td:last-child { font-weight: 600; }
+		</style>
 	</div>
 </div>

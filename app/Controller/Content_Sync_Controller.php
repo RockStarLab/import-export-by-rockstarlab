@@ -147,13 +147,38 @@ class Content_Sync_Controller extends Base_Controller {
 			'remote_url' => $this->get_request_param( 'remote_url', '' ),
 			'api_key'    => $this->get_request_param( 'api_key', '' ),
 			'direction'  => $this->get_request_param( 'direction', 'bidirectional' ),
-		);
+		) + $this->connection_extra_input();
 		$result = ( new \RockStarLab\ImportExport\Service\Connection_Service() )->execute( 'add_site', $input );
 		if ( is_wp_error( $result ) ) {
 			$this->send_error( $result->get_error_message() );
 			return;
 		}
 		$this->send_success( $result );
+	}
+
+	/**
+	 * Extra connection fields that add-ons put in the Add/Edit Site form (PRO: auto_push).
+	 * Connection_Service passes them to the add-on, which validates them.
+	 *
+	 * @return array
+	 */
+	private function connection_extra_input() {
+		$input = [];
+		/**
+		 * Names of extra array fields of the Add/Edit Site form.
+		 *
+		 * @param string[] $keys Field names.
+		 */
+		foreach ( (array) apply_filters( 'rsl_ie_connection_input_keys', [] ) as $key ) {
+			$key = sanitize_key( (string) $key );
+			if ( '' !== $key && ! in_array( $key, [ 'site_id', 'name', 'remote_url', 'api_key', 'direction', 'status' ], true ) ) {
+				$value = $this->get_request_array( $key, null );
+				if ( is_array( $value ) ) {
+					$input[ $key ] = $value;
+				}
+			}
+		}
+		return $input;
 	}
 
 	/** AJAX adapter for update_site. */
@@ -170,7 +195,7 @@ class Content_Sync_Controller extends Base_Controller {
 			'api_key'    => $this->get_request_param( 'api_key', '', 'post' ),
 			'direction'  => $this->get_request_param( 'direction', '', 'post' ),
 			'status'     => $this->get_request_param( 'status', '', 'post' ),
-		);
+		) + $this->connection_extra_input();
 		$result = ( new \RockStarLab\ImportExport\Service\Connection_Service() )->execute( 'update_site', $input );
 		if ( is_wp_error( $result ) ) {
 			$this->send_error( $result->get_error_message() );
@@ -296,6 +321,9 @@ class Content_Sync_Controller extends Base_Controller {
 	 * Enqueue assets for post list screens
 	 */
 	public function enqueue_post_list_assets( $hook_suffix ) {
+		if ( ! current_user_can( $this->required_capability ) ) {
+			return;
+		}
 		// The HPOS orders list behaves as the shop_order post list.
 		$hpos_orders = 'woocommerce_page_wc-orders' === $hook_suffix && ! $this->is_order_edit_screen();
 		if ( $hpos_orders ) {
@@ -503,6 +531,9 @@ class Content_Sync_Controller extends Base_Controller {
 		 * Render sync button on post list screen
 		 */
 	public function render_sync_button() {
+		if ( ! current_user_can( $this->required_capability ) ) {
+			return;
+		}
 		global $typenow;
 
 		// Only show on post list screens
@@ -531,6 +562,9 @@ class Content_Sync_Controller extends Base_Controller {
 	 * @return void
 	 */
 	public function render_order_list_button( $order_type = 'shop_order', $which = 'top' ) {
+		if ( ! current_user_can( $this->required_capability ) ) {
+			return;
+		}
 		if ( 'top' !== $which || 'shop_order' !== $order_type ) {
 			return;
 		}
@@ -559,6 +593,9 @@ class Content_Sync_Controller extends Base_Controller {
 		 * Render sync modal
 		 */
 	public function render_sync_modal() {
+		if ( ! current_user_can( $this->required_capability ) ) {
+			return;
+		}
 		static $rendered = false;
 		if ( $rendered ) {
 			return;
@@ -595,6 +632,9 @@ class Content_Sync_Controller extends Base_Controller {
 	 * Render sync button in post edit screen (Classic Editor)
 	 */
 	public function render_post_edit_sync_button() {
+		if ( ! current_user_can( $this->required_capability ) ) {
+			return;
+		}
 		global $post;
 
 		// Only show for published posts or posts being edited
@@ -967,6 +1007,10 @@ class Content_Sync_Controller extends Base_Controller {
 		if ( null !== $this->get_request_param( 'with_translations', null ) ) {
 			$input['with_translations'] = (bool) absint( $this->get_request_param( 'with_translations', 0 ) );
 		}
+		// "Push anyway": overwrite records changed on the receiving site after the last sync.
+		if ( absint( $this->get_request_param( 'overwrite_changed', 0 ) ) ) {
+			$input['overwrite_changed'] = true;
+		}
 		$result = ( new \RockStarLab\ImportExport\Service\Content_Sync_Service() )->execute( 'push_content', $input );
 		if ( is_wp_error( $result ) ) {
 			$this->send_error( $result->get_error_message() );
@@ -1000,6 +1044,10 @@ class Content_Sync_Controller extends Base_Controller {
 		);
 		if ( null !== $this->get_request_param( 'with_translations', null ) ) {
 			$input['with_translations'] = (bool) absint( $this->get_request_param( 'with_translations', 0 ) );
+		}
+		// "Pull anyway": overwrite records changed on the receiving site after the last sync.
+		if ( absint( $this->get_request_param( 'overwrite_changed', 0 ) ) ) {
+			$input['overwrite_changed'] = true;
 		}
 		$result = ( new \RockStarLab\ImportExport\Service\Content_Sync_Service() )->execute( 'pull_content', $input );
 		if ( is_wp_error( $result ) ) {

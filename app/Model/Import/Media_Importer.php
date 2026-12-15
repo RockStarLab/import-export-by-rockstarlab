@@ -333,6 +333,7 @@ class Media_Importer extends Abstract_Importer {
 			$duplicate_mode = $this->get_option( 'duplicate_mode', 'skip' );
 
 			if ( 'skip' === $duplicate_mode ) {
+				$this->remember_source_url( (int) $existing, $url );
 				return 'skipped';
 			}
 
@@ -365,6 +366,7 @@ class Media_Importer extends Abstract_Importer {
 			$duplicate_mode = $this->get_option( 'duplicate_mode', 'skip' );
 
 			if ( 'skip' === $duplicate_mode ) {
+				$this->remember_source_url( (int) $existing, $url );
 				return 'skipped';
 			}
 
@@ -399,6 +401,7 @@ class Media_Importer extends Abstract_Importer {
 			}
 
 			if ( 'skip' === $duplicate_mode ) {
+				$this->remember_source_url( (int) $existing, $url );
 				return 'skipped';
 			}
 
@@ -631,19 +634,11 @@ class Media_Importer extends Abstract_Importer {
 			'filename' => wp_tempnam( $url ),
 		];
 
-		$response = wp_remote_get( $url, $args );
+		$response = wp_safe_remote_get( $url, $args );
 
-		// In local/dev environments, WordPress can reject ".local"/".test" hosts as
-		// "unsafe" and return "A valid URL was not provided." even though the URL
-		// is reachable. Retry with `reject_unsafe_urls=false` for common dev TLDs.
-		if ( is_wp_error( $response ) ) {
-			$host        = wp_parse_url( $url, PHP_URL_HOST );
-			$is_dev_host = is_string( $host ) && preg_match( '/\\.(local|test|localhost)$/i', $host );
-
-			if ( $is_dev_host ) {
-				$args['reject_unsafe_urls'] = false;
-				$response                   = wp_remote_get( $url, $args );
-			}
+		// *.local / *.test / *.localhost only on local or development sites, without redirects (Media_Download rule).
+		if ( is_wp_error( $response ) && \RockStarLab\ImportExport\Helper\Media_Download::dev_host_allowed( (string) $url ) ) {
+			$response = wp_remote_get( $url, $args + [ 'reject_unsafe_urls' => false, 'redirection' => 0 ] );
 		}
 
 		if ( is_wp_error( $response ) ) {
@@ -809,11 +804,31 @@ class Media_Importer extends Abstract_Importer {
 			update_post_meta( $attachment_id, 'rsl_ie_source_url_hash', $this->get_source_url_hash( $source_url ) );
 		}
 
+		// Custom fields (meta_ prefix), as in the post import. The import mapped these columns
+		// but never saved them. WordPress' own attachment keys stay as the upload made them.
+		$core_keys = [ '_wp_attached_file', '_wp_attachment_metadata', '_wp_attachment_image_alt', '_wp_attachment_backup_sizes', '_edit_lock', '_edit_last' ];
+		foreach ( $item as $field_key => $field_value ) {
+			if ( ! is_string( $field_key ) || 0 !== strpos( $field_key, 'meta_' ) ) {
+				continue;
+			}
+			$meta_key = substr( $field_key, 5 );
+			if ( '' === $meta_key || in_array( $meta_key, $core_keys, true ) || \RockStarLab\ImportExport\Helper\Import_Origin::is_plugin_key( $meta_key ) || null === $field_value || '' === $field_value ) {
+				continue;
+			}
+			if ( is_string( $field_value ) && is_serialized( $field_value ) ) {
+				$field_value = \RockStarLab\ImportExport\Helper\Serialized::maybe( $field_value );
+			}
+			update_post_meta( $attachment_id, $meta_key, wp_slash( $field_value ) );
+		}
+
 		// Handle ACF fields (with acf_ prefix)
 		foreach ( $item as $field_key => $field_value ) {
 			if ( strpos( $field_key, 'acf_' ) === 0 ) {
 				// Remove 'acf_' prefix to get the actual field name
 				$acf_field_name = substr( $field_key, 4 );
+				if ( \RockStarLab\ImportExport\Helper\Import_Origin::is_plugin_key( $acf_field_name ) ) {
+					continue;
+				}
 				if ( class_exists( ACF_Fields::class ) ) {
 					ACF_Fields::import_value( 'media', $attachment_id, $acf_field_name, $field_value );
 					continue;
@@ -830,6 +845,29 @@ class Media_Importer extends Abstract_Importer {
 		}
 	}
 
+
+	/**
+	 * A skipped file that is already on this site (same file under another name): remember its
+	 * source URL on the existing attachment, so posts, ACF and Elementor that point at that URL
+	 * use it instead of downloading a second copy. Earlier source URLs of the attachment stay.
+	 *
+	 * @param int    $attachment_id Existing attachment.
+	 * @param string $url           Source file URL.
+	 * @return void
+	 */
+	private function remember_source_url( $attachment_id, $url ) {
+		$url = is_string( $url ) ? $this->normalize_source_url( self::encode_url( $url ) ) : '';
+		if ( $attachment_id <= 0 || '' === $url || ! filter_var( $url, FILTER_VALIDATE_URL ) ) {
+			return;
+		}
+		$hash = $this->get_source_url_hash( $url );
+		if ( ! in_array( $hash, (array) get_post_meta( $attachment_id, 'rsl_ie_source_url_hash', false ), true ) ) {
+			add_post_meta( $attachment_id, 'rsl_ie_source_url_hash', $hash );
+		}
+		if ( '' === (string) get_post_meta( $attachment_id, 'rsl_ie_source_url', true ) ) {
+			update_post_meta( $attachment_id, 'rsl_ie_source_url', $url );
+		}
+	}
 
 	/**
 	 *
@@ -1244,8 +1282,13 @@ class Media_Importer extends Abstract_Importer {
 
 		$relative = substr( $path, $pos + strlen( $uploads_path ) + 1 );
 		$relative = ltrim( wp_normalize_path( rawurldecode( (string) $relative ) ), '/\\' );
+		// A file of network subsite N lives in uploads/sites/N/ there. Here it belongs in this
+		// site's own uploads folder: on a single site (or the main site of a network) the
+		// sites/N/ folder would be a foreign subsite's folder.
+		$relative = (string) preg_replace( '#^sites/\d+/#', '', $relative );
 
-		return false === strpos( $relative, '..' ) ? $relative : '';
+		// A nested sites/N/sites/M/ prefix would still point into subsite M's folder.
+		return ( false === strpos( $relative, '..' ) && ! preg_match( '#^sites/\d+/#', $relative ) ) ? $relative : '';
 	}
 
 	/**

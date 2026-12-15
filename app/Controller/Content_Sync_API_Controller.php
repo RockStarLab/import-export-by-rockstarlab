@@ -115,6 +115,10 @@ class Content_Sync_API_Controller {
 					'methods'  => 'POST',
 					'callback' => array( $this, 'receive_comments' ),
 				),
+				'/sync-conflicts'     => array(
+					'methods'  => 'POST',
+					'callback' => array( $this, 'check_conflicts' ),
+				),
 			);
 
 			foreach ( $routes as $route => $config ) {
@@ -166,6 +170,8 @@ class Content_Sync_API_Controller {
 					'wp_version'     => get_bloginfo( 'version' ),
 					'plugin_version' => defined( 'RSL_IE_VERSION' ) ? RSL_IE_VERSION : '1.0.0',
 					'extensions'     => apply_filters( 'rsl_ie_sync_peer_extensions', [] ),
+					// Lets the connecting site notice it reached itself through another address.
+					'site_identity'  => \RockStarLab\ImportExport\Helper\Sync_Origin::site_identity(),
 				),
 			),
 			200
@@ -208,6 +214,8 @@ class Content_Sync_API_Controller {
 	 */
 	public function receive_content( $request ) {
 		\RockStarLab\ImportExport\Model\Import\Abstract_Importer::suppress_publish_side_effects();
+		// Posts written by this request are the sync itself, not changes made on this site.
+		\RockStarLab\ImportExport\Helper\Sync_Conflict::receiving( true );
 		$access = \RockStarLab\ImportExport\Abilities\Sync_Peer_Policy::check( 'receive_content', $request->get_params() );
 		if ( is_wp_error( $access ) ) {
 			return $access; }
@@ -311,6 +319,7 @@ class Content_Sync_API_Controller {
 		$errors              = array();
 		$source_to_local_map = array();
 		$source_parent_map   = array();
+		$source_parent_path_map = array();
 		$source_type_map     = array();
 		$product_post_ids    = array();
 
@@ -330,37 +339,33 @@ class Content_Sync_API_Controller {
 		$block_terms = \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::import_terms( $request->get_param( 'block_terms' ) );
 		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::set_image_map( $image_map ?? array() );
 
+		$origin_claims = array();
+		$source_site   = (string) $request->get_param( 'source_site' );
+		// The sender checked for changes made here before sending (sync-conflicts). Check again before
+		// writing anything: a post edited here in the meantime keeps the whole batch from being written.
+		if ( $request->get_param( 'conflict_check' ) && null === $request->get_param( 'hierarchy_version' ) ) {
+			$conflicts = $this->find_conflicts( $posts_data, $post_mapping );
+			if ( $conflicts ) {
+				return new \WP_REST_Response(
+					array(
+						'success'            => false,
+						'code'               => 'rsl_ie_sync_conflict',
+						'message'            => __( 'Records were changed on this site while they were being sent. Nothing was written.', 'import-export-by-rockstarlab' ),
+						'sync_state_version' => \RockStarLab\ImportExport\Helper\Sync_Conflict::PROTOCOL,
+						'conflicts'          => $conflicts,
+					),
+					409
+				);
+			}
+		}
 		foreach ( $posts_data as $post_data ) {
 			$source_post_id = $post_data['ID'];
-			$target_post_id = null;
 			if ( ( $pattern_map || $block_terms ) && isset( $post_data['post_content'] ) ) {
 				$post_data['post_content'] = \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::apply( $post_data['post_content'], $pattern_map );
 				$post_data['post_content'] = \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::apply_terms( $post_data['post_content'], $block_terms );
 			}
 
-			// Check post mapping
-			if ( array_key_exists( $source_post_id, $post_mapping ) ) {
-				$mapped_value = $post_mapping[ $source_post_id ];
-
-				// If mapped to specific ID, use it
-				if ( is_numeric( $mapped_value ) && $mapped_value > 0 ) {
-					$target_post_id = (int) $mapped_value;
-				}
-				// If mapped to "new" or null, still reuse a post created earlier
-				// in this same sync (e.g. WooCommerce grouped children), found by its
-				// source ID. A different post that only shares the slug is never
-				// overwritten: "Create New Post" must create a post.
-				if ( ! $target_post_id ) {
-					$target_post_id = $this->find_existing_post_by_source_meta( (int) $post_data['ID'], (string) $post_data['post_type'] );
-					if ( ! $target_post_id ) {
-						$target_post_id = $this->find_existing_product_by_sku( (array) $post_data );
-					}
-					$target_post_id = $target_post_id ? (int) $target_post_id : null;
-				}
-			} else {
-				// No mapping provided, use default logic (find by original ID)
-				$target_post_id = $this->find_existing_post( $post_data );
-			}
+			$target_post_id = $this->resolve_receive_target( (array) $post_data, $post_mapping, $origin_claims );
 
 			$access = \RockStarLab\ImportExport\Abilities\Sync_Peer_Policy::destination( (int) $target_post_id, $post_data['post_type'] );
 			if ( is_wp_error( $access ) ) {
@@ -468,11 +473,16 @@ class Content_Sync_API_Controller {
 			if ( array_key_exists( 'post_parent', $post_data ) ) {
 				$source_parent_map[ (int) $source_post_id ] = (int) $post_data['post_parent'];
 			}
+			if ( ! empty( $post_data['post_parent_path'] ) ) {
+				$source_parent_path_map[ (int) $source_post_id ] = (string) $post_data['post_parent_path'];
+			}
 			if ( isset( $post_data['post_type'] ) && 'product' === $post_data['post_type'] ) {
 				$product_post_ids[] = (int) $post_id;
 			}
 			update_post_meta( $post_id, '_rsl_ie_original_post_id', $source_post_id );
 			update_post_meta( $post_id, '_rsl_ie_source_id', $source_post_id );
+			\RockStarLab\ImportExport\Helper\Sync_Origin::remember( (int) $post_id, $source_site );
+			\RockStarLab\ImportExport\Helper\Sync_Conflict::received( (int) $post_id, (array) $post_data );
 
 			// Count created vs updated
 			if ( $is_update ) {
@@ -521,7 +531,7 @@ class Content_Sync_API_Controller {
 
 				foreach ( $post_data['meta'] as $key => $value ) {
 					// Skip some internal WordPress meta
-					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id' ), true ) ) {
+					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META ), true ) ) {
 						continue;
 					}
 
@@ -726,6 +736,13 @@ class Content_Sync_API_Controller {
 				} else {
 					$local_parent_id = (int) $this->find_existing_post_by_original_id( $source_parent_id, $post_type );
 				}
+				// A parent never synced from the sender, but already here with the same path: use it.
+				if ( empty( $local_parent_id ) && ! empty( $source_parent_path_map[ $source_id ] ) ) {
+					$by_path = get_page_by_path( $source_parent_path_map[ $source_id ], OBJECT, $post_type );
+					if ( $by_path && (int) $by_path->ID !== (int) $local_id ) {
+						$local_parent_id = (int) $by_path->ID;
+					}
+				}
 
 				// Parent not available locally - don't force reset the relationship. Remember it,
 				// so the child is attached when the parent is synced later.
@@ -891,6 +908,117 @@ class Content_Sync_API_Controller {
 					'post_map'      => $source_to_local_map,
 					'variation_map' => (object) $woo_variation_map,
 					'errors'        => $errors,
+				),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Local post a received post updates: the mapped post, the post this site sent first
+	 * (drafts have no slug), then slug, original ID and SKU.
+	 *
+	 * @param array $post_data     Received post.
+	 * @param array $post_mapping  Source ID => local ID (null or 0 for a new post).
+	 * @param array $origin_claims Local IDs already chosen through an origin in this batch.
+	 * @return int|null
+	 */
+	private function resolve_receive_target( array $post_data, array $post_mapping, array &$origin_claims ) {
+		$source_post_id = $post_data['ID'] ?? 0;
+		$target_post_id = null;
+		if ( array_key_exists( $source_post_id, $post_mapping ) ) {
+			$mapped_value = $post_mapping[ $source_post_id ];
+
+			// If mapped to specific ID, use it
+			if ( is_numeric( $mapped_value ) && $mapped_value > 0 ) {
+				$target_post_id = (int) $mapped_value;
+			}
+			// If mapped to "new" or null, still reuse a post created earlier
+			// in this same sync (e.g. WooCommerce grouped children), found by its
+			// source ID. A different post that only shares the slug is never
+			// overwritten: "Create New Post" must create a post.
+			if ( ! $target_post_id ) {
+				$target_post_id = $this->find_existing_post_by_source_meta( (int) $post_data['ID'], (string) $post_data['post_type'] );
+				if ( ! $target_post_id ) {
+					$target_post_id = $this->find_existing_product_by_sku( (array) $post_data );
+				}
+				$target_post_id = $target_post_id ? (int) $target_post_id : null;
+			}
+			return $target_post_id;
+		}
+		// No mapping provided: the post this site sent first (drafts have no slug),
+		// then the default lookup (slug, original ID, SKU).
+		$target_post_id = \RockStarLab\ImportExport\Helper\Sync_Origin::local_post( (array) $post_data, $origin_claims );
+		if ( $target_post_id ) {
+			$origin_claims[ $target_post_id ] = true;
+			return $target_post_id;
+		}
+		return $this->find_existing_post( $post_data );
+	}
+
+	/**
+	 * Received posts whose local copy was changed on this site after the last sync.
+	 *
+	 * @param array $posts_data   Received posts (or their light copies).
+	 * @param array $post_mapping Source ID => local ID.
+	 * @return array[] source_id, target_id, changed_at, changed_by, via.
+	 */
+	private function find_conflicts( array $posts_data, array $post_mapping ) {
+		$claims    = array();
+		$conflicts = array();
+		foreach ( $posts_data as $post_data ) {
+			if ( ! is_array( $post_data ) || empty( $post_data['ID'] ) || empty( $post_data['post_type'] ) ) {
+				continue;
+			}
+			$target = $this->resolve_receive_target( $post_data, $post_mapping, $claims );
+			if ( ! $target || ! get_post( (int) $target ) ) {
+				continue;
+			}
+			$conflict = \RockStarLab\ImportExport\Helper\Sync_Conflict::check( (int) $target, $post_data );
+			if ( $conflict ) {
+				$conflicts[] = array( 'source_id' => (int) $post_data['ID'] ) + $conflict;
+			}
+		}
+		return $conflicts;
+	}
+
+	/**
+	 * Which posts the sender is about to push were changed here after the last sync (Push, step before
+	 * sending). Answers only to a request with the connection key, like every Content Sync route.
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function check_conflicts( $request ) {
+		$posts_data   = $request->get_param( 'posts' );
+		$post_mapping = $request->get_param( 'post_mapping' );
+		$post_mapping = is_array( $post_mapping ) ? $post_mapping : array();
+		if ( ! is_array( $posts_data ) || count( $posts_data ) > 1000 ) {
+			return new \WP_REST_Response(
+				array(
+					'success' => false,
+					'message' => __( 'No posts data provided', 'import-export-by-rockstarlab' ),
+				),
+				400
+			);
+		}
+		$access = \RockStarLab\ImportExport\Abilities\Sync_Peer_Policy::check(
+			'receive_content',
+			array(
+				'posts'        => $posts_data,
+				'post_mapping' => $post_mapping,
+			)
+		);
+		if ( is_wp_error( $access ) ) {
+			return $access;
+		}
+		$this->batch_source_ids = array_values( array_filter( array_map( static function ( $p ) { return is_array( $p ) ? (int) ( $p['ID'] ?? 0 ) : 0; }, $posts_data ) ) );
+		return new \WP_REST_Response(
+			array(
+				'success' => true,
+				'data'    => array(
+					'sync_state_version' => \RockStarLab\ImportExport\Helper\Sync_Conflict::PROTOCOL,
+					'conflicts'          => $this->find_conflicts( $posts_data, $post_mapping ),
 				),
 			),
 			200
@@ -1523,6 +1651,13 @@ class Content_Sync_API_Controller {
 	 * @return void
 	 */
 	private function save_synced_post_meta( $post_id, $key, $value ) {
+		// Import marks describe imports made on the receiving site; the sender's are ignored. Any other
+		// key the database reads as a plugin key is taken only in the plugin's own form (sync's own keys).
+		if ( \RockStarLab\ImportExport\Helper\Import_History::is_mark( $key ) || \RockStarLab\ImportExport\Helper\Sync_Conflict::META === (string) $key
+			|| ( \RockStarLab\ImportExport\Helper\Import_Origin::is_plugin_key( $key ) && ! preg_match( '/^_rsl_ie_[a-z0-9_]+$/', (string) $key ) ) ) {
+			return;
+		}
+
 		if ( $this->is_target_owned_product_meta( (int) $post_id, (string) $key ) ) {
 			return;
 		}
@@ -1538,9 +1673,21 @@ class Content_Sync_API_Controller {
 			return;
 		}
 
-		$value = $this->resolve_synced_media_references( $value, (int) $post_id );
+		if ( is_string( $value ) && 0 === strpos( (string) $key, '_seopress_' ) ) {
+			// SEOPress sanitizes its own meta with sanitize_text_field(), which would cut "%xx" out of %%variables%%.
+			// The same cleaning as an import from a file: URLs (canonical, social images) keep http/https only, text loses tags.
+			$is_url = '_seopress_robots_canonical' === $key || '_img' === substr( (string) $key, -4 );
+			$value  = $is_url
+				? esc_url_raw( $value, [ 'http', 'https' ] )
+				: \RockStarLab\ImportExport\Helper\Seo_Plugin_Fields::clean_text( $value, '_desc' === substr( (string) $key, -5 ) );
+			\RockStarLab\ImportExport\Helper\Seo_Plugin_Fields::set_meta( (int) $post_id, (string) $key, $value );
+			return;
+		}
 
-		update_post_meta( $post_id, $key, wp_slash( $value ) );
+		$value = $this->resolve_synced_media_references( $value, (int) $post_id );
+		$value = \RockStarLab\ImportExport\Helper\Sync_Meta_Objects::restore( $value );
+
+		\RockStarLab\ImportExport\Helper\Sync_Meta_Objects::save( (int) $post_id, (string) $key, $value );
 	}
 
 	/**
@@ -1550,6 +1697,14 @@ class Content_Sync_API_Controller {
 	 * @return mixed
 	 */
 	private function portable_synced_meta_value( $value ) {
+		if ( $value instanceof \stdClass ) {
+			return \RockStarLab\ImportExport\Helper\Sync_Meta_Objects::pack(
+				$value,
+				function ( $item ) {
+					return $this->portable_synced_meta_value( $item );
+				}
+			);
+		}
 		if ( is_array( $value ) ) {
 			foreach ( $value as $key => $item ) {
 				$value[ $key ] = $this->portable_synced_meta_value( $item );
@@ -1937,10 +2092,12 @@ class Content_Sync_API_Controller {
 					count( $posts_data )
 				),
 				'data'    => array(
-					'posts'           => $posts_data,
-					'images'          => array_values( $all_images ),
-					'synced_patterns' => \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::collect( $posts_data ),
-					'block_terms'     => \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::collect_terms( $posts_data ),
+					'posts'              => $posts_data,
+					'images'             => array_values( $all_images ),
+					'synced_patterns'    => \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::collect( $posts_data ),
+					'block_terms'        => \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::collect_terms( $posts_data ),
+					// The puller checks rsl_ie_sync of each post (a post without it has no version here yet).
+					'sync_state_version' => \RockStarLab\ImportExport\Helper\Sync_Conflict::PROTOCOL,
 				),
 			),
 			200
@@ -2164,7 +2321,7 @@ class Content_Sync_API_Controller {
 			$args['s'] = $search;
 		}
 
-		$args['post_type'] = array_values( array_intersect( (array) $args['post_type'], \RockStarLab\ImportExport\Abilities\Sync_Peer_Policy::browsable_types() ) );
+		$args['post_type'] = array_values( array_intersect( (array) $args['post_type'], \RockStarLab\ImportExport\Abilities\Sync_Peer_Policy::browsable_types( $commentable_only ? '' : $post_type ) ) );
 		if ( ! $args['post_type'] ) {
 			$args['post_type'] = [ '__rsl_ie_denied' ]; }
 		/**
@@ -3477,11 +3634,14 @@ class Content_Sync_API_Controller {
 				'_wp_old_slug',
 				'_wp_old_date',
 				'_rsl_ie_original_post_id', // Our own sync meta
+				\RockStarLab\ImportExport\Helper\Sync_Conflict::META, // Sync state of this site, never another site's.
+				'_rsl_ie_source_id',
+				\RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META,
 			);
 
 			foreach ( $meta as $key => $values ) {
 				// Skip protected keys and certain internal WordPress keys
-				if ( in_array( $key, $skip_keys, true ) || $this->should_skip_synced_meta_key( (string) $key ) ) {
+				if ( in_array( $key, $skip_keys, true ) || \RockStarLab\ImportExport\Helper\Import_History::is_mark( $key ) || $this->should_skip_synced_meta_key( (string) $key ) ) {
 					continue;
 				}
 
@@ -3654,6 +3814,8 @@ class Content_Sync_API_Controller {
 					'comments'          => $this->collect_post_comments_for_sync( $post->ID ),
 				);
 				$post_data += \RockStarLab\ImportExport\Helper\Sync_Post_Author::payload( $post->post_author ); // Portable author identity: email + login.
+				$post_data += \RockStarLab\ImportExport\Helper\Sync_Origin::payload( (int) $post->ID ); // Where this post was copied from, so its origin site updates it instead of creating another.
+				$post_data += \RockStarLab\ImportExport\Helper\Sync_Conflict::payload( (int) $post->ID ); // Its sync version: the receiver keeps a post changed there since the last sync.
 				// Elementor templates the post uses (Template widget, shortcode, global widgets) travel with it.
 				$elementor_templates = \RockStarLab\ImportExport\Helper\Elementor_Templates::records_for_post( (int) $post->ID );
 				if ( $elementor_templates ) {

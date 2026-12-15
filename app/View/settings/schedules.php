@@ -222,7 +222,7 @@ $rsl_ie_format_job_label  = static function ( $job ) {
 					<td>
 						<?php echo $rsl_ie_last ? esc_html( wp_date( 'Y-m-d H:i', $rsl_ie_last, wp_timezone() ) ) : '—'; ?>
 						<?php if ( $rsl_ie_schedule->last_job_id ) : ?>
-							<br><a href="<?php echo esc_url( admin_url( 'admin.php?page=rsl-ie-jobs-log' ) ); ?>"><?php echo esc_html( sprintf( /* translators: %d: last Job ID. */ __( 'Job #%d', 'import-export-by-rockstarlab' ), $rsl_ie_schedule->last_job_id ) ); ?></a>
+							<br><a href="<?php echo esc_url( admin_url( 'admin.php?page=rsl-ie-jobs-log&job_id=' . (int) $rsl_ie_schedule->last_job_id ) ); ?>"><?php echo esc_html( sprintf( /* translators: %d: last Job ID. */ __( 'Job #%d', 'import-export-by-rockstarlab' ), $rsl_ie_schedule->last_job_id ) ); ?></a>
 						<?php endif; ?>
 					</td>
 					<td>

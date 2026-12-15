@@ -1,0 +1,480 @@
+<?php
+/**
+ * One table of column name synonyms for every import entry point.
+ *
+ * Auto Map in the admin (import.js reads it from rslIeData.headerAliases), WP-CLI
+ * `wp rsl-ie import` and the AI ability import-prepare all match file columns to import
+ * fields with this table, so a file from another system (WooCommerce, WP All Export,
+ * Shopify, Google Merchant, RSS, Strapi...) maps the same way everywhere.
+ *
+ * @package RockStarLab\ImportExport\Helper
+ */
+
+namespace RockStarLab\ImportExport\Helper;
+
+defined( 'ABSPATH' ) || exit;
+
+/** Column synonyms and the matching rules that use them. */
+class Import_Header_Aliases {
+
+	/**
+	 * Record prefixes that are not part of the column name: Google Merchant "g:id",
+	 * Strapi "attributes.title" / "data.attributes.title", "data.title".
+	 */
+	const PREFIX_PATTERN = '^(?:g:|(?:data\.)?attributes\.|data\.)';
+
+	/**
+	 * Lowercase column names that only describe a value in general ("Total", "Status"):
+	 * the fuzzy pass in the admin never picks a field by a part of these names.
+	 */
+	const GENERIC = [ 'status', 'type', 'unit', 'value', 'code', 'count', 'total', 'sum', 'amount', 'number', 'num', 'qty', 'data', 'item', 'items', 'info', 'text', 'note', 'notes', 'sales', 'level', 'size', 'list', 'row', 'key', 'label' ];
+
+	/**
+	 * Aliases that lose to any other column of the file aiming at the same field:
+	 * a "Permalink" (a full address) fills the slug only when there is no "Slug" column, and a
+	 * "Parent" (an ID of the other site) fills the parent only when there is no "Parent Slug".
+	 */
+	const WEAK = [ 'permalink', 'parent' ];
+
+	/**
+	 * Target field => column names (lowercase, without record prefix). The first field
+	 * that exists for the content type and is still free takes the column.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function headers() {
+		return [
+			'post_title'             => [ 'name', 'title', 'product name', 'product title', 'post title', 'page title', 'title.rendered', 'g:title' ],
+			// "wp:.." columns come from WordPress export (WXR) files.
+			'post_name'              => [ 'slug', 'handle', 'wp:post_name', 'permalink' ],
+			'file_url'               => [ 'wp:attachment_url' ],
+			// "html" is the column of Ghost exports, "text" of Tilda feeds.
+			'post_content'           => [ 'body (html)', 'body', 'content', 'html', 'text', 'content:encoded', 'content.rendered', 'g:description' ],
+			'post_date'              => [ 'date', 'published_at', 'published at', 'publish date', 'publishedat', 'wp:post_date' ],
+			'post_date_gmt'          => [ 'wp:post_date_gmt' ],
+			'comment_status'         => [ 'wp:comment_status', __( 'allow customer reviews?', 'import-export-by-rockstarlab' ), 'allow customer reviews?' ],
+			'ping_status'            => [ 'wp:ping_status' ],
+			'post_password'          => [ 'wp:post_password' ],
+			'is_sticky'              => [ 'wp:is_sticky' ],
+			'post_modified'          => [ 'post modified date', 'modified date', 'modified', 'last modified', 'updated at', 'updatedat', 'date modified' ],
+			'post_excerpt'           => [ 'excerpt', 'descr', 'custom_excerpt', 'custom excerpt', 'excerpt:encoded', 'excerpt.rendered' ],
+			'product_cat'            => [ 'categories', 'category', 'product categories', 'product category', 'category_names', 'category names', 'g:product_type' ],
+			'product_tag'            => [ 'tags', 'tag', 'product tags', 'tag_names', 'tag names' ],
+			'product_brand'          => [ 'brands', 'brand', 'product brand' ],
+			'product_url'            => [ 'external url', 'product url' ],
+			'button_text'            => [ 'button text' ],
+			'featured_image_url'     => [ 'photo', 'feature_image', 'feature image', 'image src', 'image url', 'featured image', 'featured image url', 'image.url', 'thumbnail.url', 'image_link' ],
+			'featured_image_alt'     => [ 'image alt text', 'image alt', 'image.alt', 'thumbnail.alt' ],
+			'featured_image_title'   => [ 'image title' ],
+			'featured_image_caption' => [ 'image caption' ],
+			'author_name'            => [ 'author.name', 'author.display_name' ],
+			'author_email'           => [ 'author.email' ],
+			'post_author'            => [ 'author id' ],
+			'author_login'           => [ 'author username', 'author login', 'author.login', 'author.username', 'dc:creator' ],
+			'sku'                    => [ 'sku', 'variant sku', 'g:id' ],
+			'global_unique_id'       => [ 'gtin', 'barcode', 'ean', 'upc', 'isbn', 'gtin, upc, ean, or isbn', 'global unique id', 'variant barcode' ],
+			'regular_price'          => [ 'variant price', 'price' ],
+			'stock_quantity'         => [ 'stock', 'qty', 'quantity', 'stock quantity', 'inventory', 'variant inventory qty' ],
+			'product_images'         => [ 'images' ],
+			'product_gallery'        => [ 'additional_image_link', 'gallery', 'gallery images' ],
+			// "children" is how WebToffee's export lists grouped products.
+			'grouped_products'       => [ 'grouped products', 'children' ],
+			'upsell_skus'            => [ 'upsells' ],
+			'crosssell_skus'         => [ 'cross-sells' ],
+			'download_limit'         => [ 'download limit' ],
+			'download_expiry'        => [ 'download expiry days' ],
+			'parent_sku'             => [ 'parent' ],
+			// A parent named by its slug: the parent field of posts and pages takes a slug as well as an ID.
+			'post_parent'            => [ 'parent slug', 'wp:post_parent', 'parent' ],
+			'post_status'            => [ 'published', 'status', 'post status', 'wp:status' ],
+			'product_type'           => [ 'type', 'product type' ],
+			'tax_status'             => [ 'tax status' ],
+			'stock_status'           => [ __( 'in stock?', 'import-export-by-rockstarlab' ), 'in stock?', 'availability', 'stock status' ],
+			'sold_individually'      => [ __( 'sold individually?', 'import-export-by-rockstarlab' ), 'sold individually?' ],
+			'purchase_note'          => [ 'purchase note' ],
+			'menu_order'             => [ 'position', 'wp:menu_order', 'order', 'menu order' ],
+			'_wp_page_template'      => [ 'template' ],
+			'low_stock_amount'       => [ 'low stock amount' ],
+			'date_on_sale_from'      => [ 'date sale price starts', 'sale_price_dates_from' ],
+			'date_on_sale_to'        => [ 'date sale price ends', 'sale_price_dates_to' ],
+			// Customer spreadsheets (CRM, mailing tools, other shops); localized headers of the same columns.
+			'billing_address_1'      => [ _x( 'Address', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'address', 'address 1', 'address1', 'address line 1', 'street', 'street address' ],
+			'billing_address_2'      => [ 'address 2', 'address2', 'address line 2', 'apartment', 'suite' ],
+			'billing_city'           => [ 'city', 'town' ],
+			'billing_state'          => [ 'state', 'province', 'region', 'county' ],
+			'billing_postcode'       => [ _x( 'ZIP', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'zip', 'zip code', 'postcode', 'postal code' ],
+			'billing_country'        => [ 'country' ],
+			'billing_phone'          => [ 'phone', 'phone number', 'telephone' ],
+			'billing_company'        => [ 'company' ],
+			'date_created'           => [ _x( 'Customer since', 'spreadsheet column header', 'import-export-by-rockstarlab' ), _x( 'Registration date', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'customer since', 'registered', 'date registered', 'registration date' ],
+			// Category and term spreadsheets.
+			'merge_into'             => [ 'merge into', 'merge with', 'replace with' ],
+			'move_to_taxonomy'       => [ 'move to taxonomy', 'move to', 'new taxonomy', 'change taxonomy' ],
+			'parent_slug'            => [ 'parent slug', 'parent category', 'parent name' ],
+			'image_url'              => [ 'image', 'thumbnail', 'category image', 'image url', 'image src' ],
+		] + self::seo_plugin_headers();
+	}
+
+	/**
+	 * Columns of All in One SEO, SEOPress and The SEO Framework (see Seo_Plugin_Fields) named by the
+	 * post meta keys these plugins use, as other export tools write them. A column takes the field
+	 * only when the plugin is active (the field exists on the import screen).
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function seo_plugin_headers() {
+		return [
+			'aioseo_title'                 => [ '_aioseo_title' ],
+			'aioseo_description'           => [ '_aioseo_description' ],
+			'aioseo_og_title'              => [ '_aioseo_og_title' ],
+			'aioseo_og_description'        => [ '_aioseo_og_description' ],
+			'aioseo_twitter_title'         => [ '_aioseo_twitter_title' ],
+			'aioseo_twitter_description'   => [ '_aioseo_twitter_description' ],
+			'aioseo_keyphrase'             => [ '_aioseo_focus_keyword' ],
+			'seopress_title'               => [ '_seopress_titles_title' ],
+			'seopress_description'         => [ '_seopress_titles_desc' ],
+			'seopress_canonical'           => [ '_seopress_robots_canonical' ],
+			'seopress_noindex'             => [ '_seopress_robots_index' ],
+			'seopress_nofollow'            => [ '_seopress_robots_follow' ],
+			'seopress_og_title'            => [ '_seopress_social_fb_title' ],
+			'seopress_og_description'      => [ '_seopress_social_fb_desc' ],
+			'seopress_og_image'            => [ '_seopress_social_fb_img' ],
+			'seopress_twitter_title'       => [ '_seopress_social_twitter_title' ],
+			'seopress_twitter_description' => [ '_seopress_social_twitter_desc' ],
+			'seopress_twitter_image'       => [ '_seopress_social_twitter_img' ],
+			'seopress_keyphrase'           => [ '_seopress_analysis_target_kw' ],
+			'tsf_title'                    => [ '_genesis_title' ],
+			'tsf_description'              => [ '_genesis_description' ],
+			'tsf_canonical'                => [ '_genesis_canonical_uri' ],
+			'tsf_og_title'                 => [ '_open_graph_title' ],
+			'tsf_og_description'           => [ '_open_graph_description' ],
+			'tsf_twitter_title'            => [ '_twitter_title' ],
+			'tsf_twitter_description'      => [ '_twitter_description' ],
+			'tsf_social_image'             => [ '_social_image_url' ],
+		];
+	}
+
+	/**
+	 * WooCommerce product export headers (its own CSV exporter, and the Google Merchant feed
+	 * after the "g:" prefix): used for the product content type only, where "Description"
+	 * is the product text and not, as in an RSS feed, a summary.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function product_headers() {
+		return [
+			'post_content'      => [ 'description' ],
+			'post_excerpt'      => [ 'short description' ],
+			'featured'          => [ 'is featured?', 'featured' ],
+			'visibility'        => [ 'visibility in catalog', 'catalog visibility' ],
+			'backorders'        => [ 'backorders allowed?' ],
+			'sale_price'        => [ 'sale price' ],
+			'regular_price'     => [ 'regular price' ],
+			'tax_class'         => [ 'tax class' ],
+			'shipping_class'    => [ 'shipping class' ],
+		];
+	}
+
+	/**
+	 * Product review headers of other stores and review apps (content type woo_review).
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function review_headers() {
+		return [
+			'source_comment_id'    => [ 'review id', 'review_id', 'id', 'source review id' ],
+			'product_sku'          => [ 'product sku', 'sku', 'variant sku' ],
+			'product_slug'         => [ 'product handle', 'handle', 'product slug', 'slug' ],
+			'product_title'        => [ 'product name', 'product title', 'product' ],
+			'product_id'           => [ 'product id', 'product_id' ],
+			'comment_author'       => [ 'reviewer name', 'reviewer', 'author', 'author name', 'name', 'customer name', 'display name' ],
+			'comment_author_email' => [ 'reviewer email', 'email', 'author email', 'customer email' ],
+			'comment_content'      => [ 'review', 'review text', 'review body', 'body', 'content', 'comment', 'message' ],
+			'comment_date'         => [ 'review date', 'date', 'created at', 'submitted at', 'date created' ],
+			'rating'               => [ 'rating', 'stars', 'score', 'star rating' ],
+			'verified'             => [ 'verified', 'verified buyer', 'verified purchase', 'verified owner' ],
+			'comment_approved'     => [ 'status', 'approved', 'published', 'review status' ],
+			'comment_parent'       => [ 'reply to', 'parent', 'parent id', 'parent review id', 'in reply to', 'source_comment_parent_id' ],
+			'comment_author_IP'    => [ 'ip', 'ip address' ],
+		];
+	}
+
+	/**
+	 * Blog comment headers (content type comment): the review headers that are not about
+	 * products, plus the comment and post columns of comment services.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function comment_headers() {
+		$out = [];
+		foreach ( self::review_headers() as $target => $names ) {
+			if ( 0 !== strpos( $target, 'product_' ) && ! in_array( $target, [ 'rating', 'verified', 'source_comment_id' ], true ) ) {
+				$out[ $target ] = $names;
+			}
+		}
+		return array_merge(
+			$out,
+			[
+				'source_comment_id'        => [ 'comment id', 'comment_id', 'id', 'source comment id' ],
+				'source_comment_parent_id' => [ 'parent', 'parent id', 'parent comment id', 'reply to', 'in reply to' ],
+				'post_slug'                => [ 'post slug', 'slug', 'post name' ],
+				'post_title'               => [ 'post title', 'post' ],
+				'post_permalink'           => [ 'post url', 'post link', 'permalink', 'url of post' ],
+				'comment_author_url'       => [ 'website', 'author url', 'url' ],
+			]
+		);
+	}
+
+	/**
+	 * Everything Auto Map in the admin needs (localized as rslIeData.headerAliases).
+	 *
+	 * @return array
+	 */
+	public static function for_js() {
+		return [
+			'headers'       => self::headers(),
+			'product'       => self::product_headers(),
+			'review'        => self::review_headers(),
+			'comment'       => self::comment_headers(),
+			'weak'          => self::WEAK,
+			'generic'       => self::GENERIC,
+			'prefixPattern' => self::PREFIX_PATTERN,
+			// SEO columns of a plugin that is not active go to the fields of the active one (Seo_Convert).
+			'seo'           => Seo_Convert::for_js(),
+		];
+	}
+
+	/**
+	 * Comparable form of a column name: no BOM, no outer spaces, lower case, one apostrophe.
+	 *
+	 * @param mixed $header Column name.
+	 * @return string
+	 */
+	public static function normalize( $header ) {
+		$header = preg_replace( '/^\x{FEFF}/u', '', (string) $header );
+		$header = Text_Match::lower( trim( (string) $header ) );
+		// Ukrainian names are typed with ', ’ or ʼ; compare them as one.
+		return str_replace( [ "\u{2019}", "\u{02BC}", "\u{2018}", '`' ], "'", $header );
+	}
+
+	/**
+	 * The column name without its record prefix ("g:price" => "price").
+	 *
+	 * @param string $normalized Normalized column name.
+	 * @return string
+	 */
+	public static function strip_prefix( $normalized ) {
+		return (string) preg_replace( '/' . self::PREFIX_PATTERN . '/', '', $normalized );
+	}
+
+	/**
+	 * Fields named by a numbered or unit column: "Attribute 1 value(s)", "Download 2 URL",
+	 * "Weight (kg)".
+	 *
+	 * @param string $normalized Normalized column name.
+	 * @return string Field, or ''.
+	 */
+	public static function pattern_target( $normalized ) {
+		if ( preg_match( '/^attribute (\d+) (name|value\(s\)|visible|global)$/', $normalized, $m ) ) {
+			return 'attribute_' . $m[1] . '_' . ( 'value(s)' === $m[2] ? 'values' : $m[2] );
+		}
+		if ( preg_match( '/^download (\d+) (name|url)$/', $normalized, $m ) ) {
+			return 'download_' . $m[1] . '_' . $m[2];
+		}
+		if ( preg_match( '/^(weight|length|width|height) \([a-z]+\)$/', $normalized, $m ) ) {
+			return $m[1];
+		}
+		return '';
+	}
+
+	/**
+	 * Lowercase alias => ordered target fields for one content type.
+	 *
+	 * @param string   $type    Import content type.
+	 * @param string[] $columns Normalized column names of the file.
+	 * @return array<string, string[]>
+	 */
+	public static function lookup( $type, array $columns = [] ) {
+		$tables = [];
+		if ( 'woo_review' === $type ) {
+			$tables[] = self::review_headers();
+		} elseif ( 'comment' === $type ) {
+			$tables[] = self::comment_headers();
+		}
+		if ( in_array( $type, [ 'post', 'page' ], true ) && self::is_feed( $columns ) ) {
+			// RSS: pubDate is the publish date; description is a summary when the feed also has
+			// the full text in content:encoded, otherwise it is the text itself.
+			$tables[] = [
+				'post_date'                                                         => [ 'pubdate' ],
+				in_array( 'content:encoded', $columns, true ) ? 'post_excerpt' : 'post_content' => [ 'description' ],
+			];
+		}
+		if ( 'woo_product' === $type ) {
+			$tables[] = self::product_headers();
+		}
+		$tables[] = self::headers();
+		$lookup   = [];
+		foreach ( $tables as $table ) {
+			foreach ( $table as $target => $names ) {
+				foreach ( $names as $name ) {
+					$key = self::normalize( $name );
+					if ( ! in_array( $target, $lookup[ $key ] ?? [], true ) ) {
+						$lookup[ $key ][] = $target;
+					}
+				}
+			}
+		}
+		return $lookup;
+	}
+
+	/**
+	 * Whether the columns are those of an RSS feed (not a WordPress export).
+	 *
+	 * @param string[] $columns Normalized column names.
+	 * @return bool
+	 */
+	public static function is_feed( array $columns ) {
+		return in_array( 'pubdate', $columns, true ) && ( in_array( 'link', $columns, true ) || in_array( 'guid', $columns, true ) ) && ! in_array( 'wp:post_type', $columns, true );
+	}
+
+	/**
+	 * Columns of a WordPress REST API response that belong to the other site (IDs, links):
+	 * mapped automatically they updated unrelated posts by ID or set wrong terms.
+	 *
+	 * @param string[] $columns Normalized column names.
+	 * @return string[] Normalized names to leave unmapped.
+	 */
+	public static function rest_skip( array $columns ) {
+		if ( ! in_array( 'title.rendered', $columns, true ) ) {
+			return [];
+		}
+		$skip = [ 'id', 'link', 'guid', 'guid.rendered', 'author', 'featured_media', 'categories', 'tags', 'template', 'meta', 'parent' ];
+		return array_values(
+			array_filter(
+				$columns,
+				static function ( $column ) use ( $skip ) {
+					return in_array( $column, $skip, true ) || 0 === strpos( $column, '_links' ) || 0 === strpos( $column, 'meta.' );
+				}
+			)
+		);
+	}
+
+	/**
+	 * First preview row of a file-preview result, by column index.
+	 *
+	 * @param array $file File preview (headers, preview).
+	 * @return array
+	 */
+	public static function sample_row( array $file ) {
+		$row = (array) ( $file['preview'][0] ?? [] );
+		$out = [];
+		foreach ( array_values( (array) ( $file['headers'] ?? [] ) ) as $index => $header ) {
+			if ( array_key_exists( $index, $row ) ) {
+				$out[ $index ] = $row[ $index ];
+			} elseif ( array_key_exists( (string) $header, $row ) ) {
+				$out[ $index ] = $row[ (string) $header ];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Suggest a field for every column that the exact name pass left over.
+	 *
+	 * Order (the same as Auto Map in the admin): synonyms of the content type, general
+	 * synonyms, numbered/unit columns, then the column name written as a field name
+	 * ("Tax class" => tax_class). Weak synonyms ("Permalink") go last. One column per field.
+	 *
+	 * @param string[] $headers Column names, by column index.
+	 * @param string[] $fields  Import fields of the content type.
+	 * @param string   $type    Import content type.
+	 * @param array    $taken   Field => true for fields already mapped; column index => true under key "#<index>" for columns already used.
+	 * @param array    $sample  First data row, by column index (optional): a date in "Published" means the publish date, a JSON object fills no single field.
+	 * @param array    $fallback Target => replacement field when the target does not exist (posts: product_cat => taxonomy_category).
+	 * @return array<int, string> Column index => field.
+	 */
+	public static function suggest( array $headers, array $fields, $type, array $taken = [], array $sample = [], array $fallback = [] ) {
+		$columns   = [];
+		foreach ( $headers as $index => $header ) {
+			$columns[ $index ] = self::normalize( $header );
+		}
+		$by_name = [];
+		foreach ( $fields as $field ) {
+			$by_name[ self::normalize( $field ) ] = (string) $field;
+		}
+		$lookup = self::lookup( (string) $type, array_values( $columns ) );
+		$skip   = self::rest_skip( array_values( $columns ) );
+		$out    = [];
+		$pick   = static function ( $targets ) use ( &$taken, $by_name, $fallback ) {
+			foreach ( $targets as $target ) {
+				$field = $by_name[ self::normalize( $target ) ] ?? ( isset( $fallback[ $target ] ) ? $fallback[ $target ] : '' );
+				// Terms have one image field: "Featured Image" columns go there.
+				if ( '' === $field && 'featured_image_url' === $target ) {
+					$field = $by_name['image_url'] ?? '';
+				}
+				if ( '' !== $field && empty( $taken[ $field ] ) ) {
+					return $field;
+				}
+			}
+			return '';
+		};
+		foreach ( [ false, true ] as $weak_pass ) {
+			foreach ( $columns as $index => $column ) {
+				if ( '' === $column || ! empty( $taken[ '#' . $index ] ) || isset( $out[ $index ] ) || in_array( $column, $skip, true ) ) {
+					continue;
+				}
+				// A JSON object column ("title" of the REST API, "attributes" of Strapi) has its values in
+				// the "title.rendered" columns: leave the field to them.
+				$raw    = $sample[ $index ] ?? '';
+				$object = is_array( $raw ) && $raw && array_keys( $raw ) !== range( 0, count( $raw ) - 1 );
+				$value  = is_scalar( $raw ) ? trim( (string) $raw ) : '';
+				if ( $object || 0 === strpos( $value, '{' ) || ( false === strpos( $column, '.' ) && preg_grep( '/^' . preg_quote( $column, '/' ) . '\./', $columns ) ) ) {
+					continue;
+				}
+				$stripped = self::strip_prefix( $column );
+				$is_weak  = in_array( $column, self::WEAK, true ) || in_array( $stripped, self::WEAK, true );
+				if ( $is_weak !== $weak_pass ) {
+					continue;
+				}
+				// SEO columns of a plugin that is not active: the fields of the active SEO plugin.
+				$targets = array_merge( Seo_Convert::suggest_fields( $column, array_values( $columns ) ), $lookup[ $column ] ?? [] );
+				if ( $stripped !== $column ) {
+					// "g:sale_price", "attributes.slug": the name without the prefix, as a field or a synonym.
+					$targets = array_merge( $targets, [ $stripped ], $lookup[ $stripped ] ?? [] );
+				}
+				$pattern = self::pattern_target( $stripped );
+				if ( '' !== $pattern ) {
+					$targets[] = $pattern;
+				}
+				// "Published" is a yes/no status in shop exports but a date in many feeds.
+				if ( preg_match( '/^\d{4}-\d{2}-\d{2}/', $value ) ) {
+					$targets = array_map(
+						static function ( $target ) {
+							return 'post_status' === $target ? 'post_date' : $target;
+						},
+						$targets
+					);
+				}
+				// The column name written as a field name: "Tax class" => tax_class, "Comment Status" => comment_status.
+				// post_type is not offered: the content type of the import decides it.
+				$snake = trim( (string) preg_replace( '/[^a-z0-9]+/', '_', $stripped ), '_' );
+				if ( 'post_type' !== $snake ) {
+					$targets[] = $snake;
+				}
+				$field     = $pick( $targets );
+				if ( '' === $field ) {
+					// SEO column and no SEO plugin: a custom field with the same key (Seo_Convert::meta_target).
+					$seo_meta = Seo_Convert::meta_target( $column );
+					$field    = '' !== $seo_meta && empty( $taken[ $seo_meta ] ) ? $seo_meta : '';
+				}
+				if ( '' === $field ) {
+					continue;
+				}
+				$out[ $index ]   = $field;
+				$taken[ $field ] = true;
+			}
+		}
+		ksort( $out );
+		return $out;
+	}
+}

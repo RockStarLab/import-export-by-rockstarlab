@@ -224,14 +224,15 @@ class Workflow_Catalog {
 		);
 		$add(
 			'import-validate',
-			'Parse the source and validate the chosen mapping and import options. Runs configured transformations; those can have side effects and require Pro. Does not create an import job.',
+			'Parse the source and validate the chosen mapping and import options. Runs configured transformations; those can have side effects and require Pro. Does not create an import job. With dry_run=true it runs the whole file through the import without writing anything (same matching by the unique field, same row errors): dry_run returns how many rows would be created, updated, skipped or fail, row errors, and up to 20 created and 20 updated rows with each field\'s old and new value. Images are not downloaded, users and terms are not created, emails are not sent. Outside WP-CLI one call runs about 20 seconds: when dry_run.completed is false, call again with the same input plus dry_run_job_id. Not available for every content type (error rsl_ie_dry_run_unsupported).',
 			Workflow_Schemas::import_input(),
 			Workflow_Schemas::object(
 				array(
 					'valid'       => $b,
 					'total_items' => $n,
-				),
-				array( 'valid', 'total_items' )
+					'dry_run'     => Workflow_Schemas::value(),
+				],
+				[ 'valid', 'total_items' ]
 			),
 			false,
 			false,
@@ -323,6 +324,8 @@ class Workflow_Catalog {
 			'error'          => Workflow_Schemas::value(),
 			'errors'         => Workflow_Schemas::items( Workflow_Schemas::value(), 100 ),
 			'errors_total'   => $n,
+			'media_errors'   => $n,
+			'media_warnings' => Workflow_Schemas::items( Workflow_Schemas::value(), 50 ),
 			'limit'          => $n,
 			'offset'         => $n,
 			'file_available' => $b,

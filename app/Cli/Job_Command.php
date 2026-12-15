@@ -114,6 +114,9 @@ class Job_Command {
 	 */
 	public function errors( $args, $assoc ) {
 		Cli_Helper::require_admin();
+		if ( isset( $assoc['csv'] ) ) {
+			Main_Command::check_output( (string) $assoc['csv'] );
+		}
 		$result = Cli_Helper::call(
 			'rsl-ie/job-errors',
 			array(

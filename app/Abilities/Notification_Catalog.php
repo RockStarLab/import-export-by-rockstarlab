@@ -41,16 +41,17 @@ class Notification_Catalog {
 				'when'              => Workflow_Schemas::string( array( 'always', 'errors' ) ),
 				'job_types'         => Workflow_Schemas::items( Workflow_Schemas::string( array( 'import', 'export', 'sync', 'migration' ) ), 4 ),
 				'email'             => Workflow_Schemas::object(
-					array(
-						'enabled'    => $b,
-						'recipients' => Workflow_Schemas::items(
-							array(
+					[
+						'enabled'       => $b,
+						'recipients'    => Workflow_Schemas::items(
+							[
 								'type'      => 'string',
 								'maxLength' => 254,
 							),
 							10
 						),
-					)
+						'attach_export' => $b,
+					]
 				),
 				'slack'             => Workflow_Schemas::object(
 					array(

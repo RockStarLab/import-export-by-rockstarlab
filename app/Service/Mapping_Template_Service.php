@@ -63,6 +63,9 @@ class Mapping_Template_Service {
 		'download_timeout',
 		'table_name',
 		'create_table_if_missing',
+		// Records that are not in the file (PRO). The confirmation for "Delete permanently" is not kept:
+		// it is given again for each new import.
+		'missing_records',
 	];
 
 	/**
@@ -99,6 +102,8 @@ class Mapping_Template_Service {
 				return $this->delete( $input['template_id'] );
 			case 'mapping-template-apply':
 				return $this->apply_to_file( $input['template_id'], $input['file_id'] );
+			case 'mapping-template-import-wpai':
+				return ( new Wpai_Template_Import() )->import( $input['content'] );
 		}
 		return $this->error( 'operation', __( 'Unknown mapping template operation.', 'import-export-by-rockstarlab' ), 400 );
 	}
@@ -197,6 +202,10 @@ class Mapping_Template_Service {
 			'options'       => $this->clean_options( $input['options'] ?? [] ),
 			'parser'        => $this->clean_parser( $input['parser'] ?? [] ),
 			'source_job_id' => isset( $input['source_job_id'] ) ? absint( $input['source_job_id'] ) : (int) ( $existing['source_job_id'] ?? 0 ),
+			// Fields of a WP All Import template that need manual setup (T-058); kept until the template is saved again from the wizard.
+			'manual'        => $this->clean_manual( $input['manual'] ?? [] ),
+			// Set only by the WP All Import converter: its column names may be matched loosely (T-114).
+			'source'        => 'wpai' === ( $input['source'] ?? '' ) ? 'wpai' : '',
 			'created_at'    => $existing['created_at'] ?? $now,
 			'updated_at'    => $now,
 		];
@@ -354,21 +363,32 @@ class Mapping_Template_Service {
 				$index[ $key ] = $i;
 			}
 		}
+		// Columns of a WP All Import template are named as WP All Import writes CSV headers
+		// ({storyid[1]} for "Story ID"): find them by that form when the exact name is missing.
+		$is_wpai = 'wpai' === ( $template['source'] ?? '' );
+		$loose   = [];
+		foreach ( $is_wpai ? array_values( $columns ) : [] as $i => $column ) {
+			$key = Wpai_Template_Import::loose_key( $column );
+			if ( '' !== $key && ! isset( $loose[ $key ] ) ) {
+				$loose[ $key ] = $i;
+			}
+		}
 		$mapping = [];
 		$missing = [];
 		$used    = [];
 		foreach ( $template['mapping'] as $entry ) {
 			$key = self::column_key( $entry['source_field'] );
-			if ( ! isset( $index[ $key ] ) ) {
+			$pos = $index[ $key ] ?? ( $is_wpai ? ( $loose[ Wpai_Template_Import::loose_key( $entry['source_field'] ) ] ?? null ) : null );
+			if ( null === $pos ) {
 				$missing[] = [
 					'source_field' => $entry['source_field'],
 					'target_field' => $entry['target_field'],
 				];
 				continue;
 			}
-			$i                  = $index[ $key ];
-			$used[ $i ]         = true;
-			$row                = [
+			$i          = $pos;
+			$used[ $i ] = true;
+			$row        = [
 				'source_index' => $i,
 				'source_field' => (string) array_values( $columns )[ $i ],
 				'target_field' => $entry['target_field'],
@@ -550,6 +570,39 @@ class Mapping_Template_Service {
 			}
 			$out[] = $row;
 			if ( count( $out ) >= self::MAX_ENTRIES ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Fields to set up by hand: label, original expression (shown escaped, never run) and reason.
+	 *
+	 * @param mixed $manual Raw list.
+	 * @return array
+	 */
+	private function clean_manual( $manual ) {
+		$out   = [];
+		$plain = static function ( $value, $max ) {
+			$value = is_scalar( $value ) ? wp_check_invalid_utf8( (string) $value ) : '';
+			$value = trim( preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $value ) );
+			return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $max ) : substr( $value, 0, $max );
+		};
+		foreach ( is_array( $manual ) ? $manual : [] as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$field = $plain( $row['field'] ?? '', 191 );
+			if ( '' === $field ) {
+				continue;
+			}
+			$out[] = [
+				'field'      => $field,
+				'expression' => $plain( $row['expression'] ?? '', 1000 ),
+				'reason'     => $plain( $row['reason'] ?? '', 500 ),
+			];
+			if ( count( $out ) >= 200 ) {
 				break;
 			}
 		}

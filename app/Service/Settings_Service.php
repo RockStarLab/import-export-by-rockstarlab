@@ -84,6 +84,9 @@ class Settings_Service {
 	private function update_settings( array $input ) {
 		$before = $this->settings();
 		foreach ( [ 'visible_items', 'export_button_locations', 'sync_button_locations' ] as $key ) {
+			if ( isset( $input[ $key ] ) && is_array( $input[ $key ] ) && 'visible_items' !== $key ) {
+				$input[ $key ] = array_values( array_unique( $input[ $key ] ) );
+			}
 			if ( isset( $input[ $key ] ) && ( count( $input[ $key ] ) !== count( array_unique( $input[ $key ] ) ) || array_diff( $input[ $key ], $before[ 'visible_items' === $key ? 'available_menu_items' : 'available_button_locations' ] ) ) ) {
 				return $this->error( 'invalid_choice', 400 );
 			}

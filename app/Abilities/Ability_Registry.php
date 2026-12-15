@@ -44,6 +44,62 @@ class Ability_Registry {
 	}
 
 	/**
+	 * Values a oneOf input schema accepts for one property, when every branch fixes it by enum or const.
+	 *
+	 * @param array  $schema Input schema.
+	 * @param string $key    Property name.
+	 * @return string[]
+	 */
+	public static function branch_values( array $schema, $key ) {
+		$values = [];
+		foreach ( (array) ( $schema['oneOf'] ?? [] ) as $branch ) {
+			$property = $branch['properties'][ $key ] ?? [];
+			$allowed  = (array) ( $property['enum'] ?? ( isset( $property['const'] ) ? [ $property['const'] ] : [] ) );
+			if ( ! $allowed ) {
+				return [];
+			}
+			$values = array_merge( $values, $allowed );
+		}
+		return array_values( array_unique( array_map( 'strval', $values ) ) );
+	}
+
+	/**
+	 * Replace the oneOf error "input[export_type] is not custom_post_types" by the list of valid types.
+	 *
+	 * WordPress reports the error of the last branch, which names a type the caller never meant.
+	 * Runs on wp_ability_validate_input (WordPress 7.1+), so REST, MCP and WP-CLI get the same text.
+	 *
+	 * @param true|\WP_Error $valid Result of the schema validation.
+	 * @param mixed          $input Input.
+	 * @param string         $name  Ability name.
+	 * @return true|\WP_Error
+	 */
+	public static function explain_input_error( $valid, $input, $name ) {
+		if ( ! is_wp_error( $valid ) || 'ability_invalid_input' !== $valid->get_error_code() ) {
+			return $valid;
+		}
+		$input   = is_object( $input ) ? (array) $input : $input;
+		$ability = is_array( $input ) && 0 === strpos( (string) $name, 'rsl-ie' ) ? wp_get_ability( $name ) : null;
+		$schema  = $ability ? (array) $ability->get_input_schema() : [];
+		if ( empty( $schema['oneOf'] ) ) {
+			return $valid;
+		}
+		foreach ( [ 'export_type', 'import_type', 'content_type' ] as $key ) {
+			if ( ! isset( $input[ $key ] ) || ! is_string( $input[ $key ] ) ) {
+				continue;
+			}
+			$allowed = self::branch_values( $schema, $key );
+			if ( $allowed && ! in_array( $input[ $key ], $allowed, true ) ) {
+				return new \WP_Error(
+					'ability_invalid_input',
+					sprintf( 'Ability "%1$s" has invalid input. Reason: input[%2$s] "%3$s" is not a supported value. Allowed values: %4$s.', $name, $key, $input[ $key ], implode( ', ', $allowed ) )
+				);
+			}
+		}
+		return $valid;
+	}
+
+	/**
 	 * Register a workflow with explicit transport annotations and schemas.
 	 *
 	 * @param string   $name Namespaced name.

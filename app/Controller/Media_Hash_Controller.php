@@ -25,10 +25,14 @@ class Media_Hash_Controller extends Base_Controller {
 	 */
 	protected function get_ajax_actions() {
 			return [
-				'get_hash_statistics'  => [ 'callback' => 'get_hash_statistics' ],
-				'bulk_add_hashes'      => [ 'callback' => 'bulk_add_hashes' ],
-				'check_duplicate_hash' => [ 'callback' => 'check_duplicate_hash' ],
-				'get_debug_site_info'  => [ 'callback' => 'get_debug_site_info' ],
+				'get_hash_statistics'   => [ 'callback' => 'get_hash_statistics' ],
+				'bulk_add_hashes'       => [ 'callback' => 'bulk_add_hashes' ],
+				'check_duplicate_hash'  => [ 'callback' => 'check_duplicate_hash' ],
+				'get_debug_site_info'   => [ 'callback' => 'get_debug_site_info' ],
+				'search_replace_tables' => [ 'callback' => 'search_replace_tables' ],
+				'search_replace_start'  => [ 'callback' => 'search_replace_start' ],
+				'search_replace_step'   => [ 'callback' => 'search_replace_step' ],
+				'search_replace_cancel' => [ 'callback' => 'search_replace_cancel' ],
 			];
 	}
 
@@ -89,6 +93,133 @@ class Media_Hash_Controller extends Base_Controller {
 			$this->send_error( $result );
 		}
 		$this->send_success( $result );
+	}
+
+	/**
+	 * Send a Search & Replace result or error (the message is repeated in data for the script).
+	 *
+	 * @param array|\WP_Error|null $result Result.
+	 * @return void
+	 */
+	private function send_search_replace( $result ) {
+		if ( is_wp_error( $result ) ) {
+			$data = $result->get_error_data();
+			$this->send_error(
+				$result,
+				[
+					'message' => $result->get_error_message(),
+					'code'    => $result->get_error_code(),
+				],
+				is_array( $data ) ? (int) ( $data['status'] ?? 400 ) : 400
+			);
+		}
+		$this->send_success( $result );
+	}
+
+	/**
+	 * Raw text field of the request: the text to find is compared byte by byte, so it is not
+	 * sanitized (it never reaches SQL except as a prepared value).
+	 *
+	 * @param string $key Field.
+	 * @return string
+	 */
+	private function raw_text( $key ) {
+		$this->get_request_param( $key ); // Nonce check of the base controller.
+		$value = filter_input( INPUT_POST, $key, FILTER_UNSAFE_RAW );
+		return is_string( $value ) ? $value : '';
+	}
+
+	/**
+	 * Search & Replace: tables of this site and the current or last run.
+	 */
+	public function search_replace_tables() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+		}
+		$service = new \RockStarLab\ImportExport\Service\Search_Replace_Service();
+		$tables  = $service->tables();
+		if ( is_wp_error( $tables ) ) {
+			$this->send_search_replace( $tables );
+		}
+		$this->send_success(
+			[
+				'tables' => $tables,
+				'run'    => $service->current(),
+			]
+		);
+	}
+
+	/**
+	 * Search & Replace: start a dry run, or a live run after a dry run with the same settings.
+	 */
+	public function search_replace_start() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+		}
+		$dry_run = 'live' !== $this->get_request_param( 'mode', 'dry' );
+		$input   = [
+			'search'         => $this->raw_text( 'search' ),
+			'replace'        => $this->raw_text( 'replace' ),
+			'tables'         => $this->get_request_array( 'tables', [] ),
+			'case_sensitive' => $this->get_request_param( 'case_sensitive', '1' ),
+			'skip_guid'      => $this->get_request_param( 'skip_guid', '1' ),
+		];
+		$service = new \RockStarLab\ImportExport\Service\Search_Replace_Service();
+		$options = [
+			'preview_id'       => (string) $this->get_request_param( 'preview_id', '' ),
+			'confirm_site_url' => '1' === $this->get_request_param( 'confirm_site_url', '' ),
+		];
+		if ( $dry_run ) {
+			$this->send_search_replace( $service->start( $input, true, $options ) );
+		}
+		// Check everything that can be checked before taking the backup.
+		$request = $service->normalize( $input );
+		if ( is_wp_error( $request ) ) {
+			$this->send_search_replace( $request );
+		}
+		$backup_id = (string) $this->get_request_param( 'backup_job_id', '' );
+		$provider  = (string) $this->get_request_param( 'backup_provider', '' );
+		if ( '' === $backup_id && '1' !== $this->get_request_param( 'confirm_no_backup', '' ) ) {
+			$this->send_search_replace( new \WP_Error( 'rsl_ie_sr_confirm', __( 'Confirm that you want to replace without a backup.', 'import-export-by-rockstarlab' ), [ 'status' => 409 ] ) );
+		}
+		$backup = null;
+		if ( '' !== $backup_id ) {
+			// The replacement starts only with a backup that its plugin confirmed as finished.
+			$backup = \RockStarLab\ImportExport\Service\Pre_Import_Backup::claim( $provider, $backup_id );
+			if ( is_wp_error( $backup ) ) {
+				$this->send_search_replace( $backup );
+			}
+		}
+		$result = $service->start( $input, false, $options + [ 'backup' => $backup ] );
+		if ( is_wp_error( $result ) && $backup ) {
+			// Nothing was changed: the same backup still covers the next attempt.
+			\RockStarLab\ImportExport\Service\Pre_Import_Backup::release( $provider, $backup_id );
+		}
+		$this->send_search_replace( $result );
+	}
+
+	/**
+	 * Search & Replace: process the next batches (about 5 seconds).
+	 */
+	public function search_replace_step() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+		}
+		$this->send_search_replace( ( new \RockStarLab\ImportExport\Service\Search_Replace_Service() )->step( (string) $this->get_request_param( 'run_id', '' ) ) );
+	}
+
+	/**
+	 * Search & Replace: cancel the run.
+	 */
+	public function search_replace_cancel() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+		}
+		$this->send_search_replace( ( new \RockStarLab\ImportExport\Service\Search_Replace_Service() )->cancel( (string) $this->get_request_param( 'run_id', '' ) ) );
 	}
 
 	/**

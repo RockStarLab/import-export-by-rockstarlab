@@ -15,6 +15,11 @@ defined( 'ABSPATH' ) || exit;
 		<p class="description"><?php esc_html_e( 'Choose what type of data you want to import', 'import-export-by-rockstarlab' ); ?></p>
 	</div>
 
+	<?php
+	$rsl_ie_notice_type = 'import';
+	require __DIR__ . '/active-job-notice.php';
+	?>
+
 	<div class="rsl-ie-step-content">
 		<?php
 		$rsl_ie_pro_active      = \RockStarLab\ImportExport\Helper\Pro_Addon::is_pro_active();
@@ -106,6 +111,15 @@ defined( 'ABSPATH' ) || exit;
 						<span class="dashicons dashicons-superhero-alt"></span>
 						<h3><?php esc_html_e( 'AI URL Importer', 'import-export-by-rockstarlab' ); ?></h3>
 						<p><?php esc_html_e( 'Import content from URLs using AI', 'import-export-by-rockstarlab' ); ?></p>
+					</div>
+				</label>
+
+				<label class="rsl-ie-content-type">
+					<input type="radio" name="content_type" value="site_settings">
+					<div class="rsl-ie-content-type-card">
+						<span class="dashicons dashicons-admin-appearance"></span>
+						<h3><?php esc_html_e( 'Site Settings', 'import-export-by-rockstarlab' ); ?></h3>
+						<p><?php esc_html_e( 'Widgets, Customizer, Additional CSS, menu locations, reading, permalinks', 'import-export-by-rockstarlab' ); ?></p>
 					</div>
 				</label>
 

@@ -55,12 +55,38 @@ class Import_Service {
 	private $finalization_request = [];
 
 	/**
+	 * Rows of a dry run kept with their old and new values ("was → becomes"), per action.
+	 */
+	const DRY_RUN_PREVIEW_ROWS = 20;
+
+	/**
+	 * Name prefix of dry run jobs in the Jobs Log while they run.
+	 */
+	const DRY_RUN_NAME = 'Dry run';
+
+	/**
+	 * Actions for records that a previous run of the same import created and the file no longer has
+	 * (option missing_records). keep = do nothing (default). The action itself lives in PRO.
+	 */
+	const MISSING_RECORDS_ACTIONS = [ 'keep', 'draft', 'trash', 'out_of_stock', 'delete' ];
+
+	/**
+	 * Whether the current batch is a dry run.
+	 *
+	 * @var bool
+	 */
+	private $dry_run = false;
+
+	/**
 	 * Validate a file with the same options, mapping and policy as execution.
 	 *
 	 * @param array $input Import request.
 	 * @return array|\WP_Error
 	 */
 	public function validate( array $input ) {
+		if ( ! empty( $input['dry_run'] ) || ! empty( $input['dry_run_job_id'] ) ) {
+			return $this->validate_dry_run( $input );
+		}
 		$request = $this->normalize_request( $input );
 		if ( is_wp_error( $request ) ) {
 			return $request;
@@ -97,6 +123,268 @@ class Import_Service {
 	}
 
 	/**
+	 * Start a dry run: the same preparation, batches, match lookups and checks as an import,
+	 * without writing content, users, terms, files or emails (see Dry_Run_Importer and Dry_Run_Guard).
+	 *
+	 * The job exists only while it runs (named "Dry run: <file>" in the Jobs Log). It has no
+	 * file path and no request payload, so nothing can repeat it as an import, and it is removed
+	 * when it finishes, fails or is cancelled.
+	 *
+	 * @param array $input Same request as start().
+	 * @return array|\WP_Error
+	 */
+	public function dry_run_start( array $input ) {
+		$permission = Access_Policy::check_management();
+		if ( is_wp_error( $permission ) ) {
+			return $permission;
+		}
+		$repeat_of = $input['repeat_of'] ?? 0;
+		unset( $input['dry_run'], $input['dry_run_job_id'], $input['repeat_of'] );
+		$request = $this->normalize_request( $input );
+		if ( is_wp_error( $request ) ) {
+			return $request;
+		}
+		if ( ! Importer_Factory::supports_dry_run( $request['import_type'] ) ) {
+			return self::dry_run_unsupported();
+		}
+		if ( $repeat_of ) {
+			// Preview a run of an existing import (as a restart, schedule or trigger would run it).
+			$origin = $this->replay_origin( $repeat_of, $request['import_type'] );
+			if ( is_wp_error( $origin ) ) {
+				return $origin;
+			}
+			$request['import_origin'] = $origin;
+		}
+		$context = Execution_Context::capture();
+		if ( is_wp_error( $context ) ) {
+			return $context;
+		}
+		$request['source_sha256'] = hash_file( 'sha256', $request['file_path'] );
+		if ( ! is_string( $request['source_sha256'] ) ) {
+			return File_Store::error( 'source_changed', 409 );
+		}
+		$this->cleanup_dry_runs();
+		$request['dry_run_file_path'] = $request['file_path'];
+		$request['file_path']         = '';
+		$request['dry_run']           = true;
+		$request['offset']            = 0;
+		$request['execution_context'] = $context->to_storage();
+		$id                           = rsl_ie()->Model->job->create(
+			[
+				/* translators: %s: file name. */
+				'job_name'    => sprintf( __( 'Dry run: %s', 'import-export-by-rockstarlab' ), '' !== $request['file_name'] ? $request['file_name'] : $request['import_type'] ),
+				'type'        => 'import',
+				'data_type'   => $request['import_type'],
+				'file_format' => substr( (string) $request['format'], 0, 10 ),
+				'status'      => 'pending',
+				'user_id'     => get_current_user_id(),
+				'file_path'   => '',
+				'parameters'  => wp_json_encode( $request ),
+			]
+		);
+		if ( is_wp_error( $id ) || ! $id ) {
+			return is_wp_error( $id ) ? $id : new \WP_Error( 'rsl_ie_job_write_failed', __( 'Could not save import progress.', 'import-export-by-rockstarlab' ), [ 'status' => 500 ] );
+		}
+		Job_Log::write( (int) $id, 'info', __( 'Dry run started. Nothing is written to the site.', 'import-export-by-rockstarlab' ) );
+		return [
+			'job_id'  => (int) $id,
+			'status'  => 'pending',
+			'dry_run' => true,
+		];
+	}
+
+	/**
+	 * Run the next batch of a dry run. The last response carries the full result (and the error
+	 * rows as CSV, since the job is removed right after).
+	 *
+	 * @param int $job_id Dry run job ID.
+	 * @return array|\WP_Error
+	 */
+	public function dry_run_batch( $job_id ) {
+		$job = $this->dry_run_job( $job_id );
+		if ( is_wp_error( $job ) ) {
+			return $job;
+		}
+		$view = $this->process_background_batch( (int) $job->id );
+		if ( is_wp_error( $view ) ) {
+			return $view;
+		}
+		$view['dry_run'] = true;
+		if ( ! empty( $view['completed'] ) ) {
+			$errors                  = (array) ( $view['result']['errors'] ?? [] );
+			$view['errors_csv']      = $errors ? \RockStarLab\ImportExport\Helper\Import_Row_Error::csv( $errors ) : '';
+			$view['errors_csv_name'] = sprintf( 'dry-run-%d-errors.csv', (int) $job->id );
+		}
+		return $view;
+	}
+
+	/**
+	 * Stop a dry run and remove it.
+	 *
+	 * @param int $job_id Dry run job ID.
+	 * @return array|\WP_Error
+	 */
+	public function dry_run_cancel( $job_id ) {
+		$job = $this->dry_run_job( $job_id );
+		if ( is_wp_error( $job ) ) {
+			return $job;
+		}
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'cancelled', completed_at = %s WHERE id = %d AND status IN ('pending', 'processing', 'paused')", $wpdb->prefix . 'rsl_ie_jobs', current_time( 'mysql' ), (int) $job->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stop the running batch at its next row.
+		$this->purge_dry_run( (int) $job->id );
+		return [
+			'job_id'    => (int) $job->id,
+			'cancelled' => true,
+		];
+	}
+
+	/**
+	 * import-validate with dry_run: run the whole dry run (or continue dry_run_job_id) and return
+	 * its totals. Outside WP-CLI one call runs for at most about 20 seconds; when the result says
+	 * completed=false, call again with dry_run_job_id.
+	 *
+	 * @param array $input Import request plus dry_run / dry_run_job_id.
+	 * @return array|\WP_Error
+	 */
+	private function validate_dry_run( array $input ) {
+		$job_id = (int) ( $input['dry_run_job_id'] ?? 0 );
+		if ( $job_id < 1 ) {
+			$started = $this->dry_run_start( $input );
+			if ( is_wp_error( $started ) ) {
+				return $started;
+			}
+			$job_id = (int) $started['job_id'];
+		}
+		$budget   = (float) apply_filters( 'rsl_ie_dry_run_request_budget', defined( 'WP_CLI' ) && WP_CLI ? 0 : 20 );
+		$deadline = microtime( true ) + $budget;
+		do {
+			$view = $this->dry_run_batch( $job_id );
+			if ( is_wp_error( $view ) ) {
+				return $view;
+			}
+			if ( ! empty( $view['locked'] ) ) {
+				usleep( 200000 );
+			}
+		} while ( empty( $view['completed'] ) && ( $budget <= 0 || microtime( true ) < $deadline ) );
+		$result = (array) ( $view['result'] ?? [] );
+		$errors = (array) ( $result['errors'] ?? [] );
+		return [
+			'valid'       => true,
+			'total_items' => (int) ( $result['total'] ?? 0 ),
+			'dry_run'     => [
+				'job_id'       => $job_id,
+				'completed'    => ! empty( $view['completed'] ),
+				'status'       => (string) ( $view['status'] ?? '' ),
+				'processed'    => (int) ( $view['offset'] ?? 0 ),
+				'created'      => (int) ( $result['created'] ?? 0 ),
+				'updated'      => (int) ( $result['updated'] ?? 0 ),
+				'skipped'      => (int) ( $result['skipped'] ?? 0 ),
+				'failed'       => (int) ( $result['failed'] ?? 0 ),
+				'errors_total' => count( $errors ),
+				'errors'       => array_map(
+					static function ( $error ) {
+						return array_intersect_key( (array) $error, array_flip( [ 'row', 'field', 'message', 'hint' ] ) );
+					},
+					array_slice( $errors, 0, 50 )
+				),
+				'preview'      => (array) ( $result['preview'] ?? [] ),
+				// Extra lines from work after the last row (PRO: records that are not in the file).
+				'notes'        => array_values( (array) ( $result['notes'] ?? [] ) ),
+			],
+		];
+	}
+
+	/**
+	 * A dry run job the current user may run.
+	 *
+	 * @param int $job_id Job ID.
+	 * @return object|\WP_Error
+	 */
+	private function dry_run_job( $job_id ) {
+		$permission = Access_Policy::check_management();
+		if ( is_wp_error( $permission ) ) {
+			return $permission;
+		}
+		$job    = rsl_ie()->Model->job->find( (int) $job_id );
+		$params = $job ? json_decode( (string) $job->parameters, true ) : null;
+		if ( ! $job || 'import' !== $job->type || empty( $params['dry_run'] ) ) {
+			return new \WP_Error( 'rsl_ie_dry_run_not_found', __( 'This dry run is not running any more. Start it again.', 'import-export-by-rockstarlab' ), [ 'status' => 404 ] );
+		}
+		$context    = (array) ( $params['execution_context'] ?? [] );
+		$permission = Access_Policy::check_resource( (int) $job->user_id, (int) ( $context['blog_id'] ?? 0 ) );
+		if ( is_wp_error( $permission ) ) {
+			return $permission;
+		}
+		return $job;
+	}
+
+	/**
+	 * Remove dry runs untouched for an hour (finished ones are removed already; these were left
+	 * behind by a closed tab). Also run by the queue cron.
+	 *
+	 * @return void
+	 */
+	public function cleanup_dry_runs() {
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE type = 'import' AND file_path = '' AND parameters LIKE %s AND updated_at < %s LIMIT 50", $wpdb->prefix . 'rsl_ie_jobs', '%"dry_run":true%', wp_date( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Own job rows.
+		foreach ( (array) $ids as $id ) {
+			$this->purge_dry_run( (int) $id );
+		}
+	}
+
+	/**
+	 * Delete a dry run job with its prepared rows, spreadsheet snapshot and log.
+	 *
+	 * @param int $job_id Job ID.
+	 * @return void
+	 */
+	private function purge_dry_run( $job_id ) {
+		global $wpdb;
+		$job_id = (int) $job_id;
+		$job    = rsl_ie()->Model->job->find( $job_id );
+		if ( ! $job || empty( json_decode( (string) $job->parameters, true )['dry_run'] ) ) {
+			return;
+		}
+		Spreadsheet_Spool::discard( $job_id );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- This plugin's own job tables.
+		foreach ( [ 'rsl_ie_import_rows', 'rsl_ie_import_objects', 'rsl_ie_job_logs' ] as $table ) {
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . $table ) ) ) ) {
+				$wpdb->delete( $wpdb->prefix . $table, [ 'job_id' => $job_id ], [ '%d' ] );
+			}
+		}
+		$wpdb->delete( $wpdb->prefix . 'rsl_ie_jobs', [ 'id' => $job_id ], [ '%d' ] );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Whether a request carries dry run markers (a stored dry run being replayed).
+	 *
+	 * @param array $input Request.
+	 * @return bool
+	 */
+	private static function is_dry_run_input( array $input ) {
+		return ! empty( $input['dry_run'] ) || ! empty( $input['dry_run_file_path'] );
+	}
+
+	/**
+	 * Error for a dry run job used as a schedule, trigger or restart source.
+	 *
+	 * @return \WP_Error
+	 */
+	private static function dry_run_not_repeatable() {
+		return new \WP_Error( 'rsl_ie_dry_run_not_repeatable', __( 'A dry run cannot be repeated as an import. Run the import itself first.', 'import-export-by-rockstarlab' ), [ 'status' => 409 ] );
+	}
+
+	/**
+	 * Error for an import type whose importer did not declare dry run support.
+	 *
+	 * @return \WP_Error
+	 */
+	public static function dry_run_unsupported() {
+		return new \WP_Error( 'rsl_ie_dry_run_unsupported', __( 'A dry run is not available for this content type yet. Nothing was imported.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] );
+	}
+
+	/**
 	 * Queue an import with server-owned initiating identity.
 	 *
 	 * Preparation stays in the first batch to preserve the existing async UI.
@@ -104,18 +392,41 @@ class Import_Service {
 	 *
 	 * @param array $input Import request.
 	 * @param int   $migration_parent_id Internal active parent.
+	 * @param array $pre_import_backup Backup made before this run (wizard checkbox), shown in the job details.
+	 *                                 Not part of the replayable input: normalize_request() drops it, so
+	 *                                 restarts, schedules and triggers never claim or repeat it.
+	 * @param array $replay            Server callers that repeat a stored job (restart, schedule, trigger):
+	 *                                 source (job ID) and unattended (restart, schedule or trigger). The new job keeps
+	 *                                 the origin of the source, so it counts as the same import
+	 *                                 (Import_Origin). Never taken from the request.
 	 * @return array|\WP_Error
 	 */
-	public function start( array $input, $migration_parent_id = 0 ) {
+	public function start( array $input, $migration_parent_id = 0, array $pre_import_backup = [], array $replay = [] ) {
 		if ( $migration_parent_id && ! Migration_Service::running( $migration_parent_id ) ) {
 			return File_Store::error( 'migration_parent_required', 409 ); }
+		if ( self::is_dry_run_input( $input ) ) {
+			// Replaying a dry run job (schedule, trigger, restart) must never become a real import.
+			return self::dry_run_not_repeatable();
+		}
 		$request = $this->normalize_request( $input );
 		if ( is_wp_error( $request ) ) {
 			return $request;
 		}
+		// Only server callers decide these (Import_Origin, safety limits of unattended runs).
+		unset( $request['import_origin'], $request['unattended'] );
 		$context = Execution_Context::capture();
 		if ( is_wp_error( $context ) ) {
 			return $context;
+		}
+		if ( ! empty( $replay['source'] ) && ! $migration_parent_id ) {
+			$origin = $this->replay_origin( $replay['source'], $request['import_type'] );
+			if ( is_wp_error( $origin ) ) {
+				return $origin;
+			}
+			$request['import_origin'] = $origin;
+			if ( ! empty( $replay['unattended'] ) ) {
+				$request['unattended'] = true;
+			}
 		}
 		if ( $migration_parent_id ) {
 			$request['migration_parent_id'] = (int) $migration_parent_id;
@@ -131,6 +442,14 @@ class Import_Service {
 		unset( $request['file_path'] );
 		$request['offset']            = 0;
 		$request['execution_context'] = $context->to_storage();
+		if ( $pre_import_backup ) {
+			$request['pre_import_backup'] = [
+				'provider'     => (string) ( $pre_import_backup['provider'] ?? '' ),
+				'backup_id'    => (string) ( $pre_import_backup['backup_id'] ?? '' ),
+				'completed_at' => wp_date( 'Y-m-d H:i:s', (int) ( $pre_import_backup['completed_at'] ?? 0 ) ),
+				'components'   => array_values( (array) ( $pre_import_backup['components'] ?? [] ) ),
+			];
+		}
 		$result                       = Job_Service::enqueue(
 			[
 				'type'       => 'import',
@@ -143,6 +462,28 @@ class Import_Service {
 			$input['request_id'] ?? ''
 		);
 		return $result;
+	}
+
+	/**
+	 * Origin of a stored import job that a new run repeats (see Import_Origin).
+	 *
+	 * @param mixed  $source_id   Source job ID.
+	 * @param string $import_type Canonical type of the new run.
+	 * @return int|\WP_Error
+	 */
+	private function replay_origin( $source_id, $import_type ) {
+		$source_id = filter_var( $source_id, FILTER_VALIDATE_INT );
+		$job       = $source_id && $source_id > 0 ? rsl_ie()->Model->job->find( $source_id ) : null;
+		$params    = $job ? json_decode( (string) $job->parameters, true ) : null;
+		if ( ! $job || 'import' !== $job->type || ! is_array( $params ) || ! empty( $params['dry_run'] ) || ! empty( $params['migration_parent_id'] ) || (string) $job->data_type !== (string) $import_type ) {
+			return new \WP_Error( 'rsl_ie_repeat_source_invalid', __( 'Choose an import job of the same content type to repeat.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] );
+		}
+		$context    = (array) ( $params['execution_context'] ?? [] );
+		$permission = Access_Policy::check_resource( (int) $job->user_id, (int) ( $context['blog_id'] ?? 0 ) );
+		if ( is_wp_error( $permission ) ) {
+			return $permission;
+		}
+		return \RockStarLab\ImportExport\Helper\Import_Origin::of_job( (int) $job->id );
 	}
 
 	/**
@@ -255,7 +596,14 @@ class Import_Service {
 			return is_wp_error( $result ) ? $this->fail( $job->id, $result ) : $result;
 		} catch ( \Throwable $error ) {
 			// Persist failure; never retry a partially executed row automatically.
-			return $this->fail( $job->id, new \WP_Error( 'rsl_ie_import_exception', __( 'Import stopped unexpectedly. Review its progress before retrying.', 'import-export-by-rockstarlab' ) ) );
+			// The reason goes into the message and the job log (admins only), without server paths.
+			$reason = trim( str_replace( [ wp_normalize_path( ABSPATH ), ABSPATH ], '', $error->getMessage() ) );
+			$text   = __( 'Import stopped unexpectedly. Review its progress before retrying.', 'import-export-by-rockstarlab' );
+			if ( '' !== $reason ) {
+				/* translators: 1: generic failure text, 2: reason. */
+				$text = sprintf( __( '%1$s Reason: %2$s', 'import-export-by-rockstarlab' ), $text, mb_substr( $reason, 0, 300 ) );
+			}
+			return $this->fail( $job->id, new \WP_Error( 'rsl_ie_import_exception', $text ) );
 		} finally {
 			Import_Job_Lock::release( $lock );
 		}
@@ -268,6 +616,9 @@ class Import_Service {
 	 * @return array|\WP_Error
 	 */
 	public function check_request( array $input ) {
+		if ( self::is_dry_run_input( $input ) ) {
+			return self::dry_run_not_repeatable();
+		}
 		return $this->normalize_request( $input );
 	}
 
@@ -308,6 +659,13 @@ class Import_Service {
 			return $transformations; }
 		$type       = $input['import_type'] ?? '';
 		$options    = $this->normalize_post_options( $type, $input['options'] ?? [] );
+		foreach ( in_array( $type, [ 'post', 'posts', 'page', 'pages', 'custom_post_types', 'woo_product' ], true ) ? [ 'post_status', 'default_status' ] : [ 'post_status' ] as $status_key ) {
+			if ( isset( $options[ $status_key ] ) && '' !== $options[ $status_key ] && null === \RockStarLab\ImportExport\Model\Import\Post_Importer::normalize_post_status( $options[ $status_key ] ) ) {
+				$allowed = array_values( array_intersect( [ 'publish', 'draft', 'pending', 'private', 'future', 'trash' ], get_post_stati() ) );
+				/* translators: 1: the given status, 2: list of valid statuses. */
+				return new \WP_Error( 'rsl_ie_invalid_post_status', sprintf( __( 'Unknown post status "%1$s". Use one of: %2$s.', 'import-export-by-rockstarlab' ), is_scalar( $options[ $status_key ] ) ? (string) $options[ $status_key ] : gettype( $options[ $status_key ] ), implode( ', ', $allowed ) ), [ 'status' => 400 ] );
+			}
+		}
 		// Resolve new-table names before checking the same target used by the importer.
 		if ( 'database_table' === $type && ! empty( $options['create_table_if_missing'] ) && is_string( $options['table_name'] ?? null ) ) {
 			global $wpdb;
@@ -322,6 +680,27 @@ class Import_Service {
 		$type = $permission['type'];
 		if ( ! Importer_Factory::is_supported( $type ) ) {
 			return new \WP_Error( 'rsl_ie_unsupported_importer', __( 'The requested importer is unavailable.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] );
+		}
+		if ( isset( $options['missing_records'] ) ) {
+			$missing = $options['missing_records'];
+			if ( ! is_string( $missing ) || ! in_array( $missing, self::MISSING_RECORDS_ACTIONS, true ) ) {
+				/* translators: %s: list of values. */
+				return new \WP_Error( 'rsl_ie_invalid_missing_records', sprintf( __( 'Unknown action for records that are not in the file. Use one of: %s.', 'import-export-by-rockstarlab' ), implode( ', ', self::MISSING_RECORDS_ACTIONS ) ), [ 'status' => 400 ] );
+			}
+			$options['missing_records_confirm'] = filter_var( $options['missing_records_confirm'] ?? false, FILTER_VALIDATE_BOOLEAN );
+			if ( 'keep' !== $missing ) {
+				/**
+				 * Authorize an action for records that are not in the file. Free has no provider.
+				 *
+				 * @param null|true|\WP_Error $result  Provider authorization.
+				 * @param string              $type    Canonical import type.
+				 * @param array               $options Import options.
+				 */
+				$available = apply_filters( 'rsl_ie_missing_records_available', null, $type, $options );
+				if ( true !== $available ) {
+					return is_wp_error( $available ) ? $available : new \WP_Error( 'rsl_ie_missing_records_unavailable', __( 'An action for records that are not in the file requires an available PRO provider.', 'import-export-by-rockstarlab' ), [ 'status' => 403 ] );
+				}
+			}
 		}
 		$format  = strtolower( $input['format'] ?? 'csv' );
 		$file_id = $input['file_id'] ?? '';
@@ -676,6 +1055,10 @@ class Import_Service {
 			foreach ( $rows as $row ) {
 				if ( ! is_array( $row ) ) {
 					return File_Store::error( 'invalid_rows' ); }
+				if ( 'json' === $request['format'] ) {
+					// Same columns as the preview: values inside nested objects as "title.rendered".
+					$row = \RockStarLab\ImportExport\Model\Format\JSON_Format::with_nested_columns( $row );
+				}
 				if ( $first ) {
 					// Column indices refer to the first row of the file, not each batch.
 					$keys = $this->mapping_columns( $request, $row );
@@ -908,6 +1291,61 @@ class Import_Service {
 		return $cache[ $file_path ];
 	}
 
+	/**
+	 * Tell listeners which source rows the row filter removed (with the mapping resolved against the
+	 * file columns): a filtered row still names a record that is in the file.
+	 *
+	 * @param array $request Import request.
+	 * @param int   $job_id  Job ID.
+	 * @param array $data    Rows before the filter.
+	 * @param array $kept    Rows after the filter.
+	 * @return void
+	 */
+	private function announce_filtered_rows( array $request, $job_id, array $data, array $kept ) {
+		$kept_rows = [];
+		foreach ( $kept as $row ) {
+			$kept_rows[] = wp_json_encode( $row );
+		}
+		$kept_rows = array_count_values( array_filter( $kept_rows, 'is_string' ) );
+		$removed   = [];
+		foreach ( $data as $row ) {
+			$key = wp_json_encode( $row );
+			if ( is_string( $key ) && ! empty( $kept_rows[ $key ] ) ) {
+				--$kept_rows[ $key ];
+				continue;
+			}
+			$removed[] = $row;
+		}
+		if ( ! $removed || ! is_array( $removed[0] ) ) {
+			return;
+		}
+		$mapping = (array) $request['mapping'];
+		$keys    = null;
+		foreach ( $mapping as &$entry ) {
+			if ( isset( $entry['source_index'] ) && ! isset( $entry['source_field'] ) ) {
+				$keys = $keys ?? $this->mapping_columns( $request, $data[0] );
+				if ( is_wp_error( $keys ) ) {
+					return;
+				}
+				$index = filter_var( $entry['source_index'], FILTER_VALIDATE_INT );
+				if ( false === $index || ! isset( $keys[ $index ] ) ) {
+					return;
+				}
+				$entry['source_field'] = (string) $keys[ $index ];
+			}
+		}
+		unset( $entry );
+		/**
+		 * Source rows that the row filter removed from an import job.
+		 *
+		 * @param array $removed Raw rows.
+		 * @param array $mapping Mapping with source fields resolved.
+		 * @param array $request Import request.
+		 * @param int   $job_id  Job ID.
+		 */
+		do_action( 'rsl_ie_import_rows_filtered_out', $removed, $mapping, $request, $job_id );
+	}
+
 	private function prepare_rows( array $request, $job_id, array $data ) {
 		$import_type = $request['import_type'];
 		$options     = $request['options'];
@@ -922,6 +1360,9 @@ class Import_Service {
 		if ( $row_filters && $data ) {
 			$kept          = Import_Row_Filter::apply( $data, $row_filters, $options['row_filters_match'] ?? 'all' );
 			$filtered_rows = count( $data ) - count( $kept );
+			if ( $filtered_rows && $job_id && has_action( 'rsl_ie_import_rows_filtered_out' ) ) {
+				$this->announce_filtered_rows( $request, (int) $job_id, $data, $kept );
+			}
 			$data          = $kept;
 			if ( $filtered_rows && $job_id ) {
 				/* translators: %d: number of rows */
@@ -1068,7 +1509,9 @@ class Import_Service {
 			}
 		}
 			unset( $prepared_row );
-		$this->ensure_wxr_terms( $request, $job_id, $importer, $prepared_data );
+		if ( ! $this->dry_run ) {
+			$this->ensure_wxr_terms( $request, $job_id, $importer, $prepared_data );
+		}
 
 		// Preserve source IDs + portable post hints for cross-site comment relationships.
 		if ( class_exists( \RockStarLab\ImportExport\Model\Import\Comment_Importer::class ) && $importer instanceof \RockStarLab\ImportExport\Model\Import\Comment_Importer ) {
@@ -1143,6 +1586,35 @@ class Import_Service {
 	 * @return array|\WP_Error
 	 */
 	private function run_batch( $job, array $parameters ) {
+		$dry = ! empty( $parameters['dry_run'] );
+		if ( $dry ) {
+			if ( ! empty( $parameters['migration_parent_id'] ) ) {
+				return self::dry_run_unsupported();
+			}
+			// The job row keeps no file path (so it is never offered as a source); the file is in its parameters.
+			$job            = clone $job;
+			$job->file_path = (string) ( $parameters['dry_run_file_path'] ?? '' );
+			$this->dry_run  = true;
+			\RockStarLab\ImportExport\Model\Import\Dry_Run_Guard::start();
+			try {
+				return $this->run_batch_body( $job, $parameters, true );
+			} finally {
+				\RockStarLab\ImportExport\Model\Import\Dry_Run_Guard::stop();
+				$this->dry_run = false;
+			}
+		}
+		return $this->run_batch_body( $job, $parameters, false );
+	}
+
+	/**
+	 * Body of run_batch(); $dry runs the same rows without writing content.
+	 *
+	 * @param object $job        Job record.
+	 * @param array  $parameters Job parameters.
+	 * @param bool   $dry        Dry run.
+	 * @return array|\WP_Error
+	 */
+	private function run_batch_body( $job, array $parameters, $dry ) {
 		if ( ! empty( $parameters['migration_parent_id'] ) ) {
 			if ( ! empty( $parameters['migration_inflight'] ) ) {
 				return File_Store::error( 'migration_uncertain_row', 409 ); }
@@ -1174,6 +1646,13 @@ class Import_Service {
 			return $importer;
 		}
 		$importer->set_options( (array) $request['options'] + [ 'source_format' => (string) ( $request['format'] ?? '' ) ] );
+		if ( $dry ) {
+			if ( ! $importer instanceof \RockStarLab\ImportExport\Model\Import\Dry_Run_Importer || true !== $importer->supports_dry_run() ) {
+				return self::dry_run_unsupported();
+			}
+			$importer->set_dry_run( true );
+			$importer->set_dry_run_state( (array) ( $parameters['dry_run_state'] ?? [] ) );
+		}
 		if ( ! isset( $parameters['prepared_data'] ) && ! isset( $parameters['prepared_rows_count'] ) ) {
 			$stream_allowed = true === apply_filters( 'rsl_ie_import_stream_preparation', in_array( $request['import_type'], [ 'post', 'page', 'comment', 'media' ], true ), $request['import_type'] );
 			$sheet          = in_array( $request['format'], [ 'xlsx', 'ods' ], true );
@@ -1320,6 +1799,10 @@ class Import_Service {
 			if ( ! $first_row && $time_budget > 0 && $elapsed + $slowest_row >= $time_budget ) {
 				break;
 			}
+			if ( $first_row && ! $dry && method_exists( $importer, 'check_row_already_created' ) ) {
+				// A resumed job: the row running when the previous process stopped may exist already.
+				$importer->check_row_already_created();
+			}
 			$first_row = false;
 			$row_started = microtime( true );
 			if ( 'processing' !== $this->current_status( $job_id ) ) {
@@ -1350,7 +1833,16 @@ class Import_Service {
 				if ( is_wp_error( $saved ) ) {
 					return $saved; }
 			}
-			$result = $importer->import_item( $item, $offset + $index );
+			\RockStarLab\ImportExport\Helper\Import_Origin::guard_meta_writes( true );
+			try {
+				$result = $importer->import_item( $item, $offset + $index );
+			} finally {
+				\RockStarLab\ImportExport\Helper\Import_Origin::guard_meta_writes( false );
+			}
+			// ACF values left out of the row (a number field with text that is no number).
+			foreach ( \RockStarLab\ImportExport\Helper\ACF_Fields::take_warnings() as $warning ) {
+				Job_Log::write( $job_id, 'warning', $warning );
+			}
 			$slowest_row = max( $slowest_row, microtime( true ) - $row_started );
 			if ( ! empty( $parameters['migration_parent_id'] ) ) {
 				$parameters['migration_maps']     = Migration_Import_Service::capture_maps( $job_id, $parameters['migration_maps'] ?? [], $request, $item, $result );
@@ -1369,7 +1861,13 @@ class Import_Service {
 				'target_id' => is_numeric( $result ) ? absint( $result ) : 0,
 				'title'     => (string) ( $item['post_title'] ?? '' ),
 			];
-			if ( ! is_wp_error( $result ) ) {
+			if ( $dry ) {
+				// "Was → becomes" for the first rows of each kind.
+				$change = $importer->take_dry_run_change();
+				if ( is_array( $change ) && in_array( $action, [ 'created', 'updated' ], true ) && count( $cumulative['preview'][ $action ] ?? [] ) < self::DRY_RUN_PREVIEW_ROWS ) {
+					$cumulative['preview'][ $action ][] = [ 'row' => $entry['row'] ] + $change;
+				}
+			} elseif ( ! is_wp_error( $result ) ) {
 				if ( in_array( $request['import_type'], [ 'post', 'page', 'custom_post_types', 'woo_product' ], true ) ) {
 					$source = absint( $item['_rsl_ie_source_id'] ?? $item['ID'] ?? 0 );
 					$map    = get_transient( 'rsl_ie_import_post_id_map_' . $job_id );
@@ -1423,19 +1921,55 @@ class Import_Service {
 				$cumulative['items'] = array_slice( $cumulative['items'], -self::RESULT_ITEMS_LIMIT );
 			}
 			unset( $cumulative );
-			if ( ! is_wp_error( $result ) && 'skipped' !== $result && $importer instanceof \RockStarLab\ImportExport\Model\Import\Comment_Importer ) {
+			if ( ! $dry && ! is_wp_error( $result ) && 'skipped' !== $result && $importer instanceof \RockStarLab\ImportExport\Model\Import\Comment_Importer ) {
 				$this->preserve_imported_comment_dates( $result, $item );
 			}
 			// Save each completed row even if its hooks paused/cancelled the job.
 			$parameters['offset'] = $offset + $index + 1;
-			$saved                = $this->checkpoint( $job_id, $parameters );
+			if ( $dry ) {
+				// A dry run wrote nothing, so an interrupted row can simply run again: save every 50 rows.
+				$parameters['dry_run_state'] = $importer->get_dry_run_state();
+				if ( 0 !== $parameters['offset'] % 50 ) {
+					continue;
+				}
+			}
+			$saved = $this->checkpoint( $job_id, $parameters );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
-			// A migration stops on a failed row, except a media file the source site no longer has:
-			// that row is counted as failed and the rest of the package still imports.
-			if ( ! empty( $parameters['migration_parent_id'] ) && is_wp_error( $result ) && ! self::is_missing_source_media( $request, $result ) ) {
+			// A migration stops on a failed row, except a media file the source site no longer has
+			// and a bad store record (an empty order, a refund of a missing order): that row is
+			// counted as failed and the rest of the package still imports.
+			if ( ! empty( $parameters['migration_parent_id'] ) && is_wp_error( $result ) && ! self::is_missing_source_media( $request, $result ) && ! self::is_skippable_migration_row( $request, $result ) ) {
 				return $result; }
+		}
+		if ( $dry ) {
+			$saved = $this->checkpoint( $job_id, $parameters );
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
+			$fresh = $job_model->find( $job_id );
+			if ( $fresh && 'processing' === $fresh->status && (int) $parameters['offset'] >= (int) $parameters['total_items'] ) {
+				$finished = $this->finish_step( $job_id, $request, $parameters, true );
+				$saved    = isset( $parameters['import_finish'] ) ? $this->checkpoint( $job_id, $parameters ) : true;
+				if ( is_wp_error( $saved ) ) {
+					return $saved;
+				}
+				if ( ! $finished ) {
+					return $this->snapshot( $job_model->find( $job_id ) );
+				}
+			}
+			if ( $fresh && 'processing' === $fresh->status && (int) $parameters['offset'] >= (int) $parameters['total_items'] ) {
+				// No relationship repairs: nothing was created. The finished result goes back to the
+				// caller and the job is removed, so it never shows up as a source for schedules.
+				global $wpdb;
+				$wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'completed', progress = 100, completed_at = %s WHERE id = %d AND status = 'processing'", $wpdb->prefix . 'rsl_ie_jobs', current_time( 'mysql' ), $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Preserve concurrent lifecycle changes.
+				$final = $job_model->find( $job_id );
+				$view  = $final ? $this->snapshot( $final ) : $this->snapshot( $fresh );
+				$this->purge_dry_run( $job_id );
+				return $view;
+			}
+			return $fresh ? $this->snapshot( $fresh ) : new \WP_Error( 'rsl_ie_import_not_found', __( 'Import job not found.', 'import-export-by-rockstarlab' ) );
 		}
 		$fresh = $job_model->find( $job_id );
 		if ( $fresh && 'processing' === $fresh->status && (int) $parameters['offset'] >= (int) $parameters['total_items'] ) {
@@ -1449,6 +1983,17 @@ class Import_Service {
 			);
 			if ( is_wp_error( $permission ) ) {
 				return $permission;
+			}
+			if ( empty( $parameters['migration_parent_id'] ) ) {
+				$finished = $this->finish_step( $job_id, $request, $parameters, false );
+				$saved    = isset( $parameters['import_finish'] ) ? $this->checkpoint( $job_id, $parameters ) : true;
+				if ( is_wp_error( $saved ) ) {
+					return $saved;
+				}
+				if ( ! $finished ) {
+					// More work after the last row (in batches): the job stays processing.
+					return $this->snapshot( $job_model->find( $job_id ) );
+				}
 			}
 			if ( empty( $parameters['migration_parent_id'] ) ) {
 				// Recover only identities confirmed by this job, including skipped rows.
@@ -1493,14 +2038,69 @@ class Import_Service {
 				// Elementor query controls / dynamic tags pointing to posts of this file.
 				\RockStarLab\ImportExport\Helper\Elementor_Refs::resolve_pending( [], empty( $parameters['migration_parent_id'] ) ); // A migration retries in its later steps.
 			}
+			/**
+			 * Every row of an import job is saved (field plugins resolve links to later rows).
+			 *
+			 * @param int   $job_id   Job ID.
+			 * @param mixed $importer Importer.
+			 */
+			do_action( 'rsl_ie_import_rows_done', (int) $job_id, $importer );
 			global $wpdb;
 			$updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'completed', progress = 100, completed_at = %s WHERE id = %d AND status = 'processing'", $wpdb->prefix . 'rsl_ie_jobs', current_time( 'mysql' ), $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Preserve concurrent lifecycle changes.
 			if ( false === $updated ) {
 				return new \WP_Error( 'rsl_ie_job_write_failed', __( 'Could not save import progress.', 'import-export-by-rockstarlab' ) );
 			}
+			\RockStarLab\ImportExport\Model\Import\Post_Importer::purge_row_marks( $job_id );
 		}
 		$fresh = $job_model->find( $job_id );
 		return $fresh ? $this->snapshot( $fresh ) : new \WP_Error( 'rsl_ie_import_not_found', __( 'Import job not found.', 'import-export-by-rockstarlab' ) );
+	}
+
+	/**
+	 * Work that runs after the last row and before the job is completed, one step per batch
+	 * (PRO: the action for records that are not in the file). Its state stays in the job
+	 * parameters, so a resumed job continues where it stopped.
+	 *
+	 * @param int   $job_id     Job ID.
+	 * @param array $request    Normalized request.
+	 * @param array $parameters Job parameters (state and result are updated).
+	 * @param bool  $dry        Dry run.
+	 * @return bool True when done.
+	 */
+	private function finish_step( $job_id, array $request, array &$parameters, $dry ) {
+		if ( ! has_filter( 'rsl_ie_import_finish' ) ) {
+			return true;
+		}
+		/**
+		 * One step of the work after the last row of an import.
+		 *
+		 * Return null when there is nothing to do, or an array: done (bool), state (array, given back
+		 * on the next call) and notes/attention (lists shown in the job result).
+		 *
+		 * @param null|array $step Step result.
+		 * @param array      $args job_id, request, parameters, state, dry_run.
+		 */
+		$step = apply_filters(
+			'rsl_ie_import_finish',
+			null,
+			[
+				'job_id'     => (int) $job_id,
+				'request'    => $request,
+				'parameters' => $parameters,
+				'state'      => (array) ( $parameters['import_finish'] ?? [] ),
+				'dry_run'    => (bool) $dry,
+			]
+		);
+		if ( ! is_array( $step ) ) {
+			return true;
+		}
+		$parameters['import_finish'] = (array) ( $step['state'] ?? [] );
+		foreach ( [ 'notes', 'attention' ] as $key ) {
+			if ( isset( $step[ $key ] ) && is_array( $step[ $key ] ) ) {
+				$parameters['cumulative_result'][ $key ] = array_values( $step[ $key ] );
+			}
+		}
+		return ! empty( $step['done'] );
 	}
 
 	/**
@@ -1776,6 +2376,29 @@ class Import_Service {
 	}
 
 	/**
+	 * Whether a failed migration row of a store record may be skipped.
+	 *
+	 * Orders, refunds, coupons and reviews are leaves: no later step reads their IDs except
+	 * refunds, which then fail as rows of their own. Access and scope refusals still stop.
+	 *
+	 * @param array     $request Normalized request.
+	 * @param \WP_Error $error   Row failure.
+	 * @return bool
+	 */
+	public static function is_skippable_migration_row( array $request, \WP_Error $error ) {
+		if ( ! in_array( $request['import_type'] ?? '', [ 'woo_order', 'woo_refund', 'woo_coupon', 'woo_review' ], true ) ) {
+			return false;
+		}
+		$data = $error->get_error_data();
+		if ( is_array( $data ) && isset( $data['status'] ) && in_array( (int) $data['status'], [ 401, 403 ], true ) ) {
+			return false;
+		}
+		$code = (string) $error->get_error_code();
+		// A missing product, tax or customer reference of one order is a row problem too.
+		return 0 !== strpos( $code, 'rsl_ie_' ) || 0 === strpos( $code, 'rsl_ie_order_' );
+	}
+
+	/**
 	 * Record errors without erasing completed rows or resurrecting stopped jobs.
 	 *
 	 * @param int       $job_id Job ID.
@@ -1792,6 +2415,19 @@ class Import_Service {
 			Job_Log::write( $job_id, 'error', $error->get_error_message() );
 			global $wpdb;
 			$wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'failed', result = %s, completed_at = %s WHERE id = %d AND status IN ('pending', 'processing')", $wpdb->prefix . 'rsl_ie_jobs', wp_json_encode( $result ), current_time( 'mysql' ), $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Preserve concurrent lifecycle changes.
+			/**
+			 * An import job stopped before it finished (failed, paused or cancelled).
+			 *
+			 * @param int            $job_id Job ID.
+			 * @param string         $status New status.
+			 * @param \WP_Error|null $error  Failure.
+			 */
+			do_action( 'rsl_ie_import_stopped', (int) $job_id, 'failed', $error );
+			if ( ! empty( json_decode( (string) $job->parameters, true )['dry_run'] ) ) {
+				$this->purge_dry_run( $job_id );
+				return $error;
+			}
+			\RockStarLab\ImportExport\Model\Import\Post_Importer::purge_row_marks( $job_id );
 		}
 		return $error;
 	}
@@ -2434,15 +3070,20 @@ class Import_Service {
 			return;
 		}
 
+		// Only values already in MySQL format are written. The importer has converted other
+		// notations (15/02/2024, timestamps, "3 Dec 2026 10:15 PM") and stored them; the raw
+		// text from the file would be saved by MySQL as 0000-00-00 00:00:00.
 		$update  = [];
 		$formats = [];
-		if ( isset( $item['comment_date'] ) && '' !== (string) $item['comment_date'] ) {
-			$update['comment_date'] = (string) $item['comment_date'];
-			$formats[]              = '%s';
-		}
-		if ( isset( $item['comment_date_gmt'] ) && '' !== (string) $item['comment_date_gmt'] ) {
-			$update['comment_date_gmt'] = (string) $item['comment_date_gmt'];
-			$formats[]                  = '%s';
+		foreach ( [ 'comment_date', 'comment_date_gmt' ] as $date_field ) {
+			if ( ! isset( $item[ $date_field ] ) || ! is_scalar( $item[ $date_field ] ) ) {
+				continue;
+			}
+			$value = trim( (string) $item[ $date_field ] );
+			if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2}) \d{2}:\d{2}:\d{2}$/', $value, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+				$update[ $date_field ] = $value;
+				$formats[]             = '%s';
+			}
 		}
 		if ( empty( $update ) ) {
 			return;

@@ -15,6 +15,42 @@ defined( 'ABSPATH' ) || exit;
 class ACF_Fields {
 
 	/**
+	 * Values left out by import_value() since the last take_warnings() (the importers log them).
+	 *
+	 * @var string[]
+	 */
+	private static $warnings = [];
+
+	/**
+	 * Messages about values left out, emptied on read.
+	 *
+	 * @return string[]
+	 */
+	public static function take_warnings() {
+		$warnings       = self::$warnings;
+		self::$warnings = [];
+		return $warnings;
+	}
+
+	/**
+	 * Value of an ACF number or range field as "." text (Number_Text::decimal()), or null when it is no number.
+	 * ACF itself drops every comma, so "19,99" would become 1999.
+	 *
+	 * @param string $field_name Field name.
+	 * @param mixed  $value      Value from the file.
+	 * @return string|null
+	 */
+	public static function number_value( $field_name, $value ) {
+		$number = Number_Text::decimal( $value );
+		if ( is_numeric( $number ) ) {
+			return $number;
+		}
+		/* translators: 1: custom field name, 2: value from the file. */
+		self::$warnings[] = sprintf( __( 'The custom field %1$s was skipped: "%2$s" is not a number.', 'import-export-by-rockstarlab' ), $field_name, is_scalar( $value ) ? (string) $value : '' );
+		return null;
+	}
+
+	/**
 	 * Get ACF fields for an Import/Export content type.
 	 *
 	 * @param string $content_type Import/export content type.
@@ -149,7 +185,8 @@ class ACF_Fields {
 	public static function import_value( $object_type, $object_id, $field_name, $value, $taxonomy = '' ) {
 		$object_id  = absint( $object_id );
 		$field_name = (string) $field_name;
-		if ( $object_id <= 0 || '' === $field_name ) {
+		// Plugin marks (_rsl_ie_*) are never written from imported data.
+		if ( $object_id <= 0 || '' === $field_name || Import_Origin::is_plugin_key( $field_name ) ) {
 			return false;
 		}
 
@@ -161,6 +198,12 @@ class ACF_Fields {
 		$selector                    = is_array( $field_object ) && ! empty( $field_object['key'] ) ? (string) $field_object['key'] : $field_name;
 		$field_type                  = is_array( $field_object ) ? (string) ( $field_object['type'] ?? '' ) : '';
 		$is_raw_flexible_layout_list = 'flexible_content' === $field_type && self::is_raw_flexible_layout_list( $raw_value );
+		if ( in_array( $field_type, [ 'number', 'range' ], true ) && is_scalar( $prepared ) && '' !== trim( (string) $prepared ) ) {
+			$prepared = self::number_value( $field_name, $prepared );
+			if ( null === $prepared ) {
+				return false;
+			}
+		}
 
 		if ( function_exists( 'update_field' ) && ! $is_raw_flexible_layout_list ) {
 			update_field( $selector, $prepared, $acf_id );
@@ -1206,6 +1249,18 @@ class ACF_Fields {
 		return 0;
 	}
 
+	/**
+	 * Attachment ID for a media URL of a WordPress site: reuses a file this site already has,
+	 * else downloads it. Shared with the field plugins of Field_Providers.
+	 *
+	 * @param string $url       URL.
+	 * @param int    $parent_id Parent of a downloaded file.
+	 * @return int 0 when the file could not be found or downloaded.
+	 */
+	public static function media_id_from_url( $url, $parent_id = 0 ) {
+		return (int) self::attachment_id_from_value( (string) $url, (int) $parent_id );
+	}
+
 	private static function attachment_id_from_value( $value, $parent_id = 0, $source_attachment_id = 0 ) {
 		static $url_to_attachment_cache = [];
 
@@ -1297,18 +1352,7 @@ class ACF_Fields {
 				return 0;
 			}
 		} else {
-			$tmp = download_url( $source_url, 30 );
-		}
-		if ( is_wp_error( $tmp ) ) {
-			$host        = wp_parse_url( $source_url, PHP_URL_HOST );
-			$is_dev_host = is_string( $host ) && preg_match( '/(\.local|\.test|localhost)$/i', $host );
-
-			if ( $is_dev_host && 'http_request_failed' === $tmp->get_error_code() ) {
-				$retry = self::download_url_unrestricted( $source_url, 30 );
-				if ( ! is_wp_error( $retry ) ) {
-					$tmp = $retry;
-				}
-			}
+			$tmp = Media_Download::fetch( $source_url, 30 );
 		}
 		if ( is_wp_error( $tmp ) ) {
 			return 0;
@@ -1333,6 +1377,11 @@ class ACF_Fields {
 		];
 
 		$extension           = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+		// An SVG can carry scripts: it is uploaded only after it was cleaned.
+		if ( 'svg' === $extension && ( ! \RockStarLab\ImportExport\Service\Sync_SVG::available() || ! \RockStarLab\ImportExport\Service\Sync_SVG::sanitize( $tmp, $file['name'] ) ) ) {
+			wp_delete_file( $tmp );
+			return 0;
+		}
 		$upload_mimes_filter = self::get_sideload_mimes_filter( $extension );
 		if ( is_callable( $upload_mimes_filter ) ) {
 			add_filter( 'upload_mimes', $upload_mimes_filter );
@@ -1925,11 +1974,32 @@ class ACF_Fields {
 					return $matches[0];
 				}
 
-				$local_url = wp_get_attachment_url( $id );
+				$local_url = self::sized_attachment_url( $id, $url );
 				return $local_url ? $attribute . '=' . $matches[1] . esc_url_raw( $local_url ) . $matches[1] : $matches[0];
 			},
 			$tag
 		);
+	}
+
+	/**
+	 * Local URL of the same size the source URL showed (photo-300x200.jpg stays a 300x200 copy).
+	 *
+	 * @param int    $id  Local attachment.
+	 * @param string $url Source URL.
+	 * @return string|false Full-size URL when this site has no copy of that size.
+	 */
+	public static function sized_attachment_url( $id, $url ) {
+		$full = wp_get_attachment_url( $id );
+		if ( ! $full || ! preg_match( '/-(\d+)x(\d+)\.[a-z0-9]+$/i', (string) Content_Sync_Media::url_path( $url ), $m ) ) {
+			return $full;
+		}
+		$meta = wp_get_attachment_metadata( $id );
+		foreach ( (array) ( is_array( $meta ) ? ( $meta['sizes'] ?? [] ) : [] ) as $size ) {
+			if ( is_array( $size ) && ! empty( $size['file'] ) && (int) ( $size['width'] ?? 0 ) === (int) $m[1] && (int) ( $size['height'] ?? 0 ) === (int) $m[2] ) {
+				return trailingslashit( dirname( $full ) ) . wp_basename( (string) $size['file'] );
+			}
+		}
+		return $full;
 	}
 
 	private static function is_media_url( $url ) {
@@ -1947,48 +2017,6 @@ class ACF_Fields {
 	 */
 	private static function is_wordpress_upload_url( $url ) {
 		return Content_Sync_Media::is_wordpress_uploads_url( $url );
-	}
-
-		/**
-		 * Download a URL without WordPress unsafe URL rejection.
-		 *
-		 * This is only used as a fallback for local/dev hosts.
-		 *
-		 * @param string $url     URL.
-		 * @param int    $timeout Timeout in seconds.
-		 * @return string|\WP_Error
-		 */
-	private static function download_url_unrestricted( $url, $timeout ) {
-		if ( ! function_exists( 'wp_tempnam' ) ) { // Not loaded in WP-Cron, REST and front-end requests.
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		$tmp = wp_tempnam( $url );
-		if ( ! $tmp ) {
-			return new \WP_Error( 'rsl_ie_temp_file_failed', __( 'Could not create a temporary file for download.', 'import-export-by-rockstarlab' ) );
-		}
-
-		$response = wp_remote_get(
-			$url,
-			[
-				'timeout'            => absint( $timeout ),
-				'stream'             => true,
-				'filename'           => $tmp,
-				'reject_unsafe_urls' => false,
-			]
-		);
-
-		if ( is_wp_error( $response ) ) {
-			wp_delete_file( $tmp );
-			return $response;
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		if ( $code < 200 || $code >= 300 ) {
-			wp_delete_file( $tmp );
-			return new \WP_Error( 'rsl_ie_download_failed', sprintf( /* translators: %d: code. */ __( 'Download failed with HTTP %d', 'import-export-by-rockstarlab' ), $code ) );
-		}
-
-		return $tmp;
 	}
 
 	private static function term_id_from_name( $name, $taxonomy ) {

@@ -75,6 +75,8 @@ $rsl_ie_types = array(
 						<input type="text" name="email_recipients" class="regular-text" value="<?php echo esc_attr( implode( ', ', $rsl_ie_n['email']['recipients'] ) ); ?>" placeholder="<?php echo esc_attr( get_option( 'admin_email' ) ); ?>" aria-label="<?php esc_attr_e( 'Email addresses', 'import-export-by-rockstarlab' ); ?>">
 					</div>
 					<p class="description"><?php esc_html_e( 'Up to 10 addresses, separated by commas. Sent with the site mailer (wp_mail).', 'import-export-by-rockstarlab' ); ?></p>
+					<p><label><input type="checkbox" name="email_attach_export" value="1" <?php checked( ! empty( $rsl_ie_n['email']['attach_export'] ) ); ?>> <?php esc_html_e( 'Attach the exported file to the email of a finished export, zipped', 'import-export-by-rockstarlab' ); ?></label></p>
+					<p class="description"><?php esc_html_e( 'A zip over 10 MB is not attached: the email then says where to download the file. Anyone who gets the email can open the file, so send it only to people who may see this data.', 'import-export-by-rockstarlab' ); ?></p>
 				</td>
 			</tr>
 			<tr>

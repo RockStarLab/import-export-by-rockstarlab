@@ -18,7 +18,7 @@ class Job_Scheduler {
 	const CRON_HOOK = 'rsl_ie_run_job_schedule';
 
 	/** Source errors a recurring schedule retries at its next run instead of stopping. */
-	const RETRY_NEXT_RUN = [ 'rsl_ie_url_download_failed', 'rsl_ie_url_not_a_file', 'rsl_ie_file_columns_missing' ];
+	const RETRY_NEXT_RUN = [ 'rsl_ie_url_download_failed', 'rsl_ie_url_not_a_file', 'rsl_ie_file_columns_missing', 'rsl_ie_license_inactive' ];
 
 	/** Recurrences that follow the calendar instead of a fixed number of seconds. */
 	const CALENDAR = [ 'monthly', 'month_end' ];
@@ -81,6 +81,10 @@ class Job_Scheduler {
 		$year  = (int) $at->format( 'Y' );
 		$month = (int) $at->format( 'n' );
 		$after = max( (int) $due, time() );
+		if ( 'month_end' === $recurrence ) {
+			// The last day of the due month may still be ahead (a start early in the month).
+			--$month;
+		}
 		for ( $i = 0; $i < 1200; $i++ ) {
 			if ( ++$month > 12 ) {
 				$month = 1;
@@ -193,7 +197,7 @@ class Job_Scheduler {
 					// "Changes only": everything modified since the previous completed run started.
 					// Without a completed previous run, export everything so nothing is missed.
 					$since = ! empty( $options['changed_only'] ) && $last && 'completed' === $last->status ? (string) $last->created_at : '';
-					return ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( (int) $schedule->source_job_id, 'schedule:' . $schedule->id . ':' . $due, $since );
+					return ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( (int) $schedule->source_job_id, 'schedule:' . $schedule->id . ':' . $due, $since, '', 'schedule' );
 				}
 			);
 			$meta    = get_option( 'rsl_ie_schedule_meta_' . $schedule_id, [] );
@@ -307,7 +311,7 @@ class Job_Scheduler {
 	 * @return int|\WP_Error
 	 */
 	public static function clone_job( $source_job_id ) {
-		$result = ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( $source_job_id, 'schedule-manual:' . wp_generate_uuid4() );
+		$result = ( new \RockStarLab\ImportExport\Service\Schedule_Source_Service() )->execute( $source_job_id, 'schedule-manual:' . wp_generate_uuid4(), '', '', 'schedule' );
 		return is_wp_error( $result ) ? $result : (int) $result['job_id'];
 	}
 }

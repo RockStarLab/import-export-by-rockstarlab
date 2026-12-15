@@ -742,7 +742,8 @@ class Post_Exporter extends Abstract_Exporter {
 
 	/**
 	 * Values of attribute:Name columns. The name matches the attribute label or its slug (with or
-	 * without pa_), case-insensitive. A variation gets its own value (empty for "Any"), a variable
+	 * without pa_), case-insensitive. A variation gets its own value for attributes used for variations
+	 * (empty for "Any") and the product value for the others, a variable
 	 * product all its options joined with " | ", other products the attribute values they show.
 	 *
 	 * @param \WC_Product      $product Product or variation.
@@ -776,9 +777,10 @@ class Post_Exporter extends Abstract_Exporter {
 				if ( ! in_array( $key, $names, true ) ) {
 					continue;
 				}
-				if ( $is_variation ) {
+				if ( $is_variation && $attribute->get_variation() ) {
 					$columns[ $field ] = (string) $product->get_attribute( $name );
 				} else {
+					// Attributes not used for variations (Material, Care) are the same for every variation: the product's value.
 					$columns[ $field ] = implode( ' | ', array_map( 'trim', explode( ',', (string) $source->get_attribute( $name ) ) ) );
 				}
 				break;
@@ -998,6 +1000,9 @@ class Post_Exporter extends Abstract_Exporter {
 			'order'               => $options['order'] ?? 'DESC',
 			'ignore_sticky_posts' => true,
 			'suppress_filters'    => true,
+			// The Events Calendar limits front-end event queries to upcoming events in pre_get_posts,
+			// which suppress_filters does not stop; an export (WP-CLI, cron, agents) needs past ones too.
+			'tribe_suppress_query_filters' => true,
 			// Every language: Polylang otherwise limits the query to the language picked in the admin
 			// bar (or to the default language in REST and agent requests). A Language filter narrows it.
 			'lang'                => '',
@@ -3009,9 +3014,13 @@ class Post_Exporter extends Abstract_Exporter {
 		if ( in_array( 'permalink', $fields, true ) ) {
 			$data['permalink'] = (string) get_permalink( $post );
 		}
-		foreach ( [ 'category_names' => 'category', 'tag_names' => 'post_tag' ] as $names_field => $names_taxonomy ) {
+		// Products keep their categories and tags in product_cat and product_tag; a variation has the parent's.
+		$is_product   = in_array( $post->post_type, [ 'product', 'product_variation' ], true );
+		$names_object = 'product_variation' === $post->post_type && $post->post_parent ? (int) $post->post_parent : (int) $post->ID;
+		$names_map    = $is_product ? [ 'category_names' => 'product_cat', 'tag_names' => 'product_tag' ] : [ 'category_names' => 'category', 'tag_names' => 'post_tag' ];
+		foreach ( $names_map as $names_field => $names_taxonomy ) {
 			if ( in_array( $names_field, $fields, true ) ) {
-				$names                 = is_object_in_taxonomy( $post->post_type, $names_taxonomy ) ? wp_get_object_terms( (int) $post->ID, $names_taxonomy, [ 'fields' => 'names' ] ) : [];
+				$names                 = $is_product ? ( taxonomy_exists( $names_taxonomy ) ? wp_get_object_terms( $names_object, $names_taxonomy, [ 'fields' => 'names' ] ) : [] ) : ( is_object_in_taxonomy( $post->post_type, $names_taxonomy ) ? wp_get_object_terms( (int) $post->ID, $names_taxonomy, [ 'fields' => 'names' ] ) : [] );
 				$data[ $names_field ] = is_wp_error( $names ) ? '' : implode( ', ', array_map( 'html_entity_decode', (array) $names ) );
 			}
 		}
@@ -3183,6 +3192,19 @@ class Post_Exporter extends Abstract_Exporter {
 				! in_array( $field, [ 'categories', 'tags' ], true ) &&
 				strpos( $field, 'taxonomy_' ) !== 0 &&
 				! taxonomy_exists( $field ) ) {
+				// Columns of field plugins (Meta Box, …): one portable cell per field.
+				$provider_cell = \RockStarLab\ImportExport\Service\Field_Providers::export_cell(
+					[
+						'object_type' => 'post',
+						'subtype'     => $post->post_type,
+						'id'          => (int) $post->ID,
+					],
+					(string) $field
+				);
+				if ( null !== $provider_cell ) {
+					$data[ $field ] = $provider_cell;
+					continue;
+				}
 				$event_value = \RockStarLab\ImportExport\Service\Events_Calendar_Fields::export_value( (string) $field, (int) $post->ID );
 				if ( null !== $event_value ) {
 					$data[ $field ] = $event_value;
@@ -5459,7 +5481,7 @@ class Post_Exporter extends Abstract_Exporter {
 			}
 
 			// Yoast / Rank Math settings of the term (titles, descriptions, social images).
-			$item += array_intersect_key( \RockStarLab\ImportExport\Helper\Seo_Fields::add_term_seo_to_payload( [], $term, $taxonomy ), [ 'yoast_seo' => 1, 'seo_meta' => 1 ] );
+			$item += array_intersect_key( \RockStarLab\ImportExport\Helper\Seo_Fields::add_term_seo_to_payload( [], $term, $taxonomy ), [ 'yoast_seo' => 1, 'seo_meta' => 1, 'tsf_seo' => 1 ] );
 
 			$out[] = $item;
 		}

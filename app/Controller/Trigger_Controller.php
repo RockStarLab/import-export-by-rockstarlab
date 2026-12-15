@@ -79,6 +79,7 @@ class Trigger_Controller extends Base_Controller {
 				'rsl_ie_trigger_log' => array_slice( $service->log_entries(), 0, 20 ),
 				'rsl_ie_post_types'  => array_diff_key( get_post_types( [ 'public' => true ], 'objects' ), [ 'attachment' => 1 ] ),
 				'rsl_ie_woo'         => class_exists( 'WooCommerce' ),
+				'rsl_ie_extra'       => Trigger_Service::extra_events(),
 			]
 		);
 	}
@@ -97,6 +98,12 @@ class Trigger_Controller extends Base_Controller {
 		];
 		if ( 'webhook' === $input['event'] && ! empty( $post['allow_file_url'] ) ) {
 			$input['allow_file_url'] = true;
+		}
+		// Settings of an add-on event (its own form fields, checked by the add-on).
+		if ( ! in_array( $input['event'], Trigger_Service::EVENTS, true ) ) {
+			// Fields are named settings[<event>][...], so two add-on events never share a field.
+			$raw               = $post['settings'][ $input['event'] ] ?? [];
+			$input['settings'] = is_array( $raw ) ? map_deep( $raw, 'sanitize_text_field' ) : [];
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		if ( 'post_published' !== $input['event'] ) {
