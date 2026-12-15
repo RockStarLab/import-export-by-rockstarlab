@@ -611,6 +611,10 @@ class XML_Format implements File_Format_Interface {
 		$parents  = array();
 		$deep     = array();
 		$seen     = 0;
+		// Child elements and attributes of each candidate, to prefer records with data
+		// (<offer>) over a repeated reference list before them (<category id parentId>).
+		$fields   = array();
+		$keys     = array();
 		try {
 			if ( ! $reader->open( $file_path, null, LIBXML_NONET | LIBXML_COMPACT | LIBXML_PARSEHUGE ) ) {
 				return array( '', self::DEFAULT_ITEM );
@@ -620,24 +624,34 @@ class XML_Format implements File_Format_Interface {
 					continue;
 				}
 				++$seen;
-				if ( 0 === $reader->depth ) {
+				$depth = $reader->depth;
+				if ( $depth >= 2 && $depth <= 9 && isset( $keys[ $depth - 1 ] ) ) {
+					$fields[ $keys[ $depth - 1 ] ] = ( $fields[ $keys[ $depth - 1 ] ] ?? 0 ) + 1;
+				}
+				if ( 0 === $depth ) {
 					$root = $reader->name;
-				} elseif ( 1 === $reader->depth ) {
+				} elseif ( 1 === $depth ) {
 					$level1[ $reader->name ] = ( $level1[ $reader->name ] ?? 0 ) + 1;
 					$parents[1]              = $reader->name;
-					// Two records under the root, or the plugin's own <item>, are enough to decide.
-					if ( $level1[ $reader->name ] >= 2 || self::DEFAULT_ITEM === $reader->name ) {
+					// The plugin's own <item> is enough to decide.
+					if ( self::DEFAULT_ITEM === $reader->name ) {
 						break;
 					}
-				} elseif ( 2 === $reader->depth ) {
+					$keys[1] = $reader->name;
+				} elseif ( 2 === $depth ) {
 					$name            = $parents[1] . '>' . $reader->name;
 					$level2[ $name ] = ( $level2[ $name ] ?? 0 ) + 1;
 					$parents[2]      = $reader->name;
-				} elseif ( $reader->depth <= 8 ) {
+					$keys[2]         = '2:' . $name;
+				} elseif ( $depth <= 8 ) {
 					// Records wrapped in several single elements (<a><b><c><records><record>).
-					$parents[ $reader->depth ]       = $reader->name;
-					$name                            = $parents[ $reader->depth - 1 ] . '>' . $reader->name;
-					$deep[ $reader->depth ][ $name ] = ( $deep[ $reader->depth ][ $name ] ?? 0 ) + 1;
+					$parents[ $depth ] = $reader->name;
+					$name              = $parents[ $depth - 1 ] . '>' . $reader->name;
+					$deep[ $depth ][ $name ] = ( $deep[ $depth ][ $name ] ?? 0 ) + 1;
+					$keys[ $depth ]    = $depth . ':' . $name;
+				}
+				if ( $depth >= 1 && $depth <= 8 ) {
+					$fields[ $keys[ $depth ] ] = ( $fields[ $keys[ $depth ] ] ?? 0 ) + $reader->attributeCount;
 				}
 			}
 		} finally {
@@ -652,11 +666,23 @@ class XML_Format implements File_Format_Interface {
 		if ( isset( $level1[ self::DEFAULT_ITEM ] ) || empty( $level1 ) ) {
 			return array( $root, self::DEFAULT_ITEM );
 		}
-		arsort( $level1 );
-		$best = (string) key( $level1 );
-		if ( $level1[ $best ] >= 2 ) {
+		// Fields per record of each repeated element; the richest wins, then the most repeated.
+		$pick = static function ( array $counts, $prefix ) use ( $fields ) {
+			$best = array( '', -1, 0 );
+			foreach ( $counts as $name => $count ) {
+				$score = ( $fields[ $prefix . $name ] ?? 0 ) / $count;
+				if ( $count >= 2 && ( $score > $best[1] || ( $score === $best[1] && $count > $best[2] ) ) ) {
+					$best = array( (string) $name, $score, $count );
+				}
+			}
+			return $best[0];
+		};
+		$best = $pick( $level1, '' );
+		if ( '' !== $best ) {
 			return array( $root, $best );
 		}
+		arsort( $level1 );
+		$best = (string) key( $level1 );
 		// One wrapper under the root (<channel>, <products>): look one level deeper.
 		// Header elements may sit next to the wrapper (<feed><updated/><stockists>…),
 		// so check every single element under the root, not only the first one.
@@ -669,10 +695,14 @@ class XML_Format implements File_Format_Interface {
 				}
 				$child = substr( $path, strlen( $wrapper ) + 1 );
 				$score = $count >= 2 ? $count : ( in_array( $child, $known, true ) ? 1 : 0 );
+				// Among repeated lists the one with more fields per record is the data.
+				if ( $count >= 2 ) {
+					$score += 1000 * min( 999, (int) ( ( $fields[ '2:' . $path ] ?? 0 ) / $count ) );
+				}
 				// RSS and WordPress export (WXR) files list many <wp:tag>/<wp:category>
 				// header elements before the <item> records: a known record name wins.
 				if ( in_array( $child, $known, true ) ) {
-					$score += 1000000;
+					$score += 1000000000;
 				}
 				if ( $score > $choice[2] ) {
 					$choice = array( $wrapper, $child, $score );
@@ -684,10 +714,9 @@ class XML_Format implements File_Format_Interface {
 		}
 		// Nothing repeats in the first two levels: use the shallowest repeated element below.
 		ksort( $deep );
-		foreach ( $deep as $paths ) {
-			arsort( $paths );
-			if ( reset( $paths ) >= 2 ) {
-				$path = (string) key( $paths );
+		foreach ( $deep as $depth => $paths ) {
+			$path = $pick( $paths, $depth . ':' );
+			if ( '' !== $path ) {
 				return array( $root, substr( $path, strpos( $path, '>' ) + 1 ) );
 			}
 		}
@@ -902,7 +931,10 @@ class XML_Format implements File_Format_Interface {
 	 * @param array  $options   Optional. Generation options (root, item_tag, pretty_print)
 	 * @return bool|WP_Error True on success or WP_Error on failure
 	 */
-	public function generate( $data, $file_path, $options = array() ) {
+	public function generate( $data, $file_path, $options = [] ) {
+		if ( ! empty( $options['rss'] ) && is_array( $options['rss'] ) ) {
+			return $this->generate_rss( $data, $file_path, $options['rss'], ! empty( $options['pretty_print'] ) );
+		}
 		$root_tag = $options['root_tag'] ?? self::DEFAULT_ROOT;
 		$item_tag = $options['item_tag'] ?? self::DEFAULT_ITEM;
 		$pretty   = $options['pretty_print'] ?? true;
@@ -960,6 +992,93 @@ class XML_Format implements File_Format_Interface {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Write an RSS 2.0 file, the layout of product feeds (Google Merchant Center, Pinterest):
+	 * <rss version="2.0" xmlns:g="..."><channel> title, link, description, then one <item> per row.
+	 *
+	 * Row keys may carry a declared namespace prefix ("g:price"); a list value writes the element
+	 * once per value ("g:additional_image_link"); empty values are left out. Rows are written to the
+	 * file as they come, so a generator keeps memory flat.
+	 *
+	 * @param iterable $data      Rows.
+	 * @param string   $file_path Target file.
+	 * @param array    $rss       namespaces (prefix => URI) and channel (element => text).
+	 * @param bool     $pretty    Indent the file.
+	 * @return true|\WP_Error
+	 */
+	private function generate_rss( $data, $file_path, array $rss, $pretty ) {
+		$namespaces = [];
+		foreach ( (array) ( $rss['namespaces'] ?? [] ) as $prefix => $uri ) {
+			if ( is_string( $prefix ) && preg_match( '/^[A-Za-z_][A-Za-z0-9_-]*$/D', $prefix ) && is_string( $uri ) && '' !== $uri ) {
+				$namespaces[ $prefix ] = $uri;
+			}
+		}
+		$name = static function ( $key ) use ( $namespaces ) {
+			$key = (string) $key;
+			if ( preg_match( '/^([A-Za-z_][A-Za-z0-9_-]*):([A-Za-z_][A-Za-z0-9_.-]*)$/D', $key, $m ) && isset( $namespaces[ $m[1] ] ) ) {
+				return $key;
+			}
+			return self::element_name( $key );
+		};
+		$xml = new \XMLWriter();
+		if ( ! $xml->openUri( $file_path ) ) {
+			return new \WP_Error( 'file_write_error', __( 'Cannot write XML file', 'import-export-by-rockstarlab' ) );
+		}
+		$xml->startDocument( '1.0', 'UTF-8' );
+		if ( $pretty ) {
+			$xml->setIndent( true );
+			$xml->setIndentString( '  ' );
+		}
+		$xml->startElement( 'rss' );
+		$xml->writeAttribute( 'version', '2.0' );
+		foreach ( $namespaces as $prefix => $uri ) {
+			$xml->writeAttribute( 'xmlns:' . $prefix, $uri );
+		}
+		$xml->startElement( 'channel' );
+		foreach ( (array) ( $rss['channel'] ?? [] ) as $key => $value ) {
+			if ( is_scalar( $value ) ) {
+				$xml->writeElement( $name( $key ), self::xml_text( (string) $value ) );
+			}
+		}
+		$count = 0;
+		foreach ( $data as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$xml->startElement( 'item' );
+			foreach ( $row as $key => $value ) {
+				foreach ( is_array( $value ) ? $value : [ $value ] as $one ) {
+					if ( ! is_scalar( $one ) || '' === (string) $one ) {
+						continue;
+					}
+					$xml->writeElement( $name( $key ), self::xml_text( (string) $one ) );
+				}
+			}
+			$xml->endElement();
+			if ( 0 === ++$count % 500 ) {
+				$xml->flush();
+			}
+		}
+		$xml->endElement();
+		$xml->endElement();
+		$xml->endDocument();
+		return false === $xml->flush() ? new \WP_Error( 'file_write_error', __( 'Cannot write XML file', 'import-export-by-rockstarlab' ) ) : true;
+	}
+
+	/**
+	 * Text without the characters XML 1.0 does not allow (control characters, broken UTF-8):
+	 * one of them makes the whole file unreadable for a feed reader.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function xml_text( $text ) {
+		if ( function_exists( 'mb_check_encoding' ) && ! mb_check_encoding( $text, 'UTF-8' ) ) {
+			$text = function_exists( 'mb_convert_encoding' ) ? mb_convert_encoding( $text, 'UTF-8', 'UTF-8' ) : wp_check_invalid_utf8( $text, true );
+		}
+		return (string) preg_replace( '/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $text );
 	}
 
 	/** Prefix of element names that carry an encoded key. */

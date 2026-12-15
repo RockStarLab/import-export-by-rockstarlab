@@ -51,8 +51,13 @@ class Button_Location_Settings {
 		 */
 		$groups = apply_filters( 'rsl_ie_button_location_groups', $groups );
 
+		$seen = [];
 		foreach ( $groups as $group_key => $group ) {
-			if ( empty( $group['items'] ) ) {
+			if ( ! empty( $group['items'] ) ) {
+				$groups[ $group_key ]['items'] = array_diff_key( $group['items'], $seen );
+				$seen                         += $group['items'];
+			}
+			if ( empty( $groups[ $group_key ]['items'] ) ) {
 				unset( $groups[ $group_key ] );
 			}
 		}

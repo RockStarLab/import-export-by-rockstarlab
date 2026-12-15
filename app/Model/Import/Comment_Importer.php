@@ -1206,6 +1206,11 @@ class Comment_Importer extends Abstract_Importer {
 
 			if ( is_array( $meta_data ) ) {
 				foreach ( $meta_data as $meta_key => $meta_value ) {
+					if ( \RockStarLab\ImportExport\Helper\Import_Origin::is_plugin_key( (string) $meta_key ) ) {
+						/* translators: %s: meta key. */
+						$this->log_warning( sprintf( __( 'The custom field %s was skipped: fields that start with _rsl_ie_ belong to the plugin and are not imported from a file.', 'import-export-by-rockstarlab' ), $meta_key ) );
+						continue;
+					}
 					$media = ACF_Fields::import_media_meta( $meta_value, 0 );
 					update_comment_meta( $comment_id, $meta_key, wp_slash( null !== $media ? $media : $this->resolve_comment_media_references( $meta_value ) ) );
 					// Files carry no "_field" references (underscore meta is not exported): link the value to this site's ACF field.

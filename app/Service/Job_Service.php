@@ -23,7 +23,7 @@ class Job_Service {
 	 * @return bool
 	 */
 	public static function supports( $job ) {
-		return $job && empty( json_decode( $job->parameters, true )['migration_parent_id'] ) && in_array( $job->type, [ 'import', 'export' ], true ) && ! in_array( $job->data_type, [ 'media_sync', 'content_update', 'ai_url' ], true );
+		return $job && empty( json_decode( $job->parameters, true )['migration_parent_id'] ) && in_array( $job->type, [ 'import', 'export' ], true ) && ! in_array( $job->data_type, [ 'media_sync', 'content_update', 'ai_url', 'search_replace' ], true );
 	}
 
 	/**
@@ -247,10 +247,11 @@ class Job_Service {
 					$actions = array_merge( $actions, [ 'resume', 'cancel' ] ); }
 			}
 		}
-		// Earlier import checkpoints stored skips only in their cumulative result.
+		// Earlier import checkpoints stored skips only in their cumulative result; exports keep them there
+		// (a product feed leaves out products without a price or an image).
 		$result = json_decode( (string) ( $job->result ?? '' ), true );
 		$skipped = (int) ( $job->skipped_items ?? 0 );
-		if ( 'import' === $job->type && self::supports( $job ) && is_array( $result ) && isset( $result['skipped'] ) ) {
+		if ( in_array( $job->type, [ 'import', 'export' ], true ) && self::supports( $job ) && is_array( $result ) && isset( $result['skipped'] ) ) {
 			$skipped = (int) $result['skipped'];
 		}
 		$snapshot    = [
@@ -260,7 +261,8 @@ class Job_Service {
 			'job_name'           => (string) $job->job_name,
 			'status'             => $job->status,
 			'processed'          => (int) $job->processed_items,
-			'total'              => (int) $job->total_items,
+			// A finished export that writes several rows per product (feeds, variations) counts rows, not only products: skipped never exceeds total.
+			'total'              => 'export' === $job->type && 'completed' === $job->status ? max( (int) $job->total_items, (int) $job->success_items + (int) $job->failed_items + $skipped ) : (int) $job->total_items,
 			'success'            => (int) $job->success_items,
 			'failed'             => (int) $job->failed_items,
 			'skipped'            => $skipped,
@@ -287,6 +289,19 @@ class Job_Service {
 		}
 		if ( 'export' === $job->type && is_array( $result ) && is_array( $result['remote_upload'] ?? null ) ) {
 			$snapshot['remote_upload'] = array_intersect_key( $result['remote_upload'], array_flip( [ 'status', 'server', 'path', 'size', 'error' ] ) );
+		}
+		// Add-on destinations (PRO: HTTP POST): outcome and a line for people, never the address in full or a secret.
+		if ( 'export' === $job->type && is_array( $result ) && is_array( $result['destinations'] ?? null ) ) {
+			foreach ( $result['destinations'] as $name => $destination ) {
+				if ( is_string( $name ) && is_array( $destination ) && isset( $destination['status'] ) ) {
+					$snapshot['destinations'][] = [
+						'destination' => $name,
+						'status'      => (string) $destination['status'],
+						'code'        => (int) ( $destination['code'] ?? 0 ),
+						'message'     => (string) ( $destination['message'] ?? '' ),
+					];
+				}
+			}
 		}
 		return $snapshot;
 	}
@@ -449,7 +464,14 @@ class Job_Service {
 		if ( ! $fresh || $status !== $fresh->status ) {
 			return self::error( 'job_state_conflict', 409 );
 		}
+		if ( 'cancelled' === $status ) {
+			\RockStarLab\ImportExport\Model\Import\Post_Importer::purge_row_marks( (int) $id );
+		}
 		Job_Log::write( $id, 'info', 'Job ' . $status . '.' );
+		if ( 'import' === $fresh->type ) {
+			/** This action is documented in app/Service/Import_Service.php (fail()). */
+			do_action( 'rsl_ie_import_stopped', (int) $id, $status, null );
+		}
 		wp_clear_scheduled_hook( 'rsl_ie_run_job', [ (int) $id ] );
 		return $this->snapshot( $fresh );
 	}
@@ -591,7 +613,17 @@ class Job_Service {
 					}
 				}
 				$input['request_id'] = '' === $request_id ? '' : 'restart:' . $id . ':' . $request_id;
-				$result              = 'import' === $job->type ? ( new Import_Service() )->start( $input ) : ( new Export_Service() )->start( $input );
+				// A restarted import is the same import: it keeps the origin of its source (Import_Origin).
+				// Jobs Log, ability job-restart and wp rsl-ie job rerun: same safety limits as a schedule or trigger.
+				$result              = 'import' === $job->type ? ( new Import_Service() )->start(
+					$input,
+					0,
+					[],
+					[
+						'source'     => (int) $job->id,
+						'unattended' => true,
+					]
+				) : ( new Export_Service() )->start( $input );
 				if ( is_wp_error( $result ) ) {
 					return $result;
 				}
@@ -833,6 +865,9 @@ class Job_Service {
 			'error'          => $data['error'] ?? null,
 			'errors'         => array_slice( $errors, $offset, $limit ),
 			'errors_total'   => count( $errors ),
+			// Rows that imported but lost an image (download failed, uploads folder not writable).
+			'media_errors'   => (int) ( $data['media_errors'] ?? 0 ),
+			'media_warnings' => array_slice( isset( $data['media_warnings'] ) && is_array( $data['media_warnings'] ) ? $data['media_warnings'] : [], 0, 50 ),
 			'limit'          => $limit,
 			'offset'         => $offset,
 			'file_available' => 'completed' === $job->status && 'export' === $job->type && ! empty( $job->file_path ) && is_file( $job->file_path ),

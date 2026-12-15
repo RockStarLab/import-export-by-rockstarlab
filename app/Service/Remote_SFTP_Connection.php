@@ -29,7 +29,7 @@ class Remote_SFTP_Connection {
 			return Remote_File_Service::error( 'remote_protocol_unavailable', __( 'SFTP support is missing from this copy of the plugin. Reinstall the plugin.', 'import-export-by-rockstarlab' ), 501 );
 		}
 		try {
-			$sftp = new \phpseclib3\Net\SFTP( $server['host'], (int) $server['port'], 20 );
+			$sftp = new \phpseclib3\Net\SFTP( $server['host'], (int) $server['port'], Remote_File_Service::CONNECT_TIMEOUT );
 			$key  = $sftp->getServerPublicHostKey();
 			if ( false === $key ) {
 				/* translators: 1: host, 2: port. */

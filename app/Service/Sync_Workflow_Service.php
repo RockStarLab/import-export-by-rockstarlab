@@ -64,7 +64,7 @@ class Sync_Workflow_Service {
 		}
 		if ( is_wp_error( $result ) ) {
 			// Remote error text is untrusted and may echo a bearer key or payload.
-			return new \WP_Error( $result->get_error_code(), __( 'The sync operation failed. Check connection status, selection and job history.', 'import-export-by-rockstarlab' ), [ 'status' => $result->get_error_data()['status'] ?? 400 ] + array_intersect_key( (array) $result->get_error_data(), [ 'job_id' => true ] ) );
+			return new \WP_Error( $result->get_error_code(), __( 'The sync operation failed. Check connection status, selection and job history.', 'import-export-by-rockstarlab' ), [ 'status' => $result->get_error_data()['status'] ?? 400 ] + array_intersect_key( (array) $result->get_error_data(), [ 'job_id' => true, 'nothing_sent' => true ] ) );
 		}
 		if ( 'connection-list' === $name ) {
 			return [
@@ -168,7 +168,7 @@ class Sync_Workflow_Service {
 			return Sync_Policy::denied();
 		}
 		$result = json_decode( (string) $job->result, true );
-		$fields = [ 'direction', 'selected_ids', 'post_mapping', 'created', 'updated', 'failed', 'images_synced', 'image_map', 'variation_map', 'posts' ];
+		$fields = [ 'direction', 'selected_ids', 'post_mapping', 'created', 'updated', 'failed', 'skipped', 'conflicts', 'images_synced', 'image_map', 'variation_map', 'posts' ];
 		return [
 			'job_id'  => (int) $id,
 			'message' => (string) $job->status,
@@ -183,7 +183,13 @@ class Sync_Workflow_Service {
 	 * @return array
 	 */
 	private function connection( array $site ) {
-		$result               = array_intersect_key( $site, array_flip( [ 'id', 'name', 'remote_url', 'direction', 'status', 'created_by', 'created_at', 'updated_at', 'last_sync_at' ] ) );
+		/**
+		 * Extra connection fields that add-ons describe in the connection schema (PRO: auto_push).
+		 *
+		 * @param string[] $fields Field names.
+		 */
+		$extra                = array_values( array_diff( (array) apply_filters( 'rsl_ie_connection_public_fields', [] ), [ 'api_key', 'last_error' ] ) );
+		$result               = array_intersect_key( $site, array_flip( array_merge( [ 'id', 'name', 'remote_url', 'direction', 'status', 'created_by', 'created_at', 'updated_at', 'last_sync_at' ], $extra ) ) );
 		$result['id']         = (int) $result['id'];
 		$result['created_by'] = (int) ( $result['created_by'] ?? 0 );
 		$parts                = wp_parse_url( $result['remote_url'] );

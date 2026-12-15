@@ -20,7 +20,7 @@ $rsl_ie_has_any_openai_key = OpenAI_API_Key::has_api_key();
 // Mask the API key for display
 $rsl_ie_masked_api_key = '';
 if ( ! empty( $rsl_ie_openai_api_key ) ) {
-	$rsl_ie_masked_api_key = substr( $rsl_ie_openai_api_key, 0, 7 ) . '...' . substr( $rsl_ie_openai_api_key, -4 );
+	$rsl_ie_masked_api_key = 'sk-…' . substr( $rsl_ie_openai_api_key, -4 );
 }
 ?>
 
@@ -104,19 +104,23 @@ if ( ! empty( $rsl_ie_openai_api_key ) ) {
 									id="rsl-ie-openai-api-key" 
 									name="openai_api_key"
 									class="regular-text" 
-									value="<?php echo esc_attr( $rsl_ie_openai_api_key ); ?>"
-									placeholder="sk-proj-..."
+									value=""
+									autocomplete="off"
+									placeholder="<?php echo esc_attr( '' !== $rsl_ie_masked_api_key ? $rsl_ie_masked_api_key : 'sk-proj-...' ); ?>"
 								>
 								<button type="button" class="button rsl-ie-toggle-password" data-target="rsl-ie-openai-api-key">
 									<span class="dashicons dashicons-visibility"></span>
 								</button>
 								<?php if ( ! empty( $rsl_ie_openai_api_key ) ) : ?>
+									<button type="button" class="button rsl-ie-remove-api-key">
+										<?php esc_html_e( 'Remove key', 'import-export-by-rockstarlab' ); ?>
+									</button>
 									<p class="description">
 										<?php
 										echo esc_html(
 											sprintf(
 												/* translators: %s: masked API key */
-												__( 'Current key: %s', 'import-export-by-rockstarlab' ),
+												__( 'Current key: %s. Leave the field empty to keep it, or type a new key to replace it.', 'import-export-by-rockstarlab' ),
 												$rsl_ie_masked_api_key
 											)
 										);

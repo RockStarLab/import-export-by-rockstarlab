@@ -722,7 +722,8 @@ class Sync_Job_Service {
 			remove_filter( 'rsl_ie_sync_connection_guard', $guard, 10 );
 		}
 		if ( is_wp_error( $result ) ) {
-			return $this->fail( $job->id, $result->get_error_code(), true );
+			$unreached = 'rsl_ie_sync_failed' === $result->get_error_code() && ! empty( $result->get_error_data()['nothing_sent'] );
+			return $this->fail( $job->id, $result->get_error_code(), ! $unreached, $unreached ? __( 'The other site did not answer, nothing was sent.', 'import-export-by-rockstarlab' ) : '' );
 		}
 		$valid = rest_validate_value_from_schema( $result, $provider['definitions'][ $params['operation'] ]['output'], 'result' );
 		if ( is_wp_error( $valid ) ) {
@@ -730,9 +731,11 @@ class Sync_Job_Service {
 		}
 		// Translations (Polylang) travel with the selected posts: the run can sync more than were selected.
 		$total  = max( (int) $job->total_items, is_array( $result['result']['selected_ids'] ?? null ) ? count( $result['result']['selected_ids'] ) : 0 );
-		$counts = [
-			'success_items' => $total,
-			'skipped_items' => 0,
+		// Records kept because they were changed on the receiving site after the last sync are skipped.
+		$skipped = min( $total, absint( $result['result']['skipped'] ?? 0 ) );
+		$counts  = [
+			'success_items' => $total - $skipped,
+			'skipped_items' => $skipped,
 			'failed_items'  => 0,
 		];
 		foreach ( $provider['definitions'][ $params['operation'] ]['background']['counters'] ?? [] as $column => $field ) {

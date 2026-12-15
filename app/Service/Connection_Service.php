@@ -76,8 +76,76 @@ class Connection_Service {
 	public static function without_key( $site ) {
 		if ( is_array( $site ) ) {
 			unset( $site['api_key'] );
+			if ( isset( $site['id'] ) ) {
+				/**
+				 * Add read-only details of extra connection settings (PRO: automatic push).
+				 *
+				 * @param array $site     Connection without its key.
+				 * @param array $settings Extra settings stored for this connection.
+				 */
+				$site = (array) apply_filters( 'rsl_ie_connection_view', $site, self::settings( (int) $site['id'] ) );
+			}
 		}
 		return $site;
+	}
+
+	/** Option with extra settings of connections (site ID => settings), kept out of the connections table. */
+	const SETTINGS_OPTION = 'rsl_ie_connection_settings';
+
+	/**
+	 * Extra settings stored for a connection (PRO: automatic push).
+	 *
+	 * @param int $site_id Connection ID.
+	 * @return array
+	 */
+	public static function settings( $site_id ) {
+		$all = get_option( self::SETTINGS_OPTION, [] );
+		return is_array( $all ) && is_array( $all[ (int) $site_id ] ?? null ) ? $all[ (int) $site_id ] : [];
+	}
+
+	/**
+	 * Save or remove the extra settings of a connection.
+	 *
+	 * @param int        $site_id  Connection ID.
+	 * @param array|null $settings New settings; null or empty removes them.
+	 * @return void
+	 */
+	public static function save_settings( $site_id, $settings ) {
+		$all = get_option( self::SETTINGS_OPTION, [] );
+		$all = is_array( $all ) ? $all : [];
+		if ( empty( $settings ) ) {
+			unset( $all[ (int) $site_id ] );
+		} else {
+			$all[ (int) $site_id ] = (array) $settings;
+		}
+		update_option( self::SETTINGS_OPTION, $all, false );
+	}
+
+	/**
+	 * Let add-ons validate their own connection fields before anything is saved.
+	 *
+	 * @param array $input    Operation input.
+	 * @param array $current  Settings stored now.
+	 * @param array $site     Connection as it will be saved (direction included).
+	 * @return array|\WP_Error New settings.
+	 */
+	private function input_settings( array $input, array $current, array $site ) {
+		/**
+		 * Validate extra connection fields (PRO: auto_push) from the admin form or an ability.
+		 *
+		 * Return the settings to store, unchanged when the input has none of your fields,
+		 * or a WP_Error whose text this plugin (or the add-on) wrote.
+		 *
+		 * @param array $current Settings stored now.
+		 * @param array $input   Operation input.
+		 * @param array $site    Connection as it will be saved.
+		 */
+		$settings = apply_filters( 'rsl_ie_connection_settings_input', $current, $input, $site );
+		if ( is_wp_error( $settings ) ) {
+			$data = (array) $settings->get_error_data();
+			return new \WP_Error( $settings->get_error_code(), $settings->get_error_message(), [ 'status' => $data['status'] ?? 400, 'plugin_message' => true ] );
+		}
+		return is_array( $settings ) ? $settings : $current;
 	}
 
 	/**
@@ -117,7 +185,7 @@ class Connection_Service {
 		}
 
 		if ( self::is_this_site( $remote_url ) ) {
-			return $this->plugin_error( __( 'This is the address of this site. Enter the address of the other WordPress site you want to sync with.', 'import-export-by-rockstarlab' ) );
+			return $this->plugin_error( self::this_site_message() );
 		}
 
 		$validation_result = $this->validate_remote_site( $remote_url, $api_key );
@@ -138,11 +206,17 @@ class Connection_Service {
 			'api_key'    => sanitize_text_field( $api_key ),
 		);
 
+		$settings = $this->input_settings( $input, [], $data );
+		if ( is_wp_error( $settings ) ) {
+			return $settings;
+		}
+
 		$site_id = Connected_Site::create( $data );
 
 		if ( ! $site_id ) {
 			return $this->plugin_error( __( 'Failed to add site connection', 'import-export-by-rockstarlab' ) );
 		}
+		self::save_settings( $site_id, $settings );
 
 		$site = Connected_Site::get_by_id( $site_id );
 
@@ -199,7 +273,7 @@ class Connection_Service {
 			}
 
 			if ( self::is_this_site( $remote_url ) ) {
-				return $this->plugin_error( __( 'This is the address of this site. Enter the address of the other WordPress site you want to sync with.', 'import-export-by-rockstarlab' ) );
+				return $this->plugin_error( self::this_site_message() );
 			}
 
 			$data['remote_url'] = $remote_url;
@@ -229,6 +303,23 @@ class Connection_Service {
 			$allowed_statuses = array( 'active', 'inactive', 'error' );
 			if ( in_array( $status, $allowed_statuses, true ) ) {
 				$data['status'] = $status;
+			}
+		}
+
+		$current  = self::settings( $site_id );
+		$settings = $this->input_settings( $input, $current, array_merge( $site, $data ) );
+		if ( is_wp_error( $settings ) ) {
+			return $settings;
+		}
+		if ( $settings !== $current ) {
+			self::save_settings( $site_id, $settings );
+			if ( empty( $data ) ) {
+				return $this->success(
+					array(
+						'message' => __( 'Site connection updated successfully', 'import-export-by-rockstarlab' ),
+						'site'    => self::without_key( Connected_Site::get_by_id( $site_id ) ),
+					)
+				);
 			}
 		}
 
@@ -305,6 +396,7 @@ class Connection_Service {
 		if ( ! $result ) {
 			return $this->plugin_error( __( 'Failed to delete site connection', 'import-export-by-rockstarlab' ) );
 		}
+		self::save_settings( $site_id, null );
 
 		return $this->success(
 			array(
@@ -375,6 +467,15 @@ class Connection_Service {
 	}
 
 	/**
+	 * Error text for a connection to this same site.
+	 *
+	 * @return string
+	 */
+	private static function this_site_message() {
+		return __( 'This is the address of this site. Enter the address of the other WordPress site you want to sync with.', 'import-export-by-rockstarlab' );
+	}
+
+	/**
 	 * A failure whose text this plugin wrote (never remote text), so abilities and WP-CLI may show it.
 	 *
 	 * @param string $message Explanation.
@@ -391,7 +492,7 @@ class Connection_Service {
 	 * @return \WP_Error
 	 */
 	private function check_error( \WP_Error $error ) {
-		$safe = [ 'connection_failed', 'remote_redirect', 'plugin_not_installed', 'rest_not_found', 'invalid_api_key', 'password_protected', 'rest_blocked', 'firewall_blocked', 'connection_error', 'invalid_response' ];
+		$safe = [ 'self_connection', 'connection_failed', 'remote_redirect', 'plugin_not_installed', 'rest_not_found', 'invalid_api_key', 'password_protected', 'rest_blocked', 'firewall_blocked', 'connection_error', 'invalid_response' ];
 		if ( in_array( $error->get_error_code(), $safe, true ) ) {
 			return new \WP_Error( 'rsl_ie_connection_check', $error->get_error_message(), [ 'status' => 400, 'reason' => $error->get_error_code() ] );
 		}
@@ -593,6 +694,13 @@ class Connection_Service {
 		if ( ! isset( $data['success'] ) || ! $data['success'] ) {
 			$error_message = isset( $data['message'] ) ? $data['message'] : __( 'Unknown error from remote site.', 'import-export-by-rockstarlab' );
 			return new \WP_Error( 'validation_failed', $error_message );
+		}
+
+		// localhost, 127.0.0.1, another port or a second domain of this same site: the address
+		// differs, but the site that answered is this one.
+		$identity = is_array( $data['data'] ?? null ) ? (string) ( $data['data']['site_identity'] ?? '' ) : '';
+		if ( '' !== $identity && hash_equals( \RockStarLab\ImportExport\Helper\Sync_Origin::site_identity(), $identity ) ) {
+			return new \WP_Error( 'self_connection', self::this_site_message() );
 		}
 
 		return true;

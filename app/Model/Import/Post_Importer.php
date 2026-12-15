@@ -14,7 +14,7 @@ use RockStarLab\ImportExport\Helper\Content_Sync_Media;
 
 defined( 'ABSPATH' ) || exit;
 
-class Post_Importer extends Abstract_Importer {
+class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	/**
 	 * Meta key used to store the source-site post ID for reruns.
 	 *
@@ -43,6 +43,311 @@ class Post_Importer extends Abstract_Importer {
 	 * @var string
 	 */
 	const IMPORT_JOB_ACTION_META_KEY = '_rsl_ie_import_job_action';
+
+	/**
+	 * Meta key with the 1-based file row that created the post (lets a resumed job find it).
+	 *
+	 * @var string
+	 */
+	const IMPORT_ROW_META_KEY = '_rsl_ie_import_row';
+
+	/**
+	 * 1-based row being imported.
+	 *
+	 * @var int
+	 */
+	private $current_row = 0;
+
+	/**
+	 * Whether the next create must first look for a post this job already created for the row.
+	 *
+	 * @var bool
+	 */
+	private $check_row_created = false;
+
+	/**
+	 * Remove the row marks of a finished job (completed, failed or cancelled), in batches.
+	 * An interrupted job keeps them: a resume needs them. When the time budget ends first,
+	 * the rest continues from a single cron event.
+	 *
+	 * @param int $job_id Job ID.
+	 * @return void
+	 */
+	public static function purge_row_marks( $job_id ) {
+		global $wpdb;
+		$job_id = absint( $job_id );
+		if ( $job_id <= 0 ) {
+			return;
+		}
+		$job = ( new \RockStarLab\ImportExport\Model\Job() )->find( $job_id );
+		if ( ! $job || ! in_array( $job->status, [ 'completed', 'failed', 'cancelled' ], true ) ) {
+			return;
+		}
+		$started = microtime( true );
+		do {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Cleanup of this plugin's own marks.
+			$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT r.meta_id FROM %i r JOIN %i j ON j.post_id = r.post_id AND j.meta_key = %s AND j.meta_value = %s WHERE r.meta_key = %s LIMIT 2000', $wpdb->postmeta, $wpdb->postmeta, self::IMPORT_JOB_META_KEY, (string) $job_id, self::IMPORT_ROW_META_KEY ) );
+			if ( empty( $ids ) ) {
+				return;
+			}
+			$ids = array_map( 'absint', $ids );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Integer IDs.
+			$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_id IN (" . implode( ',', $ids ) . ')' );
+		} while ( microtime( true ) - $started < 5 );
+		if ( ! wp_next_scheduled( 'rsl_ie_purge_row_marks', [ $job_id ] ) ) {
+			wp_schedule_single_event( time() + 10, 'rsl_ie_purge_row_marks', [ $job_id ] );
+		}
+	}
+
+	/**
+	 * After an interrupted run, the first row of the resumed batch may have been created already
+	 * (the process stopped before the row was checkpointed). Look for it before creating.
+	 *
+	 * @return void
+	 */
+	public function check_row_already_created() {
+		$this->check_row_created = true;
+	}
+
+	/**
+	 * Match keys of the rows a dry run would create (hash => source ID or 0).
+	 *
+	 * @var array
+	 */
+	private $dry_run_keys = [];
+
+	/**
+	 * Email of an author the import would create for the current row.
+	 *
+	 * @var string
+	 */
+	private $dry_run_new_author = '';
+
+	/**
+	 * Only this class handles the dry run flag: a subclass that writes rows differently must opt in.
+	 *
+	 * @return bool
+	 */
+	public function supports_dry_run() {
+		return self::class === static::class;
+	}
+
+	/**
+	 * Turn the dry run on or off.
+	 *
+	 * @param bool $enabled Dry run.
+	 * @return void
+	 */
+	public function set_dry_run( $enabled ) {
+		$this->dry_run        = (bool) $enabled;
+		$this->dry_run_change = null;
+	}
+
+	/**
+	 * Rows the dry run would have created, for the next batch.
+	 *
+	 * @return array
+	 */
+	public function get_dry_run_state() {
+		return [ 'keys' => $this->dry_run_keys ];
+	}
+
+	/**
+	 * Restore the rows of earlier batches.
+	 *
+	 * @param array $state State from get_dry_run_state().
+	 * @return void
+	 */
+	public function set_dry_run_state( array $state ) {
+		$this->dry_run_keys = isset( $state['keys'] ) && is_array( $state['keys'] ) ? $state['keys'] : [];
+	}
+
+	/**
+	 * Keys find_existing_post() would use for a row: source ID, then the "Check for Existing
+	 * Items by Field" value (title, slug or custom field), with the slug fallback of title matching.
+	 *
+	 * @param array $item Normalized row.
+	 * @return string[]
+	 */
+	private function dry_run_match_keys( array $item ) {
+		$type  = (string) $this->get_option( 'post_type', 'post' );
+		$check = (string) $this->get_option( 'duplicate_check', 'post_title' );
+		$check = 'title' === $check ? 'post_title' : ( 'slug' === $check ? 'post_name' : $check );
+		$keys  = [];
+		if ( ! empty( $item['_rsl_ie_source_id'] ) ) {
+			$keys[] = 'src:' . absint( $item['_rsl_ie_source_id'] );
+		}
+		$title = isset( $item['post_title'] ) && is_scalar( $item['post_title'] ) ? trim( (string) $item['post_title'] ) : '';
+		if ( 'post_title' === $check && '' !== $title ) {
+			// The title lookup compares with the case-insensitive database collation.
+			$keys[] = 'title:' . ( function_exists( 'mb_strtolower' ) ? mb_strtolower( $title, 'UTF-8' ) : strtolower( $title ) );
+		}
+		if ( in_array( $check, [ 'post_title', 'post_name' ], true ) && ! empty( $item['post_name'] ) && is_scalar( $item['post_name'] ) ) {
+			$keys[] = 'slug:' . sanitize_title( (string) $item['post_name'] );
+		}
+		$meta_key = $this->match_meta_key( $check );
+		if ( '' !== $meta_key ) {
+			$value = $item[ $check ] ?? ( is_array( $item['post_meta'] ?? null ) ? ( $item['post_meta'][ $meta_key ] ?? null ) : null );
+			if ( is_scalar( $value ) && '' !== trim( (string) $value ) ) {
+				$keys[] = 'meta:' . $meta_key . '=' . trim( (string) $value );
+			}
+		}
+		return array_map(
+			static function ( $key ) use ( $type ) {
+				return substr( md5( $type . '|' . $key ), 0, 16 );
+			},
+			$keys
+		);
+	}
+
+	/**
+	 * Whether an earlier row of this dry run would have created the post this row matches.
+	 *
+	 * @param array $item Normalized row.
+	 * @return int|null Source ID of that row (0 without one), or null when no earlier row matches.
+	 */
+	private function dry_run_virtual_match( array $item ) {
+		foreach ( $this->dry_run_match_keys( $item ) as $key ) {
+			if ( isset( $this->dry_run_keys[ $key ] ) ) {
+				return (int) $this->dry_run_keys[ $key ];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Remember a row the dry run would create, so later rows can match it.
+	 *
+	 * @param array $item      Normalized row.
+	 * @param array $post_data Post data.
+	 * @return void
+	 */
+	private function dry_run_remember( array $item, array $post_data ) {
+		$item['post_title'] = $post_data['post_title'] ?? ( $item['post_title'] ?? '' );
+		foreach ( $this->dry_run_match_keys( $item ) as $key ) {
+			$this->dry_run_keys[ $key ] = absint( $item['_rsl_ie_source_id'] ?? 0 );
+		}
+	}
+
+	/**
+	 * Author label for the dry run table.
+	 *
+	 * @param int $user_id User ID.
+	 * @return string
+	 */
+	private function dry_run_user_label( $user_id ) {
+		$user = $user_id > 0 ? get_user_by( 'id', $user_id ) : false;
+		return $user ? $user->user_login : (string) $user_id;
+	}
+
+	/**
+	 * Record what a row would change: each mapped field with its current and new value.
+	 *
+	 * @param string        $action    created or updated.
+	 * @param int           $post_id   Existing post (0 when created).
+	 * @param array         $item      Normalized row.
+	 * @param array         $post_data Post fields the import would save.
+	 * @param \WP_Post|null $before    Existing post.
+	 * @return void
+	 */
+	private function dry_run_record( $action, $post_id, array $item, array $post_data, $before ) {
+		$fields = [];
+		foreach ( $post_data as $key => $value ) {
+			if ( in_array( $key, [ 'ID', 'edit_date', 'meta_input' ], true ) || ! is_string( $key ) ) {
+				continue;
+			}
+			if ( 'post_author' === $key ) {
+				if ( '' !== $this->dry_run_new_author ) {
+					continue; // Shown below as the user the import would create.
+				}
+				$fields[] = $this->dry_run_field( $key, $before ? $this->dry_run_user_label( (int) $before->post_author ) : null, $this->dry_run_user_label( (int) $value ) );
+				continue;
+			}
+			$fields[] = $this->dry_run_field( $key, $before && property_exists( $before, $key ) ? $before->$key : null, $value );
+		}
+		if ( '' !== $this->dry_run_new_author ) {
+			/* translators: %s: email address. */
+			$fields[] = $this->dry_run_field( 'post_author', $before ? $this->dry_run_user_label( (int) $before->post_author ) : null, sprintf( __( '%s (new user)', 'import-export-by-rockstarlab' ), $this->dry_run_new_author ), true );
+		}
+		foreach ( (array) ( $item['post_meta'] ?? [] ) as $key => $value ) {
+			if ( ! is_string( $key ) || \RockStarLab\ImportExport\Helper\Import_Origin::is_plugin_key( $key ) ) {
+				continue;
+			}
+			$old = null;
+			if ( $before && metadata_exists( 'post', $before->ID, $key ) ) {
+				$old = get_post_meta( $before->ID, $key, true );
+			} elseif ( $before ) {
+				$old = '';
+			}
+			$fields[] = $this->dry_run_field( 'meta:' . $key, $old, $value );
+		}
+		foreach ( (array) ( $item['taxonomies'] ?? [] ) as $taxonomy => $terms_data ) {
+			if ( ! is_string( $taxonomy ) || ! taxonomy_exists( $taxonomy ) ) {
+				continue;
+			}
+			$format = 'name';
+			if ( is_array( $terms_data ) && isset( $terms_data['terms'] ) ) {
+				$format     = $terms_data['format'] ?? 'name';
+				$terms_data = $terms_data['terms'];
+			}
+			$names = [];
+			$plain = [];
+			foreach ( $this->normalize_import_taxonomy_terms_payload( $terms_data ) as $term ) {
+				$value = is_array( $term ) ? (string) ( $term['name'] ?? $term['slug'] ?? '' ) : trim( (string) $term );
+				if ( '' === $value ) {
+					continue;
+				}
+				if ( 'id' === $format && is_numeric( $value ) ) {
+					$found = get_term( (int) $value, $taxonomy );
+				} elseif ( 'slug' === $format ) {
+					$found = get_term_by( 'slug', sanitize_title( $value ), $taxonomy );
+				} else {
+					$found = get_term_by( 'name', $value, $taxonomy );
+				}
+				$exists  = $found && ! is_wp_error( $found );
+				$label   = $exists ? $found->name : $value;
+				$plain[] = $label;
+				/* translators: %s: term name. */
+				$names[] = $exists ? $label : sprintf( __( '%s (new)', 'import-export-by-rockstarlab' ), $label );
+			}
+			if ( ! $names ) {
+				continue;
+			}
+			$old = null;
+			if ( $before ) {
+				$current = wp_get_object_terms( $before->ID, $taxonomy, [ 'fields' => 'names' ] );
+				$old     = is_wp_error( $current ) ? [] : $current;
+			}
+			$old_sorted = $old;
+			$new_sorted = $plain;
+			if ( is_array( $old_sorted ) ) {
+				sort( $old_sorted );
+			}
+			sort( $new_sorted );
+			$fields[] = $this->dry_run_field( 'taxonomy:' . $taxonomy, null === $old ? null : implode( ', ', $old ), implode( ', ', $names ), $old_sorted !== $new_sorted );
+		}
+		if ( ! empty( $item['featured_image'] ) ) {
+			$image = $item['featured_image'];
+			$image = is_array( $image ) ? (string) ( $image['url'] ?? '' ) : (string) $image;
+			$old   = $before ? (string) get_the_post_thumbnail_url( $before->ID, 'full' ) : null;
+			$fields[] = $this->dry_run_field( 'featured_image', $old, $image );
+		}
+		/**
+		 * Fields of a dry run row ("current → new"), for integrations that write after the post is saved.
+		 *
+		 * @param array         $fields Fields.
+		 * @param array         $item   Normalized row.
+		 * @param \WP_Post|null $before Existing post.
+		 * @param Post_Importer $this   Importer.
+		 */
+		$fields = (array) apply_filters( 'rsl_ie_dry_run_fields', $fields, $item, $before, $this );
+		$this->dry_run_change = [
+			'action'    => $action,
+			'target_id' => (int) $post_id,
+			'title'     => (string) self::dry_run_text( $post_data['post_title'] ?? ( $before ? $before->post_title : '' ) ),
+			'fields'    => $fields,
+		];
+	}
 
 	/**
 	 * Get importer name
@@ -240,7 +545,9 @@ class Post_Importer extends Abstract_Importer {
 	 * @return array Item with taxonomies / post_meta populated.
 	 */
 	private function normalize_prefixed_columns( array $item ): array {
-		$taxonomy_formats = $item['_taxonomy_formats'] ?? array();
+		// Columns of field plugins (Meta Box, …) are written after the post is saved.
+		$item = \RockStarLab\ImportExport\Service\Field_Providers::split_item( $item, 'post' );
+		$taxonomy_formats = $item['_taxonomy_formats'] ?? [];
 		unset( $item['_taxonomy_formats'] );
 
 		if ( ! isset( $item['post_meta'] ) || ! is_array( $item['post_meta'] ) ) {
@@ -359,6 +666,17 @@ class Post_Importer extends Abstract_Importer {
 				}
 				unset( $item[ $key ] );
 				continue;
+			}
+		}
+
+		// The Yoast SEO fields of import step 4 name the meta key without its "_"
+		// ("yoast_wpseo_title" is "_yoast_wpseo_title"): store them as Yoast does.
+		foreach ( array_keys( $item ) as $key ) {
+			if ( is_string( $key ) && 0 === strpos( $key, 'yoast_wpseo_' ) ) {
+				if ( ! array_key_exists( '_' . $key, $item ) ) {
+					$item[ '_' . $key ] = $item[ $key ];
+				}
+				unset( $item[ $key ] );
 			}
 		}
 
@@ -502,12 +820,30 @@ class Post_Importer extends Abstract_Importer {
 	 * @return int|string|WP_Error Post ID, 'skipped', 'updated', or WP_Error
 	 */
 	public function import_item( $item, $index ) {
+		$this->current_row        = (int) $index + 1;
+		$this->dry_run_new_author = '';
+		$this->dry_run_change     = null;
 		if ( $this->is_job_cancelled() ) {
 			return new \WP_Error( 'import_cancelled', __( 'Import cancelled.', 'import-export-by-rockstarlab' ) );
 		}
 
+		// SEO values moved to another SEO plugin: variables that plugin does not have (Seo_Convert).
+		$seo_notes = \RockStarLab\ImportExport\Helper\Seo_Convert::NOTES_KEY;
+		if ( is_array( $item ) && array_key_exists( $seo_notes, $item ) ) {
+			foreach ( (array) $item[ $seo_notes ] as $note ) {
+				if ( is_string( $note ) && '' !== $note ) {
+					/* translators: 1: row number, 2: problem. */
+					$this->log_warning( sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $this->current_row, $note ) );
+				}
+			}
+			unset( $item[ $seo_notes ] );
+		}
+
 		// Sanitize data
 		$item = $this->sanitize_item( $item );
+		if ( isset( $item['post_title'] ) && is_string( $item['post_title'] ) ) {
+			$item['post_title'] = self::strip_title_tags( $item['post_title'] );
+		}
 
 		// A WordPress export (WXR) lists media files as items with status "inherit" (and the
 		// post type "attachment" in an unmapped column). Imported as posts they became empty
@@ -532,25 +868,11 @@ class Post_Importer extends Abstract_Importer {
 			return 'skipped';
 		}
 
-		// Normalize flat prefixed columns produced by the auto-mapper
-		// (e.g. taxonomy_category, meta_*, acf_*) into nested structures.
-		$item = $this->normalize_prefixed_columns( $item );
-		$item = (array) apply_filters( 'rsl_ie_import_item', $item, $this );
-
-		// Ensure `post_name` (slug) is available for duplicate checks/fallbacks,
-		// even when the UI mapping didn't include it.
-		if ( ( empty( $item['post_name'] ) || '' === (string) $item['post_name'] ) && ! empty( $item['_rsl_ie_source_post_name'] ) ) {
-			$item['post_name'] = (string) $item['_rsl_ie_source_post_name'];
-		}
-		if ( isset( $item['post_name'] ) && is_string( $item['post_name'] ) ) {
-			$item['post_name'] = self::slug_from_url( $item['post_name'] );
-			if ( '' === $item['post_name'] ) {
-				unset( $item['post_name'] );
-			}
-		}
+		$item = $this->lookup_ready_item( $item );
 
 		$source_id            = isset( $item['_rsl_ie_source_id'] ) ? absint( $item['_rsl_ie_source_id'] ) : 0;
-		$source_lock_acquired = $this->acquire_source_import_lock( $source_id );
+		// A dry run writes nothing, so it needs no lock against a parallel retry of the same row.
+		$source_lock_acquired = $this->dry_run || $this->acquire_source_import_lock( $source_id );
 		if ( ! $source_lock_acquired && $source_id > 0 ) {
 			$locked_existing = $this->wait_for_existing_post_by_source_id( $source_id );
 			if ( $locked_existing ) {
@@ -562,6 +884,21 @@ class Post_Importer extends Abstract_Importer {
 		// Check for duplicates
 		$existing_post = apply_filters( 'rsl_ie_import_existing_post', $this->find_existing_post( $item ), $item, $this );
 		$existing_post = $existing_post ? get_post( $existing_post ) : null;
+
+		// A dry run creates nothing, so a later row of the file that the import would match
+		// to a post created by an earlier row has to be matched here against those rows.
+		if ( $this->dry_run && ! $existing_post ) {
+			$virtual = $this->dry_run_virtual_match( $item );
+			if ( null !== $virtual ) {
+				$duplicate_mode = $this->get_option( 'duplicate_mode', 'skip' );
+				if ( 'skip' === $duplicate_mode ) {
+					return 'skipped';
+				}
+				if ( 'update' === $duplicate_mode && ! ( $source_id > 0 && $virtual > 0 && $virtual !== $source_id ) ) {
+					return 'updated';
+				}
+			}
+		}
 
 		if ( $existing_post ) {
 			$duplicate_mode = $this->get_option( 'duplicate_mode', 'skip' );
@@ -626,6 +963,50 @@ class Post_Importer extends Abstract_Importer {
 			$this->record_source_id_map( $source_id, $created );
 		}
 		return $created;
+	}
+
+	/**
+	 * Row data as the duplicate check sees it (after sanitize_item() and the title tags).
+	 *
+	 * @param array $item Sanitized row.
+	 * @return array
+	 */
+	private function lookup_ready_item( array $item ) {
+		// Normalize flat prefixed columns produced by the auto-mapper
+		// (e.g. taxonomy_category, meta_*, acf_*) into nested structures.
+		$item = $this->normalize_prefixed_columns( $item );
+		$item = (array) apply_filters( 'rsl_ie_import_item', $item, $this );
+
+		// Ensure `post_name` (slug) is available for duplicate checks/fallbacks,
+		// even when the UI mapping didn't include it.
+		if ( ( empty( $item['post_name'] ) || '' === (string) $item['post_name'] ) && ! empty( $item['_rsl_ie_source_post_name'] ) ) {
+			$item['post_name'] = (string) $item['_rsl_ie_source_post_name'];
+		}
+		if ( isset( $item['post_name'] ) && is_string( $item['post_name'] ) ) {
+			$item['post_name'] = self::slug_from_url( $item['post_name'] );
+			if ( '' === $item['post_name'] ) {
+				unset( $item['post_name'] );
+			}
+		}
+		return $item;
+	}
+
+	/**
+	 * ID of the existing post a prepared row matches, found exactly as import_item() finds it.
+	 * Reads only. Used after the last row to tell which posts are still in the file.
+	 *
+	 * @param array $item Prepared row.
+	 * @return int 0 when the row matches no post.
+	 */
+	public function existing_post_id( array $item ) {
+		$item = $this->sanitize_item( $item );
+		if ( isset( $item['post_title'] ) && is_string( $item['post_title'] ) ) {
+			$item['post_title'] = self::strip_title_tags( $item['post_title'] );
+		}
+		$item  = $this->lookup_ready_item( $item );
+		$found = apply_filters( 'rsl_ie_import_existing_post', $this->find_existing_post( $item ), $item, $this );
+		$found = $found ? get_post( $found ) : null;
+		return $found ? (int) $found->ID : 0;
 	}
 
 	/**
@@ -706,8 +1087,8 @@ class Post_Importer extends Abstract_Importer {
 			return;
 		}
 
-		if ( empty( $this->job_id ) ) {
-			// No job context available; skip persisting.
+		if ( empty( $this->job_id ) || $this->dry_run ) {
+			// No job context available, or a dry run: skip persisting.
 			return;
 		}
 
@@ -932,6 +1313,56 @@ class Post_Importer extends Abstract_Importer {
 	}
 
 	/**
+	 * Roles a new author from the file may get here.
+	 *
+	 * A role the importing user cannot assign, or one that does not exist on this site
+	 * (shop_manager on a site without WooCommerce, a role of another network site), is
+	 * dropped with a warning; when none is left the author gets "author", then the site's
+	 * default role. Without promote_users no role is assigned and no user is created.
+	 *
+	 * @param string[] $roles Requested roles.
+	 * @param string   $email Author email, for the warning.
+	 * @return string[] Roles to assign; empty when the author must not be created.
+	 */
+	private function assignable_author_roles( array $roles, $email ) {
+		if ( ! current_user_can( 'promote_users' ) ) {
+			$this->log_warning( sprintf( /* translators: %s: author email. */ __( 'The author %s was not created: your account cannot assign user roles. The post keeps the default author.', 'import-export-by-rockstarlab' ), $email ) );
+			return [];
+		}
+		if ( ! function_exists( 'get_editable_roles' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+		}
+		$editable = array_keys( get_editable_roles() );
+		$kept     = array_values( array_intersect( $roles, $editable ) );
+		if ( $kept === $roles && $roles ) {
+			return $roles;
+		}
+		if ( ! $kept ) {
+			foreach ( [ 'author', (string) get_option( 'default_role' ) ] as $fallback ) {
+				if ( in_array( $fallback, $editable, true ) ) {
+					$kept = [ $fallback ];
+					break;
+				}
+			}
+		}
+		$dropped = array_diff( $roles, $kept );
+		if ( $kept && $dropped ) {
+			$this->log_warning(
+				sprintf(
+					/* translators: 1: author email, 2: roles from the file, 3: roles given. */
+					__( 'The author %1$s was created with the role %3$s: the role %2$s does not exist on this site or you cannot assign it.', 'import-export-by-rockstarlab' ),
+					$email,
+					implode( ', ', $dropped ),
+					implode( ', ', $kept )
+				)
+			);
+		} elseif ( ! $kept ) {
+			$this->log_warning( sprintf( /* translators: %s: author email. */ __( 'The author %s was not created: no role on this site can be assigned. The post keeps the default author.', 'import-export-by-rockstarlab' ), $email ) );
+		}
+		return $kept;
+	}
+
+	/**
 	 * Local ID of a parent given by slug, path (about/team) or title instead of an ID.
 	 *
 	 * @param string $reference Value from the file.
@@ -1079,6 +1510,24 @@ class Post_Importer extends Abstract_Importer {
 
 
 	/**
+	 * A featured_image_id column alone (the export writes one) sets the featured image when the ID is an
+	 * image attachment of this site. featured_image and featured_image_url in the same row win.
+	 *
+	 * @param array $item Post data.
+	 * @return array
+	 */
+	private function featured_image_from_id( $item ) {
+		if ( ! empty( $item['featured_image'] ) || empty( $item['featured_image_id'] ) || ! is_numeric( $item['featured_image_id'] ) ) {
+			return $item;
+		}
+		$id = (int) $item['featured_image_id'];
+		if ( $id > 0 && 'attachment' === get_post_type( $id ) && wp_attachment_is_image( $id ) ) {
+			$item['featured_image'] = $id;
+		}
+		return $item;
+	}
+
+	/**
 	 * Create new post
 	 *
 	 * @param array $item Post data
@@ -1089,8 +1538,63 @@ class Post_Importer extends Abstract_Importer {
 		if ( empty( $item['featured_image'] ) && ! empty( $item['featured_image_url'] ) ) {
 			$item['featured_image'] = $item['featured_image_url'];
 		}
+		$item = $this->featured_image_from_id( $item );
+		$item = $this->first_featured_image( $item );
 
 		$post_data = $this->prepare_post_data( $item );
+
+		if ( $this->dry_run ) {
+			// Same checks as wp_insert_post() below (empty content, dates, post type), without the insert.
+			$valid = $this->dry_run_probe(
+				fn() => $this->without_post_kses( fn() => wp_insert_post( wp_slash( $post_data ), true ) ),
+				'db_insert_error'
+			);
+			if ( is_wp_error( $valid ) ) {
+				return $valid;
+			}
+			$this->dry_run_record( 'created', 0, $item, $post_data, null );
+			$this->dry_run_remember( $item, $post_data );
+			return 'created';
+		}
+
+		$job_id = absint( $this->job_id );
+		if ( $job_id > 0 && $this->current_row > 0 ) {
+			if ( $this->check_row_created ) {
+				$this->check_row_created = false;
+				$done                    = get_posts(
+					[
+						'post_type'      => 'any',
+						'post_status'    => 'any',
+						'posts_per_page' => 1,
+						'fields'         => 'ids',
+						'no_found_rows'  => true,
+						'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Once per resumed batch.
+							'relation' => 'AND',
+							[
+								'key'   => self::IMPORT_JOB_META_KEY,
+								'value' => $job_id,
+							],
+							[
+								'key'   => self::IMPORT_ROW_META_KEY,
+								'value' => $this->current_row,
+							],
+						],
+					]
+				);
+				if ( ! empty( $done[0] ) ) {
+					return (int) $done[0];
+				}
+			}
+			// Saved together with the post, so a stop right after the insert leaves a findable mark.
+			$post_data['meta_input'] = array_merge(
+				isset( $post_data['meta_input'] ) && is_array( $post_data['meta_input'] ) ? $post_data['meta_input'] : [],
+				[
+					self::IMPORT_JOB_META_KEY        => $job_id,
+					self::IMPORT_JOB_ACTION_META_KEY => 'created',
+					self::IMPORT_ROW_META_KEY        => $this->current_row,
+				]
+			);
+		}
 
 		// wp_insert_post() expects slashed data; without this, backslashes can be
 		// stripped from content (e.g. ASCII art like "(\_/)" in markup pages).
@@ -1206,6 +1710,8 @@ class Post_Importer extends Abstract_Importer {
 		if ( empty( $item['featured_image'] ) && ! empty( $item['featured_image_url'] ) ) {
 			$item['featured_image'] = $item['featured_image_url'];
 		}
+		$item = $this->featured_image_from_id( $item );
+		$item = $this->first_featured_image( $item );
 
 		// Updates are partial: only columns present in the row change. Creation
 		// defaults (status, author, comment/ping status, post type) are not applied.
@@ -1226,6 +1732,7 @@ class Post_Importer extends Abstract_Importer {
 			);
 		}
 		$fields_changed  = ! $before instanceof \WP_Post || $this->post_fields_differ( $before, $post_data );
+		$requested_data  = $post_data;
 
 		// Moving to or out of the Trash goes through WordPress, which keeps the
 		// previous status for Restore and the time for the automatic purge.
@@ -1234,7 +1741,7 @@ class Post_Importer extends Abstract_Importer {
 		if ( $to_trash ) {
 			unset( $post_data['post_status'] );
 		}
-		if ( $from_trash && ! wp_untrash_post( $post_id ) ) {
+		if ( $from_trash && ! $this->dry_run && ! wp_untrash_post( $post_id ) ) {
 			return new \WP_Error( 'rsl_ie_untrash_failed', __( 'The item could not be restored from the Trash.', 'import-export-by-rockstarlab' ) );
 		}
 
@@ -1245,17 +1752,22 @@ class Post_Importer extends Abstract_Importer {
 			add_filter( 'wp_insert_post_empty_content', '__return_false', 99 );
 		}
 		// wp_update_post() expects slashed data; keep backslashes intact.
-		$result = $this->without_post_kses(
-			fn() => wp_update_post( wp_slash( $post_data ), true )
-		);
+		$result = $this->dry_run
+			// Same checks as the update, without it.
+			? $this->dry_run_probe( fn() => $this->without_post_kses( fn() => wp_update_post( wp_slash( $post_data ), true ) ), 'db_update_error' )
+			: $this->without_post_kses( fn() => wp_update_post( wp_slash( $post_data ), true ) );
 		// wp_trash_post() saves the post again, so the empty check stays off for it too.
-		$trashed = is_wp_error( $result ) || ! $to_trash || wp_trash_post( $post_id );
+		$trashed = is_wp_error( $result ) || ! $to_trash || $this->dry_run || wp_trash_post( $post_id );
 		if ( $keeps_text ) {
 			remove_filter( 'wp_insert_post_empty_content', '__return_false', 99 );
 		}
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
+		}
+		if ( $this->dry_run ) {
+			$this->dry_run_record( 'updated', (int) $post_id, $item, $requested_data, $before instanceof \WP_Post ? $before : null );
+			return 'updated';
 		}
 		if ( ! $trashed ) {
 			return new \WP_Error( 'rsl_ie_trash_failed', __( 'The item could not be moved to the Trash.', 'import-export-by-rockstarlab' ) );
@@ -1464,8 +1976,17 @@ class Post_Importer extends Abstract_Importer {
 			return;
 		}
 
+		// Before the marks are overwritten: a post imported by an older version keeps that import in the history.
+		if ( ! $this->dry_run ) {
+			\RockStarLab\ImportExport\Helper\Import_History::record( $post_id, $job_id, $action, $this->current_row );
+		}
+
 		update_post_meta( $post_id, self::IMPORT_JOB_META_KEY, $job_id );
 		update_post_meta( $post_id, self::IMPORT_JOB_ACTION_META_KEY, $action );
+		if ( 'created' === $action && ! $this->dry_run ) {
+			// Which import created the post, kept across restarts, schedules and triggers of that import.
+			\RockStarLab\ImportExport\Helper\Import_Origin::mark( $post_id, $job_id );
+		}
 	}
 
 	/**
@@ -1606,13 +2127,18 @@ class Post_Importer extends Abstract_Importer {
 		}
 		if ( ! $user && '' !== $email && is_email( $email ) ) {
 			$user = get_user_by( 'email', $email );
-			if ( ! $user && current_user_can( 'create_users' ) ) {
-				$roles    = isset( $item['author_roles'] ) ? ( is_array( $item['author_roles'] ) ? $item['author_roles'] : explode( ',', $item['author_roles'] ) ) : array( 'author' );
-				$roles    = array_values( array_filter( array_map( 'sanitize_key', $roles ) ) );
-				$editable = function_exists( 'get_editable_roles' ) ? get_editable_roles() : wp_roles()->roles;
-				if ( ! current_user_can( 'promote_users' ) || array_diff( $roles, array_keys( $editable ) ) ) {
-					throw new \RuntimeException( __( 'Cannot assign the imported author roles.', 'import-export-by-rockstarlab' ) );
-				}
+			$can_create = ! $user && current_user_can( 'create_users' );
+			if ( $can_create ) {
+				$roles = isset( $item['author_roles'] ) ? ( is_array( $item['author_roles'] ) ? $item['author_roles'] : explode( ',', $item['author_roles'] ) ) : [ 'author' ];
+				$roles = array_values( array_filter( array_map( 'sanitize_key', $roles ) ) );
+				$roles = $this->assignable_author_roles( $roles, $email );
+				// No role can be given here: keep the post and leave the author to the fallbacks below.
+				$can_create = [] !== $roles;
+			}
+			if ( $can_create && $this->dry_run ) {
+				// The import would create this author (and might email them): only say so.
+				$this->dry_run_new_author = $email;
+			} elseif ( $can_create ) {
 				$base_login = sanitize_user( current( explode( '@', $email ) ), true );
 				$new_login  = '' !== $login ? sanitize_user( $login, true ) : ( $base_login ? $base_login : 'imported_user' );
 				$try        = $new_login;
@@ -1706,7 +2232,9 @@ class Post_Importer extends Abstract_Importer {
 
 		if ( $user ) {
 			$post_data['post_author'] = $user->ID;
-			$this->maybe_add_author_to_site( $user, $item );
+			if ( ! $this->dry_run ) {
+				$this->maybe_add_author_to_site( $user, $item );
+			}
 		} elseif ( '' !== $login || '' !== $email || '' !== $name ) {
 			// Say so instead of silently giving the post to the importing administrator.
 			$this->log_warning(
@@ -2155,6 +2683,15 @@ class Post_Importer extends Abstract_Importer {
 		}
 
 		foreach ( $meta as $key => $value ) {
+			// Plugin marks (_rsl_ie_*: import origin, history, source IDs) never come from a file: a column
+			// could make a hand-made post look imported, and "records not in the file" would then trash it.
+			if ( \RockStarLab\ImportExport\Helper\Import_Origin::is_plugin_key( $key ) ) {
+				if ( '_rsl_ie_primary_terms' !== $key ) {
+					/* translators: %s: meta key. */
+					$this->log_warning( sprintf( __( 'The custom field %s was skipped: fields that start with _rsl_ie_ belong to the plugin and are not imported from a file.', 'import-export-by-rockstarlab' ), $key ) );
+				}
+				continue;
+			}
 			// A Meta Box field with several values (checkbox list, multiple select...) keeps one meta row
 			// per value; a cell such as "ethiopia|kenya" becomes those rows.
 			$mb_rows = $this->meta_box_multiple_rows( (int) $post_id, (string) $key, $value );
@@ -2309,6 +2846,17 @@ class Post_Importer extends Abstract_Importer {
 				}
 			}
 
+			// ACF number and range fields: the common number rule; text that is no number is skipped.
+			if ( $has_acf && isset( $acf_keys[ $key ] ) && is_scalar( $value ) && '' !== trim( (string) $value ) && in_array( $this->get_acf_field_type_for_meta_key( $post_id, (string) $key ), [ 'number', 'range' ], true ) ) {
+				$value = ACF_Fields::number_value( (string) $key, $value );
+				if ( null === $value ) {
+					foreach ( ACF_Fields::take_warnings() as $warning ) {
+						$this->log_warning( $warning );
+					}
+					continue;
+				}
+			}
+
 			// Resolve ACF-specific structures (typed JSON, media URLs, etc.).
 			//
 			// IMPORTANT: Some nested meta keys can be malformed and end with an underscore
@@ -2334,8 +2882,15 @@ class Post_Importer extends Abstract_Importer {
 			if ( ! $is_empty_named_nested_key ) {
 				// A URL in a text or URL field stays a URL; only media and container fields
 				// (or unknown ones) turn this site's upload URLs into attachment IDs.
-				$top_type                    = ( $has_acf && ! preg_match( '/_\d+_/', (string) $key ) ) ? $this->get_acf_field_type_for_meta_key( $post_id, (string) $key ) : '';
-				$this->keep_plain_media_urls = '' !== $top_type && ! in_array( $top_type, array( 'image', 'file', 'gallery', 'repeater', 'group', 'flexible_content', 'clone' ), true );
+				$top_type                     = ( $has_acf && ! preg_match( '/_\d+_/', (string) $key ) ) ? $this->get_acf_field_type_for_meta_key( $post_id, (string) $key ) : '';
+				$this->keep_plain_media_urls  = '' !== $top_type && ! in_array( $top_type, [ 'image', 'file', 'gallery', 'repeater', 'group', 'flexible_content', 'clone' ], true );
+				// A custom field that is no ACF field (no field here, no acf_ column, no "_key" =
+				// "field_..." pair in the row) is plain data: its image URL stays a URL (of the
+				// imported copy) instead of becoming an attachment ID.
+				$acf_ref = is_string( $key ) ? ( $meta[ '_' . $key ] ?? null ) : null;
+				if ( '' === $top_type && ! isset( $acf_keys[ $key ] ) && ! ( is_string( $acf_ref ) && 0 === strpos( $acf_ref, 'field_' ) ) && ! preg_match( '/_\d+_/', (string) $key ) ) {
+					$this->keep_plain_media_urls = true;
+				}
 				// Rank Math schema JSON-LD needs image URLs ("image": {"url": ...}), never attachment IDs.
 				$this->keep_plain_media_urls = $this->keep_plain_media_urls || 0 === strpos( (string) $key, 'rank_math_schema_' );
 				try {
@@ -2731,6 +3286,55 @@ class Post_Importer extends Abstract_Importer {
 	 */
 	public function target_post_type() {
 		return sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
+	}
+
+	/**
+	 * Object a field plugin writes to for a saved row (see Field_Providers).
+	 *
+	 * @param int $post_id Post ID, 0 for a post the dry run would create.
+	 * @return array Target: object_type, subtype, id.
+	 */
+	public function field_provider_target( $post_id ) {
+		$type = $post_id > 0 ? (string) get_post_type( (int) $post_id ) : $this->target_post_type();
+		return [
+			'object_type' => 'post',
+			'subtype'     => '' === $type || 'any' === $type ? 'post' : $type,
+			'id'          => (int) $post_id,
+		];
+	}
+
+	/**
+	 * Map the source rows, then turn SEO values mapped to the fields of another SEO plugin
+	 * (a Yoast SEO file on a Rank Math site) into the format of that plugin.
+	 *
+	 * @param array $raw_data Source rows.
+	 * @param array $mapping  Mapping.
+	 * @return array
+	 */
+	public function prepare( $raw_data, $mapping = [] ) {
+		$prepared = parent::prepare( $raw_data, $mapping );
+		if ( empty( $mapping ) || ! is_array( $mapping ) || ! is_array( $raw_data ) || ! is_array( $prepared ) || $prepared === $raw_data ) {
+			return $prepared;
+		}
+		return \RockStarLab\ImportExport\Helper\Seo_Convert::convert_rows( $raw_data, $prepared, $mapping );
+	}
+
+	/**
+	 * Whether this import downloads media files of other sites (SEO image fields of field plugins).
+	 *
+	 * @return bool
+	 */
+	public function downloads_media() {
+		return (bool) $this->get_option( 'auto_import_media', false );
+	}
+
+	/**
+	 * Number of the row being imported (1 for the first data row).
+	 *
+	 * @return int
+	 */
+	public function get_current_row() {
+		return (int) $this->current_row;
 	}
 
 	/**
@@ -3549,6 +4153,12 @@ class Post_Importer extends Abstract_Importer {
 							$user = get_user_by( 'email', $login );
 						}
 
+						if ( ! $user && ( ! current_user_can( 'create_users' ) || ! current_user_can( 'promote_users' ) ) ) {
+							/* translators: %s: user login. */
+							$this->log_warning( sprintf( __( 'The user %s was not created: your account cannot create users. The field keeps the users that exist.', 'import-export-by-rockstarlab' ), $login ) );
+							continue;
+						}
+
 						if ( ! $user ) {
 							// Best-effort: create the missing user so the ACF user field
 							// remains functional after cross-site import.
@@ -4323,7 +4933,7 @@ class Post_Importer extends Abstract_Importer {
 		}
 
 		// Yoast / Rank Math settings of the term; social images point at the local copies.
-		if ( $term_id > 0 && ( ! empty( $term_data['yoast_seo'] ) || ! empty( $term_data['seo_meta'] ) ) ) {
+		if ( $term_id > 0 && ( ! empty( $term_data['yoast_seo'] ) || ! empty( $term_data['seo_meta'] ) || ! empty( $term_data['tsf_seo'] ) ) ) {
 			\RockStarLab\ImportExport\Helper\Seo_Fields::apply_synced_term_seo(
 				$term_id,
 				$taxonomy,
@@ -4471,6 +5081,50 @@ class Post_Importer extends Abstract_Importer {
 		}
 
 		return $parent_id;
+	}
+
+	/**
+	 * A featured image cell with several addresses ("url1|url2", as WP All Export writes the
+	 * images of a post) sets the first one as the featured image; the others are not imported.
+	 * Its "Image Alt Text" / "Image Title" / "Image Caption" cells list the values the same way,
+	 * so the first value of each goes with it.
+	 *
+	 * @param array $item Row.
+	 * @return array
+	 */
+	private function first_featured_image( array $item ) {
+		$image = $item['featured_image'] ?? '';
+		if ( ! is_string( $image ) || false === strpos( $image, '|' ) || '{' === ltrim( $image )[0] ) {
+			return $item;
+		}
+		$parts = array_values( array_filter( array_map( 'trim', explode( '|', $image ) ), 'strlen' ) );
+		foreach ( $parts as $part ) {
+			if ( ! preg_match( '#^(https?:)?//|^/#i', $part ) ) {
+				return $item; // Not a list of addresses: leave the value as it is.
+			}
+		}
+		if ( ! $parts ) {
+			return $item;
+		}
+		$item['featured_image'] = $parts[0];
+		if ( isset( $item['featured_image_url'] ) && is_string( $item['featured_image_url'] ) && $item['featured_image_url'] === $image ) {
+			$item['featured_image_url'] = $parts[0];
+		}
+		foreach ( [ 'featured_image_alt', 'featured_image_title', 'featured_image_caption' ] as $key ) {
+			if ( isset( $item[ $key ] ) && is_string( $item[ $key ] ) && false !== strpos( $item[ $key ], '|' ) ) {
+				$item[ $key ] = trim( explode( '|', $item[ $key ] )[0] );
+			}
+		}
+		if ( count( $parts ) > 1 ) {
+			$this->log_info(
+				sprintf(
+					/* translators: %d: number of image addresses in the cell. */
+					__( 'The featured image cell lists %d images; the first one was used as the featured image.', 'import-export-by-rockstarlab' ),
+					count( $parts )
+				)
+			);
+		}
+		return $item;
 	}
 
 	/**
@@ -5006,7 +5660,7 @@ class Post_Importer extends Abstract_Importer {
 		static $url_to_attachment_cache = array();
 
 		$this->last_media_error = '';
-		if ( $this->is_job_cancelled() ) {
+		if ( $this->dry_run || $this->is_job_cancelled() ) {
 			return false;
 		}
 
@@ -6297,28 +6951,15 @@ class Post_Importer extends Abstract_Importer {
 	 * @return array|null Array with 'size' and 'hash' or null on failure
 	 */
 	private function get_remote_file_data( $url ) {
+		if ( $this->dry_run ) {
+			return new \WP_Error( 'rsl_ie_dry_run', __( 'Not downloaded: this is a dry run.', 'import-export-by-rockstarlab' ) );
+		}
 		\RockStarLab\ImportExport\Helper\Fs::load_media_core();
 
 		// Download file to temp location
-		$temp_file = download_url( $url, 30 ); // 30 seconds timeout
-
+		$temp_file = \RockStarLab\ImportExport\Helper\Media_Download::fetch( (string) $url, 30 );
 		if ( is_wp_error( $temp_file ) ) {
-			$host        = wp_parse_url( $url, PHP_URL_HOST );
-			$is_dev_host = is_string( $host ) && preg_match( '/\\.(local|test|localhost)$/i', $host );
-
-			// In local/dev environments, WordPress can reject ".local"/".test" hosts as
-			// "unsafe" and return "A valid URL was not provided." even though the URL
-			// is reachable. Retry with `reject_unsafe_urls=false` for common dev TLDs.
-			if ( $is_dev_host && 'http_request_failed' === $temp_file->get_error_code() ) {
-				$retry = $this->download_url_unrestricted( (string) $url, 30 );
-				if ( ! is_wp_error( $retry ) ) {
-					$temp_file = $retry;
-				}
-			}
-
-			if ( is_wp_error( $temp_file ) ) {
-				return null;
-			}
+			return null;
 		}
 
 		if ( ! file_exists( $temp_file ) ) {
@@ -6346,6 +6987,9 @@ class Post_Importer extends Abstract_Importer {
 	 * @return int|WP_Error Attachment ID or WP_Error
 	 */
 	private function import_media_from_url( $url, $post_id = 0, $explicit = false ) {
+		if ( $this->dry_run ) {
+			return new \WP_Error( 'rsl_ie_dry_run', __( 'Not downloaded: this is a dry run.', 'import-export-by-rockstarlab' ) );
+		}
 		\RockStarLab\ImportExport\Helper\Fs::load_media_core();
 
 		$url = $this->canonicalize_importable_media_url( (string) $url, (bool) $explicit );
@@ -6359,22 +7003,7 @@ class Post_Importer extends Abstract_Importer {
 
 		// If not in transient or file doesn't exist, download it
 		if ( ! $temp_file || ! file_exists( $temp_file ) ) {
-			$temp_file = download_url( $url, 30 ); // 30 seconds timeout
-
-			// In local/dev environments, WordPress can reject ".local"/".test" hosts as
-			// "unsafe" and return "A valid URL was not provided." even though the URL
-			// is reachable. Retry with `reject_unsafe_urls=false` for common dev TLDs.
-			if ( is_wp_error( $temp_file ) ) {
-				$host        = wp_parse_url( $url, PHP_URL_HOST );
-				$is_dev_host = is_string( $host ) && preg_match( '/\\.(local|test|localhost)$/i', $host );
-
-				if ( $is_dev_host && 'http_request_failed' === $temp_file->get_error_code() ) {
-					$retry = $this->download_url_unrestricted( $url, 30 );
-					// The retry reaches the server, so its error (e.g. "Not Found") is the
-					// accurate one to report.
-					$temp_file = $retry;
-				}
-			}
+			$temp_file = \RockStarLab\ImportExport\Helper\Media_Download::fetch( $url, 30 );
 
 			if ( is_wp_error( $temp_file ) ) {
 				return $temp_file;
@@ -6450,48 +7079,6 @@ class Post_Importer extends Abstract_Importer {
 	private function get_media_source_url_hash( string $url ): string {
 		$source_url = Content_Sync_Media::canonicalize_import_media_url( $url );
 		return '' === $source_url ? '' : md5( $source_url );
-	}
-
-	/**
-	 * Download a URL to a temporary file without WordPress "unsafe URL" rejection.
-	 *
-	 * This is a fallback only for dev domains like *.local / *.test.
-	 *
-	 * @param string $url     Remote file URL.
-	 * @param int    $timeout Timeout in seconds.
-	 * @return string|\WP_Error Path to the temporary file or WP_Error.
-	 */
-	private function download_url_unrestricted( string $url, int $timeout ) {
-		if ( ! function_exists( 'wp_tempnam' ) ) { // Not loaded in WP-Cron, REST and front-end requests.
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		$tmp = wp_tempnam( $url );
-		if ( ! $tmp ) {
-			return new \WP_Error( 'rsl_ie_temp_file_failed', __( 'Could not create a temporary file for download.', 'import-export-by-rockstarlab' ) );
-		}
-
-		$response = wp_remote_get(
-			$url,
-			array(
-				'timeout'            => $timeout,
-				'stream'             => true,
-				'filename'           => $tmp,
-				'reject_unsafe_urls' => false,
-			)
-		);
-
-		if ( is_wp_error( $response ) ) {
-			@wp_delete_file( $tmp );
-			return $response;
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		if ( $code < 200 || $code >= 300 ) {
-			@wp_delete_file( $tmp );
-			return new \WP_Error( 'rsl_ie_download_failed', sprintf( /* translators: %d: code. */ __( 'Download failed with HTTP %d', 'import-export-by-rockstarlab' ), $code ) );
-		}
-
-		return $tmp;
 	}
 
 	/**

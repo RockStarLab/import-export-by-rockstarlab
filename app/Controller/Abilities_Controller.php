@@ -44,6 +44,7 @@ class Abilities_Controller {
 		add_filter( 'rsl_ie_sync_peer_extensions', [ \RockStarLab\ImportExport\Service\Sync_ACF_Posts::class, 'extensions' ] );
 		add_action( 'wp_abilities_api_categories_init', [ $this, 'register_categories' ] );
 		add_action( 'wp_abilities_api_init', [ $this, 'register_abilities' ] );
+		add_filter( 'wp_ability_validate_input', [ \RockStarLab\ImportExport\Abilities\Ability_Registry::class, 'explain_input_error' ], 10, 3 );
 		add_action( 'rest_api_init', [ $this, 'register_hierarchy_transport' ] );
 		add_action( 'rest_api_init', [ $this, 'register_acf_graph_transport' ] );
 	}
@@ -236,6 +237,16 @@ class Abilities_Controller {
 				}
 			);
 		}
+		$search_replace = new \RockStarLab\ImportExport\Service\Search_Replace_Service();
+		foreach ( \RockStarLab\ImportExport\Abilities\Search_Replace_Catalog::definitions() as $name => $definition ) {
+			Ability_Registry::register_workflow(
+				'rsl-ie/' . $name,
+				$definition,
+				static function ( $input = [] ) use ( $search_replace ) {
+					return $search_replace->preview( (array) $input );
+				}
+			);
+		}
 		$triggers = new \RockStarLab\ImportExport\Service\Trigger_Service();
 		foreach ( \RockStarLab\ImportExport\Abilities\Trigger_Catalog::definitions() as $name => $definition ) {
 			Ability_Registry::register_workflow(
@@ -303,6 +314,16 @@ class Abilities_Controller {
 				$definition,
 				static function ( $input = [] ) use ( $media, $name ) {
 					return $media->execute( $name, $input );
+				}
+			);
+		}
+		$site_settings = new \RockStarLab\ImportExport\Service\Site_Settings_Service();
+		foreach ( \RockStarLab\ImportExport\Abilities\Site_Settings_Catalog::definitions() as $name => $definition ) {
+			Ability_Registry::register_workflow(
+				'rsl-ie/' . $name,
+				$definition,
+				static function ( $input = [] ) use ( $site_settings, $name ) {
+					return $site_settings->execute( $name, (array) $input );
 				}
 			);
 		}

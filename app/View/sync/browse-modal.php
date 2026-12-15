@@ -56,6 +56,11 @@ defined( 'ABSPATH' ) || exit;
 							<?php esc_html_e( 'Scheduled', 'import-export-by-rockstarlab' ); ?>
 							<span class="rsl-ie-filter-count">0</span>
 						</li>
+						<li class="rsl-ie-filter-item" data-status="private">
+							<span class="dashicons dashicons-lock"></span>
+							<?php esc_html_e( 'Private', 'import-export-by-rockstarlab' ); ?>
+							<span class="rsl-ie-filter-count">0</span>
+						</li>
 					</ul>
 				</div>
 

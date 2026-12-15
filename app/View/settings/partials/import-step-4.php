@@ -99,6 +99,10 @@ defined( 'ABSPATH' ) || exit;
 				<span class="dashicons dashicons-saved" aria-hidden="true"></span>
 				<?php esc_html_e( 'Save as Template', 'import-export-by-rockstarlab' ); ?>
 			</button>
+			<button type="button" class="button-link rsl-ie-template-import-wpai" title="<?php esc_attr_e( 'Upload the .txt file of All Import > Settings > Templates > Export selected', 'import-export-by-rockstarlab' ); ?>">
+				<?php esc_html_e( 'Import WP All Import template', 'import-export-by-rockstarlab' ); ?>
+			</button>
+			<input type="file" class="rsl-ie-template-import-wpai-file" accept=".txt,.json,text/plain,application/json" hidden>
 		</div>
 		<div class="rsl-ie-template-notice" style="display:none;" role="status" aria-live="polite"></div>
 
@@ -108,6 +112,12 @@ defined( 'ABSPATH' ) || exit;
 				<span class="dashicons dashicons-admin-generic"></span>
 				<?php esc_html_e( 'Auto Map', 'import-export-by-rockstarlab' ); ?>
 			</button>
+			<?php
+			/**
+			 * Fires after the Auto Map button on the mapping step (PRO adds "Auto map with AI").
+			 */
+			do_action( 'rsl_ie_import_mapping_controls' );
+			?>
 			<button type="button" class="button rsl-ie-clear-map">
 				<span class="dashicons dashicons-dismiss"></span>
 				<?php esc_html_e( 'Clear All', 'import-export-by-rockstarlab' ); ?>

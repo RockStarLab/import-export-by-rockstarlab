@@ -8,6 +8,7 @@
 namespace RockStarLab\ImportExport\Controller;
 
 use RockStarLab\ImportExport\Service\Mapping_Template_Service;
+use RockStarLab\ImportExport\Service\Wpai_Template_Import;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,12 +22,13 @@ class Mapping_Template_Controller extends Base_Controller {
 	 */
 	protected function get_ajax_actions() {
 		return [
-			'mapping_template_list'     => [ 'callback' => 'list_templates' ],
-			'mapping_template_get'      => [ 'callback' => 'get_template' ],
-			'mapping_template_save'     => [ 'callback' => 'save_template' ],
-			'mapping_template_rename'   => [ 'callback' => 'rename_template' ],
-			'mapping_template_delete'   => [ 'callback' => 'delete_template' ],
-			'mapping_template_from_job' => [ 'callback' => 'from_job' ],
+			'mapping_template_list'        => [ 'callback' => 'list_templates' ],
+			'mapping_template_get'         => [ 'callback' => 'get_template' ],
+			'mapping_template_save'        => [ 'callback' => 'save_template' ],
+			'mapping_template_rename'      => [ 'callback' => 'rename_template' ],
+			'mapping_template_delete'      => [ 'callback' => 'delete_template' ],
+			'mapping_template_from_job'    => [ 'callback' => 'from_job' ],
+			'mapping_template_import_wpai' => [ 'callback' => 'import_wpai' ],
 		];
 	}
 
@@ -94,6 +96,26 @@ class Mapping_Template_Controller extends Base_Controller {
 				'1' === (string) $this->get_request_param( 'overwrite', '0' )
 			)
 		);
+	}
+
+	/** Create templates from an uploaded WP All Import template file (T-058). */
+	public function import_wpai() {
+		if ( ! $this->allowed() ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce and capability checked in allowed().
+		$file = isset( $_FILES['file'] ) && is_array( $_FILES['file'] ) ? $_FILES['file'] : [];
+		$tmp  = isset( $file['tmp_name'] ) && is_string( $file['tmp_name'] ) ? $file['tmp_name'] : '';
+		if ( ! isset( $file['error'] ) || UPLOAD_ERR_OK !== $file['error'] || '' === $tmp || ! is_uploaded_file( $tmp ) ) {
+			$this->send_error( new \WP_Error( 'rsl_ie_wpai_no_file', __( 'Choose the template file to upload.', 'import-export-by-rockstarlab' ) ), null, 400 );
+			return;
+		}
+		if ( filesize( $tmp ) > Wpai_Template_Import::MAX_BYTES ) {
+			/* translators: %d: size in MB. */
+			$this->send_error( new \WP_Error( 'rsl_ie_wpai_too_large', sprintf( __( 'The file is larger than %d MB.', 'import-export-by-rockstarlab' ), (int) ( Wpai_Template_Import::MAX_BYTES / 1048576 ) ) ), null, 413 );
+			return;
+		}
+		$this->respond( ( new Wpai_Template_Import() )->import( (string) file_get_contents( $tmp ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local uploaded file.
 	}
 
 	/**

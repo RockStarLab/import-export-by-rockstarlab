@@ -384,7 +384,7 @@ class Elementor_Fields {
 			if ( self::looks_like_media_url( $trimmed ) ) {
 				$attachment_id = self::import_media_from_url( $trimmed, $post_id );
 				if ( $attachment_id > 0 ) {
-					$url = wp_get_attachment_url( $attachment_id );
+					$url = ACF_Fields::sized_attachment_url( $attachment_id, $trimmed );
 					return $url ? $url : $value;
 				}
 			}
@@ -398,7 +398,8 @@ class Elementor_Fields {
 						continue;
 					}
 					$attachment_id = self::import_media_from_url( $plain, $post_id );
-					$local         = $attachment_id > 0 ? wp_get_attachment_url( $attachment_id ) : '';
+					// A resized copy (-300x200) stays resized, as in post content.
+					$local = $attachment_id > 0 ? ACF_Fields::sized_attachment_url( $attachment_id, $plain ) : '';
 					if ( $local ) {
 						$value = str_replace( $media_url, esc_url( $local ), $value );
 					}
@@ -572,50 +573,14 @@ class Elementor_Fields {
 	/**
 	 * Download a media URL to a temporary file.
 	 *
-	 * WordPress' download_url() uses safe HTTP validation and can reject local
-	 * development hosts such as *.local even when wp_remote_get() can fetch them.
+	 * Through Media_Download: unsafe hosts are refused, *.local / *.test / *.localhost only on
+	 * local or development sites.
 	 *
 	 * @param string $url Media URL.
 	 * @return string|\WP_Error Temporary filename or error.
 	 */
 	private static function download_media_url_to_temp_file( $url ) {
-		$tmp = download_url( $url );
-		if ( ! is_wp_error( $tmp ) ) {
-			return $tmp;
-		}
-
-		$response = wp_remote_get(
-			$url,
-			[
-				'timeout'            => 30,
-				'redirection'        => 5,
-				'reject_unsafe_urls' => false,
-			]
-		);
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		$body = wp_remote_retrieve_body( $response );
-		if ( $code < 200 || $code >= 300 || '' === $body ) {
-			return new \WP_Error( 'rsl_ie_media_download_failed', __( 'Could not download media URL.', 'import-export-by-rockstarlab' ) );
-		}
-
-		if ( ! function_exists( 'wp_tempnam' ) ) { // Not loaded in WP-Cron, REST and front-end requests.
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		$tmp = wp_tempnam( $url );
-		if ( ! $tmp ) {
-			return new \WP_Error( 'rsl_ie_media_temp_failed', __( 'Could not create temporary media file.', 'import-export-by-rockstarlab' ) );
-		}
-
-		if ( false === file_put_contents( $tmp, $body ) ) {
-			wp_delete_file( $tmp );
-			return new \WP_Error( 'rsl_ie_media_temp_write_failed', __( 'Could not write temporary media file.', 'import-export-by-rockstarlab' ) );
-		}
-
-		return $tmp;
+		return Media_Download::fetch( (string) $url, 30 );
 	}
 
 	/**

@@ -206,6 +206,11 @@ class Workflow_Schemas {
 		);
 		$p['row_filters_match']    = self::string( [ 'all', 'any' ] );
 		$p['date_order']           = self::string( [ 'auto', 'dmy', 'mdy' ] );
+		$p['missing_records']      = array_merge(
+			self::string( \RockStarLab\ImportExport\Service\Import_Service::MISSING_RECORDS_ACTIONS ),
+			[ 'description' => 'PRO, posts, pages, custom post types and products. What to do with items that an earlier run of the same import created and the file no longer has: keep (default, nothing changes), draft, trash, out_of_stock (products: stock 0 and out of stock, variations too) or delete (permanently, needs missing_records_confirm=true). Applies to repeat runs only (job restart, schedule, trigger); the first run of an import changes nothing. Items created by hand or by another import are never changed. A repeat run (job restart, schedule, trigger) skips the action when more than half of the import\'s items would be affected. Without PRO the request fails with rsl_ie_missing_records_unavailable.' ]
+		);
+		$p['missing_records_confirm'] = array_merge( $b, [ 'description' => 'Required true with missing_records=delete.' ] );
 		return self::object( $p );
 	}
 	/**
@@ -226,7 +231,14 @@ class Workflow_Schemas {
 		$required = [ 'file_id', 'import_type', 'mapping' ];
 		if ( $start ) {
 			$p['request_id'] = self::request_id();
-			$required[]      = 'request_id'; }
+			$required[]      = 'request_id';
+		} else {
+			// import-validate: run the whole file as a dry run (nothing is written), or continue one.
+			$p['dry_run']        = [ 'type' => 'boolean' ];
+			$p['dry_run_job_id'] = self::integer( 1 );
+			// Dry run as a repeat of this import job (restart, schedule, trigger): shows what missing_records would change.
+			$p['repeat_of'] = array_merge( self::integer( 1 ), [ 'description' => 'With dry_run=true: run as a repeat of this import job, so missing_records shows the items it would change.' ] );
+		}
 		return self::object( $p, $required );
 	}
 	/**
@@ -356,10 +368,36 @@ class Workflow_Schemas {
 			'pattern'     => '^[a-z0-9-]{0,60}$',
 			'description' => 'Also publish the finished file at a fixed public address, overwritten by every run: uploads/rsl-ie-feeds/<name>.<ext>. For product feeds that Google, Meta, Pinterest or a price site fetch by URL. Anyone with the address can read the file.',
 		];
+		// PRO with an active license: send the finished export to a web address. Free refuses these options.
+		$p['http_post_url']          = [
+			'type'        => 'string',
+			'maxLength'   => 2000,
+			'description' => 'PRO: after the export finishes, send it once by HTTP POST to this address (https; http and local addresses only on local or development sites; redirects are not followed). For a warehouse, an accounting system, Zapier, Make or n8n. The file stays available for download. Error 5xx or no answer: 3 more tries after 2, 5 and 10 seconds, then the job fails with the answer; 4xx is not repeated. An export with 0 rows sends nothing.',
+		];
+		$p['http_post_mode']         = [
+			'type'        => 'string',
+			'enum'        => [ 'file', 'json' ],
+			'description' => 'PRO, with http_post_url. file (default): multipart/form-data with the export file in the field "file" (up to 20 MB) and the fields job_id, type, count. json: application/json {"job_id","type","count","part","last","rows":[...]}; rows have the columns of the file; a large export goes in parts of up to 500 rows or 5 MB, part counts from 1 and last is true on the final part.',
+		];
+		$p['http_post_header']       = [
+			'type'        => 'string',
+			'pattern'     => '^[A-Za-z0-9-]{0,64}$',
+			'description' => 'PRO, with http_post_url: name of a header for authorization, for example Authorization or X-Api-Key.',
+		];
+		$p['http_post_header_value'] = [
+			'type'        => 'string',
+			'maxLength'   => 4096,
+			'description' => 'PRO, with http_post_header: its value, for example "Bearer <token>". Stored encrypted on the site and never returned: jobs, the Jobs Log, abilities and the settings file do not show it. A repeated run of the job reuses the stored value.',
+		];
 		$p['link_scope'] = [
 			'type'        => 'string',
 			'enum'        => [ 'external', 'internal', 'all' ],
 			'description' => 'Links in Content export: external links (default), internal links or all.',
+		];
+		$p['link_source'] = [
+			'type'        => 'string',
+			'enum'        => [ 'links', 'images', 'all' ],
+			'description' => 'Links in Content export: a tags (links, default), img tags in the content (images: src as link_url, alt as link_text, attachment_id when the file is in the Media Library) or both.',
 		];
 		$p['variation_rows'] = [
 			'type'        => 'boolean',
@@ -468,6 +506,19 @@ class Workflow_Schemas {
 				'error'  => self::string(),
 			],
 			[ 'status' ]
+		);
+		// Exports sent to an add-on destination (PRO: HTTP POST to a web address).
+		$p['destinations'] = self::items(
+			self::object(
+				[
+					'destination' => self::string(),
+					'status'      => self::string( [ 'sent', 'failed', 'skipped' ] ),
+					'code'        => self::integer(),
+					'message'     => self::string(),
+				],
+				[ 'destination', 'status' ]
+			),
+			10
 		);
 		return self::object( $p, $required );
 	}

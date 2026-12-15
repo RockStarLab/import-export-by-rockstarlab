@@ -57,6 +57,7 @@ function rsl_ie_uninstall_site() {
 	delete_option( 'rsl_ie_review_dismissed' );
 	delete_option( 'rsl_ie_agent_pointer_dismissed' );
 	delete_option( 'rsl_ie_install_date' );
+	delete_option( 'rsl_ie_connection_settings' );
 	// Mapping templates, job notifications and event triggers.
 	foreach ( [ 'rsl_ie_mapping_templates', 'rsl_ie_notifications', 'rsl_ie_notifications_state', 'rsl_ie_notifications_log', 'rsl_ie_notifications_retries', 'rsl_ie_notifications_lock', 'rsl_ie_triggers', 'rsl_ie_triggers_log' ] as $rsl_ie_option ) {
 		delete_option( $rsl_ie_option );

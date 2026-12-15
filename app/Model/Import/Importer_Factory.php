@@ -77,6 +77,34 @@ class Importer_Factory {
 	}
 
 	/**
+	 * Whether the importer of a type declares dry run support (see Dry_Run_Importer).
+	 *
+	 * An importer that does not know the flag would import for real, so anything else is false:
+	 * unknown types, importers without the interface, and subclasses that did not opt in.
+	 *
+	 * @param string $type Importer type.
+	 * @return bool
+	 */
+	public static function supports_dry_run( $type ) {
+		$map  = self::get_importer_map();
+		$type = strtolower( trim( (string) $type ) );
+		if ( ! isset( $map[ $type ] ) || ! is_string( $map[ $type ] ) || ! class_exists( $map[ $type ] ) || ! is_subclass_of( $map[ $type ], Dry_Run_Importer::class ) ) {
+			return false;
+		}
+		$importer = new $map[ $type ]( 0 );
+		return true === $importer->supports_dry_run();
+	}
+
+	/**
+	 * Import types whose importer supports a dry run.
+	 *
+	 * @return string[]
+	 */
+	public static function dry_run_types() {
+		return array_values( array_filter( self::get_available_importers(), [ __CLASS__, 'supports_dry_run' ] ) );
+	}
+
+	/**
 	 * Get list of available importers
 	 *
 	 * @return array Array of importer types

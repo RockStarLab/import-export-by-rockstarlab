@@ -257,6 +257,26 @@ class Job extends Model {
 	}
 
 	/**
+	 * Get the newest unfinished job of a user.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $type    Job type: import or export.
+	 * @return object|null
+	 */
+	public function get_unfinished_for_user( $user_id, $type ) {
+		global $wpdb;
+
+		return $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Live status of the plugin's own jobs table.
+			$wpdb->prepare(
+				"SELECT id, job_name, status, data_type FROM %i WHERE user_id = %d AND type = %s AND status IN ('pending','processing','paused') AND data_type NOT IN ('media_sync','ai_url','content_update') ORDER BY id DESC LIMIT 1",
+				$this->get_table_name(),
+				(int) $user_id,
+				$type
+			)
+		);
+	}
+
+	/**
 	 * Get jobs by status
 	 *
 	 * @param string $status Status to filter by: pending, processing, completed, failed, etc.

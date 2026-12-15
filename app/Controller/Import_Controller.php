@@ -10,6 +10,8 @@
 namespace RockStarLab\ImportExport\Controller;
 
 use RockStarLab\ImportExport\Service\Import_Service;
+use RockStarLab\ImportExport\Service\Job_Log;
+use RockStarLab\ImportExport\Service\Pre_Import_Backup;
 use RockStarLab\ImportExport\Helper\ACF_Fields;
 
 defined( 'ABSPATH' ) || exit;
@@ -29,10 +31,17 @@ class Import_Controller extends Base_Controller {
 			'import_process_batch' => [ 'callback' => 'process_batch' ],
 			'import_get_progress'  => [ 'callback' => 'get_progress' ],
 			'import_cancel'        => [ 'callback' => 'cancel_import' ],
+			'import_backup_start'  => [ 'callback' => 'backup_start' ],
+			'import_backup_status' => [ 'callback' => 'backup_status' ],
+			'import_backup_cancel' => [ 'callback' => 'backup_cancel' ],
+			'import_dry_run_start'  => [ 'callback' => 'dry_run_start' ],
+			'import_dry_run_batch'  => [ 'callback' => 'dry_run_batch' ],
+			'import_dry_run_cancel' => [ 'callback' => 'dry_run_cancel' ],
 			'get_acf_fields'       => [ 'callback' => 'get_acf_fields' ],
 			'get_yoast_fields'     => [ 'callback' => 'get_yoast_fields' ],
 			'get_rank_math_fields' => [ 'callback' => 'get_rank_math_fields' ],
 			'get_events_calendar_fields' => [ 'callback' => 'get_events_calendar_fields' ],
+			'get_field_provider_fields'  => [ 'callback' => 'get_field_provider_fields' ],
 			'get_elementor_fields' => [ 'callback' => 'get_elementor_fields' ],
 			'get_database_tables'  => [ 'callback' => 'get_database_tables' ],
 			'get_table_columns'    => [ 'callback' => 'get_table_columns' ],
@@ -98,6 +107,23 @@ class Import_Controller extends Base_Controller {
 			$this->send_error( $verification, null, 403 );
 			return;
 		}
+		// Wizard only: the checkbox "Back up before import". Not part of the import request,
+		// so schedules, triggers, restarts and templates never repeat the backup.
+		$wants_backup = $this->get_request_param( 'backup_before_import', '' );
+		if ( '' !== $wants_backup && Pre_Import_Backup::state()['available'] ) {
+			Pre_Import_Backup::remember( '1' === $wants_backup );
+		}
+		$backup    = null;
+		$backup_id = (string) $this->get_request_param( 'backup_job_id', '' );
+		if ( '' !== $backup_id ) {
+			// The import starts only with a backup that its plugin confirmed as finished.
+			$backup = Pre_Import_Backup::claim( (string) $this->get_request_param( 'backup_provider', '' ), $backup_id );
+			if ( is_wp_error( $backup ) ) {
+				$data = $backup->get_error_data();
+				$this->send_error( $backup, null, is_array( $data ) ? ( $data['status'] ?? 409 ) : 409 );
+				return;
+			}
+		}
 		$result = ( new Import_Service() )->start(
 			[
 				'file_path'   => $this->get_request_param( 'file_path' ),
@@ -109,16 +135,145 @@ class Import_Controller extends Base_Controller {
 				'format'      => $this->get_request_param( 'format', 'csv' ),
 				'delimiter'   => $this->get_import_delimiter(),
 				'encoding'    => (string) $this->get_request_param( 'encoding', 'auto' ),
+			],
+			0,
+			$backup ? $backup : []
+		);
+		if ( is_wp_error( $result ) ) {
+			if ( $backup ) {
+				// Nothing was imported: the same backup still covers the next attempt.
+				Pre_Import_Backup::release( $backup['provider'], $backup_id );
+			}
+			$data = $result->get_error_data();
+			$this->send_error( $result, null, is_array( $data ) ? ( $data['status'] ?? 400 ) : 400 );
+			return;
+		}
+		if ( $backup ) {
+			Job_Log::write( (int) $result['job_id'], 'info', Pre_Import_Backup::log_line( $backup ) );
+			$result['backup'] = $backup;
+		}
+		$this->send_success( $result, __( 'Import started successfully', 'import-export-by-rockstarlab' ) );
+	}
+
+	/**
+	 * Start the backup before an import (wizard checkbox).
+	 */
+	public function backup_start() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return;
+		}
+		$this->send_backup_result(
+			Pre_Import_Backup::start(
+				(string) $this->get_request_param( 'import_type', '' ),
+				$this->get_request_array( 'options' ),
+				$this->get_request_array( 'mapping' )
+			)
+		);
+	}
+
+	/**
+	 * Progress of the backup before an import.
+	 */
+	public function backup_status() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return;
+		}
+		$this->send_backup_result( Pre_Import_Backup::status( (string) $this->get_request_param( 'provider', '' ), (string) $this->get_request_param( 'backup_job_id', '' ) ) );
+	}
+
+	/**
+	 * Cancel the backup before an import.
+	 */
+	public function backup_cancel() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return;
+		}
+		$this->send_backup_result( Pre_Import_Backup::cancel( (string) $this->get_request_param( 'provider', '' ), (string) $this->get_request_param( 'backup_job_id', '' ) ) );
+	}
+
+	/**
+	 * Send a backup operation response.
+	 *
+	 * @param array|\WP_Error $result Result.
+	 */
+	private function send_backup_result( $result ) {
+		if ( is_wp_error( $result ) ) {
+			$data   = $result->get_error_data();
+			$status = is_array( $data ) ? ( $data['status'] ?? 409 ) : 409;
+			$this->send_error( $result, null, 'updraft_access_denied' === $result->get_error_code() ? 403 : $status );
+			return;
+		}
+		$this->send_success( $result );
+	}
+
+
+	/**
+	 * Start a dry run with the same request as start_import().
+	 */
+	public function dry_run_start() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return;
+		}
+		$result = ( new Import_Service() )->dry_run_start(
+			[
+				'file_path'   => $this->get_request_param( 'file_path' ),
+				'file_id'     => $this->get_request_param( 'file_id', '' ),
+				'import_type' => $this->get_request_param( 'import_type' ),
+				'mapping'     => $this->get_request_array( 'mapping' ),
+				'options'     => $this->get_request_array( 'options' ),
+				'format'      => $this->get_request_param( 'format', 'csv' ),
+				'delimiter'   => $this->get_import_delimiter(),
+				'encoding'    => (string) $this->get_request_param( 'encoding', 'auto' ),
 			]
 		);
+		$this->send_dry_run_result( $result );
+	}
+
+	/**
+	 * Run the next batch of a dry run.
+	 */
+	public function dry_run_batch() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return;
+		}
+		$this->send_dry_run_result( ( new Import_Service() )->dry_run_batch( (int) $this->get_request_param( 'job_id' ) ) );
+	}
+
+	/**
+	 * Cancel a dry run.
+	 */
+	public function dry_run_cancel() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return;
+		}
+		$this->send_dry_run_result( ( new Import_Service() )->dry_run_cancel( (int) $this->get_request_param( 'job_id' ) ) );
+	}
+
+	/**
+	 * Send a dry run response.
+	 *
+	 * @param array|\WP_Error $result Result.
+	 */
+	private function send_dry_run_result( $result ) {
 		if ( is_wp_error( $result ) ) {
 			$data = $result->get_error_data();
 			$this->send_error( $result, null, is_array( $data ) ? ( $data['status'] ?? 400 ) : 400 );
 			return;
 		}
-		$this->send_success( $result, __( 'Import started successfully', 'import-export-by-rockstarlab' ) );
+		$this->send_success( $result );
 	}
-
 
 	/**
 	 * Preserve the CSV tab separator after the authenticated request check.
@@ -280,6 +435,35 @@ class Import_Controller extends Base_Controller {
 				'group'  => \RockStarLab\ImportExport\Service\Pods_Fields::import_fields( $post_type ) ? 'Pods' : '',
 			]
 		);
+	}
+
+	/**
+	 * Fields of field plugins (Meta Box, …) for step 4 of the import and step 3 of the export,
+	 * grouped by plugin and field group.
+	 */
+	public function get_field_provider_fields() {
+		$verification = $this->verify_request();
+		if ( is_wp_error( $verification ) ) {
+			$this->send_error( $verification, null, 403 );
+			return;
+		}
+		$object_type = sanitize_key( (string) $this->get_request_param( 'object_type', 'post', 'post' ) );
+		$subtype     = sanitize_key( (string) $this->get_request_param( 'subtype', '', 'post' ) );
+		if ( ! in_array( $object_type, [ 'post', 'term', 'user' ], true ) ) {
+			$this->send_success( [ 'groups' => [] ] );
+			return;
+		}
+		$groups = \RockStarLab\ImportExport\Service\Field_Providers::field_groups(
+			[
+				'object_type' => $object_type,
+				'subtype'     => $subtype,
+			]
+		);
+		if ( is_wp_error( $groups ) ) {
+			$this->send_error( $groups, null, 403 );
+			return;
+		}
+		$this->send_success( [ 'groups' => $groups ] );
 	}
 
 	/**
