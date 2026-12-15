@@ -158,6 +158,11 @@ const ContentSyncModule = {
 		const $ = jQuery;
 		const $tbody = $( '#rsl-ie-sites-list' );
 		$tbody.empty();
+		// Full connection data for the edit form (add-on fields such as automatic push).
+		this.sites = {};
+		( sites || [] ).forEach( ( site ) => {
+			this.sites[ site.id ] = site;
+		} );
 
 		if ( ! sites || sites.length === 0 ) {
 			$tbody.html( `
@@ -184,10 +189,23 @@ const ContentSyncModule = {
 				: window.rslIeData.i18n.never ||
 				  __( 'Never', 'import-export-by-rockstarlab' );
 
+			// Short lines from add-ons (PRO: "Auto push: Posts, Pages" or why it is paused).
+			const notes = ( Array.isArray( site.notes ) ? site.notes : [] )
+				.map(
+					( note ) =>
+						`<div class="rsl-ie-site-note rsl-ie-site-note-${ this.escapeHtml(
+							String( note.type || 'info' )
+						) }">${ this.escapeHtml(
+							String( note.text || '' )
+						) }</div>`
+				)
+				.join( '' );
+
 			const row = `
 				<tr data-site-id="${ site.id }">
 					<td class="column-name">
 						<strong>${ this.escapeHtml( site.name ) }</strong>
+						${ notes }
 					</td>
 					<td class="column-url">
 						<a href="${ this.escapeHtml(
@@ -283,6 +301,8 @@ const ContentSyncModule = {
 			.find( '.required' )
 			.show();
 		this.hideModalNotice();
+		// Add-on fields fill themselves for a new connection.
+		$( document ).trigger( 'rsl-ie-connection-modal', [ null ] );
 		$( '#rsl-ie-site-modal' ).show();
 	},
 
@@ -320,6 +340,10 @@ const ContentSyncModule = {
 			.find( '.required' )
 			.hide();
 		this.hideModalNotice();
+		// Add-on fields (PRO: automatic push) fill themselves from the saved connection.
+		$( document ).trigger( 'rsl-ie-connection-modal', [
+			( this.sites && this.sites[ siteId ] ) || null,
+		] );
 		$( '#rsl-ie-site-modal' ).show();
 	},
 
@@ -362,6 +386,20 @@ const ContentSyncModule = {
 			remote_url: $( '#rsl-ie-site-url' ).val(),
 			direction: 'bidirectional', // Always bidirectional
 		};
+
+		// Add-on fields (PRO: automatic push): "group[key]" and "group[list][]" names.
+		$( '#rsl-ie-connection-extra-fields' )
+			.find( ':input' )
+			.filter( ':enabled' )
+			.serializeArray()
+			.forEach( ( field ) => {
+				if ( field.name.endsWith( '[]' ) ) {
+					const key = field.name.slice( 0, -2 );
+					data[ key ] = ( data[ key ] || [] ).concat( field.value );
+				} else {
+					data[ field.name ] = field.value;
+				}
+			} );
 
 		// Get API key value
 		const apiKey = $( '#rsl-ie-site-api-key' ).val();

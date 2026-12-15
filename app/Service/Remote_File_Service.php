@@ -25,6 +25,12 @@ class Remote_File_Service {
 	/** Supported protocols. */
 	const PROTOCOLS = array( 'ftp', 'ftps', 'sftp' );
 
+	/** Longest server name. */
+	const LABEL_MAX = 60;
+
+	/** Seconds to wait for a server to answer when connecting. */
+	const CONNECT_TIMEOUT = 8;
+
 	/**
 	 * Whether a source or destination points at a saved server.
 	 *
@@ -113,8 +119,9 @@ class Remote_File_Service {
 			return self::error( 'remote_protocol_invalid', __( 'Choose FTP, FTPS or SFTP.', 'import-export-by-rockstarlab' ) );
 		}
 		$host = strtolower( trim( (string) ( $input['host'] ?? '' ) ) );
-		$host = preg_replace( '#^[a-z]+://#', '', $host );
-		$host = rtrim( (string) $host, '/' );
+		if ( preg_match( '#^[a-z][a-z0-9+.\-]*://#', $host ) || false !== strpos( $host, '/' ) ) {
+			return self::error( 'remote_host_invalid', __( 'Enter only the server name, without http:// or a path, e.g. ftp.example.com.', 'import-export-by-rockstarlab' ) );
+		}
 		if ( '' === $host || ! preg_match( '/^[a-z0-9.\-]+$|^\[[0-9a-f:]+\]$/', $host ) ) {
 			return self::error( 'remote_host_invalid', __( 'Enter the server name, e.g. ftp.example.com.', 'import-export-by-rockstarlab' ) );
 		}
@@ -126,11 +133,22 @@ class Remote_File_Service {
 		}
 		$password = (string) ( $input['password'] ?? '' );
 		$secret   = '' !== $password ? self::encrypt( $password ) : ( $existing['password'] ?? '' );
-		if ( '' === $secret ) {
+		// A settings file is untrusted: when it points a saved server at another protocol, host,
+		// port or user, the saved password is dropped instead of being sent to the new address.
+		if ( '' === $password && $existing && ! empty( $input['password_later'] ) && self::endpoint_changed( $existing, $protocol, $host, $port, $user ) ) {
+			$secret = '';
+		}
+		// Servers from a settings file arrive without a password (password_later); the Servers
+		// screen marks them and asks for it, and connections fail with a clear message until then.
+		if ( '' === $secret && empty( $input['password_later'] ) ) {
 			return self::error( 'remote_password_missing', __( 'Enter the password.', 'import-export-by-rockstarlab' ) );
 		}
-		$label                = trim( sanitize_text_field( (string) ( $input['label'] ?? '' ) ) );
-		$server               = array(
+		$label  = trim( sanitize_text_field( (string) ( $input['label'] ?? '' ) ) );
+		if ( ( function_exists( 'mb_strlen' ) ? mb_strlen( $label ) : strlen( $label ) ) > self::LABEL_MAX ) {
+			/* translators: %d: maximum number of characters. */
+			return self::error( 'remote_label_too_long', sprintf( __( 'The server name can have at most %d characters.', 'import-export-by-rockstarlab' ), self::LABEL_MAX ) );
+		}
+		$server = [
 			'id'          => $existing ? $existing['id'] : strtolower( wp_generate_password( 12, false, false ) ),
 			'label'       => '' !== $label ? $label : $host,
 			'protocol'    => $protocol,
@@ -147,6 +165,23 @@ class Remote_File_Service {
 		$all[ $server['id'] ] = $server;
 		update_option( self::OPTION, $all, false );
 		return self::public_view( $server );
+	}
+
+	/**
+	 * Whether a server would connect somewhere else (protocol, host, port or user changed).
+	 *
+	 * @param array  $server   Saved server.
+	 * @param string $protocol New protocol.
+	 * @param string $host     New host.
+	 * @param int    $port     New port.
+	 * @param string $user     New user name.
+	 * @return bool
+	 */
+	public static function endpoint_changed( array $server, $protocol, $host, $port, $user ) {
+		return (string) ( $server['protocol'] ?? '' ) !== (string) $protocol
+			|| strtolower( (string) ( $server['host'] ?? '' ) ) !== strtolower( (string) $host )
+			|| (int) ( $server['port'] ?? 0 ) !== (int) $port
+			|| (string) ( $server['username'] ?? '' ) !== (string) $user;
 	}
 
 	/**
@@ -329,6 +364,9 @@ class Remote_File_Service {
 	 * @return mixed
 	 */
 	private function with_connection( array $server, callable $callback ) {
+		if ( '' === (string) ( $server['password'] ?? '' ) ) {
+			return self::error( 'remote_password_needed', __( 'This server has no password yet: settings files do not carry passwords. Enter the password on the Servers screen.', 'import-export-by-rockstarlab' ), 409 );
+		}
 		$password = self::decrypt( $server['password'] );
 		if ( '' === $password ) {
 			return self::error( 'remote_password_unreadable', __( 'The saved password could not be read (the site keys may have changed). Enter the password again.', 'import-export-by-rockstarlab' ), 409 );
@@ -426,14 +464,8 @@ class Remote_File_Service {
 		);
 	}
 
-	/**
-	 * Encryption key derived from the site's secret keys.
-	 *
-	 * @return string
-	 */
-	private static function key() {
-		return hash( 'sha256', wp_salt( 'auth' ) . '|rsl-ie-remote-servers', true );
-	}
+	/** Key purpose of the saved server passwords (Secret_Box). */
+	const SECRET_PURPOSE = 'rsl-ie-remote-servers';
 
 	/**
 	 * Encrypt a password for the options table.
@@ -442,17 +474,7 @@ class Remote_File_Service {
 	 * @return string
 	 */
 	private static function encrypt( $plain ) {
-		if ( function_exists( 'sodium_crypto_secretbox' ) ) {
-			$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
-			return 's1:' . base64_encode( $nonce . sodium_crypto_secretbox( $plain, $nonce, self::key() ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Binary ciphertext.
-		}
-		if ( function_exists( 'openssl_encrypt' ) ) {
-			$iv  = random_bytes( 16 );
-			$enc = openssl_encrypt( $plain, 'aes-256-cbc', self::key(), OPENSSL_RAW_DATA, $iv );
-			$mac = hash_hmac( 'sha256', $iv . $enc, self::key(), true );
-			return 'o1:' . base64_encode( $iv . $mac . $enc ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Binary ciphertext.
-		}
-		return 'p0:' . base64_encode( $plain ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- No crypto extension available.
+		return \RockStarLab\ImportExport\Helper\Secret_Box::encrypt( $plain, self::SECRET_PURPOSE );
 	}
 
 	/**
@@ -462,27 +484,7 @@ class Remote_File_Service {
 	 * @return string
 	 */
 	private static function decrypt( $stored ) {
-		$stored = (string) $stored;
-		$data   = base64_decode( substr( $stored, 3 ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Binary ciphertext.
-		if ( false === $data ) {
-			return '';
-		}
-		$prefix = substr( $stored, 0, 3 );
-		if ( 's1:' === $prefix && function_exists( 'sodium_crypto_secretbox_open' ) && strlen( $data ) > SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
-			$plain = sodium_crypto_secretbox_open( substr( $data, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), substr( $data, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ), self::key() );
-			return false === $plain ? '' : $plain;
-		}
-		if ( 'o1:' === $prefix && function_exists( 'openssl_decrypt' ) && strlen( $data ) > 48 ) {
-			$iv  = substr( $data, 0, 16 );
-			$mac = substr( $data, 16, 32 );
-			$enc = substr( $data, 48 );
-			if ( ! hash_equals( $mac, hash_hmac( 'sha256', $iv . $enc, self::key(), true ) ) ) {
-				return '';
-			}
-			$plain = openssl_decrypt( $enc, 'aes-256-cbc', self::key(), OPENSSL_RAW_DATA, $iv );
-			return false === $plain ? '' : $plain;
-		}
-		return 'p0:' === $prefix ? $data : '';
+		return \RockStarLab\ImportExport\Helper\Secret_Box::decrypt( $stored, self::SECRET_PURPOSE );
 	}
 
 	/**

@@ -174,16 +174,23 @@ class Sync_Peer_Policy {
 	}
 
 	/**
-	 * Available post types for legacy "any" browsing.
+	 * Post types a Content Sync list may show: types with an admin screen, plus the requested type.
 	 *
+	 * @param string $requested Post type the list asks for by name.
 	 * @return array
 	 */
-	public static function browsable_types() {
+	public static function browsable_types( $requested = '' ) {
 		$types = [];
 		foreach ( get_post_types( [ 'show_ui' => true ] ) as $type ) {
 			if ( ! is_wp_error( self::post( $type, 'sync_push' ) ) ) {
 				$types[] = $type; }
 		}
+		// A plugin type without an admin screen (Contact Form 7 forms) can be pushed and pulled by ID,
+		// so a list that asks for it by name shows it too. Core internal types stay out.
+		$requested = (string) $requested;
+		$object    = '' !== $requested && 'any' !== $requested ? get_post_type_object( $requested ) : null;
+		if ( $object && ! $object->_builtin && ! in_array( $requested, $types, true ) && ! is_wp_error( self::post( $requested, 'sync_push' ) ) ) {
+			$types[] = $requested; }
 		return $types ? $types : [ '__rsl_ie_denied' ];
 	}
 

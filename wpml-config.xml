@@ -41,6 +41,10 @@
 		<custom-field action="ignore">_rsl_ie_pending_acf_refs</custom-field>
 		<custom-field action="ignore">_rsl_ie_import_job_id</custom-field>
 		<custom-field action="ignore">_rsl_ie_import_job_action</custom-field>
+		<custom-field action="ignore">_rsl_ie_import_history</custom-field>
+		<custom-field action="ignore">_rsl_ie_import_row</custom-field>
+		<!-- The import that created the item: a copied mark would put the translation under "Records not in the file". -->
+		<custom-field action="ignore">_rsl_ie_import_origin</custom-field>
 		<custom-field action="ignore">_rsl_ie_chunk_sideload_complete</custom-field>
 		<custom-field action="ignore">_rsl_ie_imported_images</custom-field>
 		<custom-field action="ignore">_rsl_ie_type_inferred</custom-field>

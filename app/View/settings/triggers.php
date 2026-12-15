@@ -22,6 +22,11 @@ $rsl_ie_events = [
 	'woo_order_created' => __( 'A WooCommerce order is created', 'import-export-by-rockstarlab' ),
 	'file_changed'      => __( 'The import file at its URL changes', 'import-export-by-rockstarlab' ),
 ];
+// Events of active add-ons: listed in the table; in the form only when the add-on offers them.
+$rsl_ie_extra = isset( $data['rsl_ie_extra'] ) && is_array( $data['rsl_ie_extra'] ) ? $data['rsl_ie_extra'] : [];
+foreach ( $rsl_ie_extra as $rsl_ie_key => $rsl_ie_def ) {
+	$rsl_ie_events[ $rsl_ie_key ] = $rsl_ie_def['label'];
+}
 $rsl_ie_reasons = [
 	'webhook'      => __( 'Webhook', 'import-export-by-rockstarlab' ),
 	'webhook_file' => __( 'Webhook with a file URL', 'import-export-by-rockstarlab' ),
@@ -83,7 +88,19 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 						<?php if ( 'post_published' === $rsl_ie_t['event'] ) : ?>
 							<br><span class="description"><?php echo esc_html( implode( ', ', array_map( static fn( $pt ) => isset( $rsl_ie_ptypes[ $pt ] ) ? $rsl_ie_ptypes[ $pt ]->labels->name : $pt, $rsl_ie_t['post_types'] ) ) ); ?></span>
 						<?php endif; ?>
-						<?php if ( in_array( $rsl_ie_t['event'], [ 'post_published', 'woo_order_created' ], true ) && $rsl_ie_t['delay'] ) : ?>
+						<?php
+						/**
+						 * One line under the event of an add-on trigger, such as its settings.
+						 *
+						 * @param string $summary Text, empty for none.
+						 * @param array  $trigger Trigger (public view).
+						 */
+						$rsl_ie_summary = isset( $rsl_ie_extra[ $rsl_ie_t['event'] ] ) ? (string) apply_filters( 'rsl_ie_trigger_event_summary', '', $rsl_ie_t ) : '';
+						?>
+						<?php if ( '' !== $rsl_ie_summary ) : ?>
+							<br><span class="description rsl-ie-trigger-summary"><?php echo esc_html( $rsl_ie_summary ); ?></span>
+						<?php endif; ?>
+						<?php if ( ( in_array( $rsl_ie_t['event'], [ 'post_published', 'woo_order_created' ], true ) || isset( $rsl_ie_extra[ $rsl_ie_t['event'] ] ) ) && $rsl_ie_t['delay'] ) : ?>
 							<br><span class="description">
 							<?php
 							$rsl_ie_wait = $rsl_ie_t['delay'] >= 60 && 0 === $rsl_ie_t['delay'] % 60
@@ -109,6 +126,9 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 						<span class="rsl-ie-trigger-status rsl-ie-trigger-status--<?php echo esc_attr( $rsl_ie_t['status'] ); ?>"><?php echo esc_html( 'active' === $rsl_ie_t['status'] ? __( 'Active', 'import-export-by-rockstarlab' ) : __( 'Paused', 'import-export-by-rockstarlab' ) ); ?></span>
 						<?php if ( $rsl_ie_t['pending'] ) : ?>
 							<br><span class="description"><?php esc_html_e( 'Run queued', 'import-export-by-rockstarlab' ); ?></span>
+						<?php endif; ?>
+						<?php if ( '' !== $rsl_ie_t['last_result'] && 'started' !== $rsl_ie_t['last_result'] && __( 'Started a job', 'import-export-by-rockstarlab' ) !== $rsl_ie_t['last_result'] ) : ?>
+							<br><span class="description rsl-ie-trigger-last-result"><?php echo esc_html( $rsl_ie_t['last_result'] ); ?></span>
 						<?php endif; ?>
 					</td>
 					<td>
@@ -181,13 +201,20 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 					<fieldset class="rsl-ie-trigger-events">
 						<?php foreach ( $rsl_ie_events as $rsl_ie_key => $rsl_ie_label ) : ?>
 							<?php
-							$rsl_ie_off = ( 'woo_order_created' === $rsl_ie_key && ! $data['rsl_ie_woo'] ) || ( 'file_changed' === $rsl_ie_key && ! $rsl_ie_has_url );
+							$rsl_ie_add = $rsl_ie_extra[ $rsl_ie_key ] ?? null;
+							if ( $rsl_ie_add && ! $rsl_ie_add['form'] ) {
+								continue;
+							}
+							$rsl_ie_off = ( 'woo_order_created' === $rsl_ie_key && ! $data['rsl_ie_woo'] ) || ( 'file_changed' === $rsl_ie_key && ! $rsl_ie_has_url ) || ( $rsl_ie_add && is_wp_error( $rsl_ie_add['available'] ) );
+							$rsl_ie_wait = in_array( $rsl_ie_key, [ 'post_published', 'woo_order_created' ], true ) || $rsl_ie_add;
 							?>
-							<label><input type="radio" name="event" value="<?php echo esc_attr( $rsl_ie_key ); ?>" <?php checked( 'webhook', $rsl_ie_key ); ?> <?php disabled( $rsl_ie_off ); ?>> <?php echo esc_html( $rsl_ie_label ); ?>
+							<label><input type="radio" name="event" value="<?php echo esc_attr( $rsl_ie_key ); ?>" data-wait="<?php echo $rsl_ie_wait ? '1' : '0'; ?>" <?php checked( 'webhook', $rsl_ie_key ); ?> <?php disabled( $rsl_ie_off ); ?>> <?php echo esc_html( $rsl_ie_label ); ?>
 							<?php if ( 'woo_order_created' === $rsl_ie_key && ! $data['rsl_ie_woo'] ) : ?>
 								<span class="description"><?php esc_html_e( '(WooCommerce is not active)', 'import-export-by-rockstarlab' ); ?></span>
 							<?php elseif ( 'file_changed' === $rsl_ie_key && ! $rsl_ie_has_url ) : ?>
 								<span class="description"><?php esc_html_e( '(needs an import from a URL)', 'import-export-by-rockstarlab' ); ?></span>
+							<?php elseif ( $rsl_ie_add && is_wp_error( $rsl_ie_add['available'] ) ) : ?>
+								<span class="description">(<?php echo esc_html( $rsl_ie_add['available']->get_error_message() ); ?>)</span>
 							<?php endif; ?>
 							</label><br>
 						<?php endforeach; ?>
@@ -213,6 +240,15 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 					<p class="description"><?php esc_html_e( 'Only for "A post is published". Posts created by the plugin\'s own imports do not start a trigger.', 'import-export-by-rockstarlab' ); ?></p>
 				</td>
 			</tr>
+			<?php
+			/**
+			 * Form rows of add-on events. Give each row class "rsl-ie-trigger-event-fields" and
+			 * data-event="<event>" (shown only for that event), and name fields settings[<event>][...].
+			 *
+			 * @param array $events Add-on events (key => label, available, form).
+			 */
+			do_action( 'rsl_ie_trigger_form_fields', $rsl_ie_extra );
+			?>
 			<tr class="rsl-ie-trigger-delay">
 				<th scope="row"><label for="rsl-ie-trigger-delay"><?php esc_html_e( 'Wait', 'import-export-by-rockstarlab' ); ?></label></th>
 				<td>
@@ -248,7 +284,7 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 					<td><?php echo esc_html( $rsl_ie_reasons[ $rsl_ie_e['reason'] ] ?? $rsl_ie_e['reason'] ); ?></td>
 					<td>
 						<?php if ( $rsl_ie_e['ok'] ) : ?>
-							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rsl-ie-jobs-log' ) ); ?>">
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rsl-ie-jobs-log&job_id=' . (int) $rsl_ie_e['job_id'] ) ); ?>">
 							<?php
 							/* translators: %d: job ID. */
 							echo esc_html( sprintf( __( 'Started job #%d', 'import-export-by-rockstarlab' ), $rsl_ie_e['job_id'] ) );
@@ -266,7 +302,7 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 								'rsl_ie_trigger_file_http'        => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
 							);
 							?>
-							<span class="rsl-ie-trigger-skip"><?php echo esc_html( $rsl_ie_skip_labels[ $rsl_ie_e['detail'] ] ?? str_replace( [ 'rsl_ie_trigger_', 'rsl_ie_', '_' ], [ '', '', ' ' ], $rsl_ie_e['detail'] ) ); ?></span>
+							<span class="rsl-ie-trigger-skip"><?php echo esc_html( $rsl_ie_skip_labels[ $rsl_ie_e['detail'] ] ?? \RockStarLab\ImportExport\Service\Trigger_Service::result_label( (string) $rsl_ie_e['detail'] ) ); ?></span>
 						<?php endif; ?>
 					</td>
 				</tr>
@@ -284,7 +320,13 @@ wp_print_inline_script_tag(
 	function sync() {
 		var ev = ( form.querySelector( 'input[name="event"]:checked' ) || {} ).value;
 		form.querySelector( '.rsl-ie-trigger-post-types' ).style.display = 'post_published' === ev ? '' : 'none';
-		form.querySelector( '.rsl-ie-trigger-delay' ).style.display = ( 'post_published' === ev || 'woo_order_created' === ev ) ? '' : 'none';
+		var radio = form.querySelector( 'input[name="event"]:checked' );
+		form.querySelector( '.rsl-ie-trigger-delay' ).style.display = radio && '1' === radio.getAttribute( 'data-wait' ) ? '' : 'none';
+		Array.prototype.forEach.call( form.querySelectorAll( '.rsl-ie-trigger-event-fields' ), function ( row ) {
+			var on = row.getAttribute( 'data-event' ) === ev;
+			row.style.display = on ? '' : 'none';
+			Array.prototype.forEach.call( row.querySelectorAll( 'input, select, textarea' ), function ( f ) { f.disabled = ! on; } );
+		} );
 		var src = form.querySelector( '#rsl-ie-trigger-source' );
 		var opt = src.options[ src.selectedIndex ];
 		var imp = opt && 'import' === opt.getAttribute( 'data-type' );

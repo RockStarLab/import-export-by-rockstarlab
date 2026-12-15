@@ -505,6 +505,7 @@ class Migration_Service {
 		if ( ! $manifest ) {
 			$zip->close();
 			return $this->error( 'zip_write', 500 ); }
+		// Only these fields: plugins up to 2.3.23 reject any other manifest field (see Migration_Package_Service::FORMAT_VERSION).
 		$header = '{"version":"1.0","created_at":' . wp_json_encode( current_time( 'mysql' ) ) . ',"steps":[';
 		$count  = 0;
 		$files  = new File_Service();

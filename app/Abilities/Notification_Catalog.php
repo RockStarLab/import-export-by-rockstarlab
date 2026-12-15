@@ -42,14 +42,15 @@ class Notification_Catalog {
 				'job_types'         => Workflow_Schemas::items( Workflow_Schemas::string( [ 'import', 'export', 'sync', 'migration' ] ), 4 ),
 				'email'             => Workflow_Schemas::object(
 					[
-						'enabled'    => $b,
-						'recipients' => Workflow_Schemas::items(
+						'enabled'       => $b,
+						'recipients'    => Workflow_Schemas::items(
 							[
 								'type'      => 'string',
 								'maxLength' => 254,
 							],
 							10
 						),
+						'attach_export' => $b,
 					]
 				),
 				'slack'             => Workflow_Schemas::object(

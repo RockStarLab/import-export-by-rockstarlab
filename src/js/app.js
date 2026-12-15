@@ -11,6 +11,7 @@ import ProPromoModule from './modules/pro-promo';
 import MediaHashModule from './modules/media-hash';
 import SchedulesModule from './modules/schedules';
 import SiteMigrationModule from './modules/site-migration';
+import SiteSettingsModule from './modules/site-settings';
 
 // Initialize modules when DOM is ready
 jQuery( document ).ready( function ( $ ) {
@@ -57,4 +58,7 @@ jQuery( document ).ready( function ( $ ) {
 
 	// Initialize content migration wizard.
 	SiteMigrationModule.init();
+
+	// Initialize Import → Site settings.
+	SiteSettingsModule.init();
 } );

@@ -389,11 +389,24 @@ class Migration_Import_Service extends Migration_Service {
 				$result = ( new Import_Service() )->process_background_batch( $child->id );
 				return is_wp_error( $result ) ? $result : array( 'pending' => true );
 			}
-			// Media rows fail only for files missing on the source site; other failures stop the child.
-			$media_step = 'media' === ( $step['request']['import_type'] ?? '' );
-			if ( 'completed' !== $child->status || ( $child->failed_items > 0 && ! $media_step ) ) {
+			// A failed job stops the migration; failed rows of a finished step do not: one bad
+			// order or a refund of that order goes to the step's log and the next steps still run.
+			if ( 'completed' !== $child->status ) {
 				return $this->error( 'child_failed', 409 ); }
-			foreach ( $params['migration_maps'] ?? array() as $domain => $map ) {
+			$failed_rows = (int) ( $params['cumulative_result']['failed'] ?? $child->failed_items );
+			if ( $failed_rows > 0 ) {
+				$type = (string) ( $step['request']['import_type'] ?? '' );
+				if ( 'media' === $type ) {
+					$state['result']['failed_media'] = (int) ( $state['result']['failed_media'] ?? 0 ) + $failed_rows;
+				} else {
+					$state['result']['failed_steps'][ $step['key'] ?? $type ] = [
+						'type'   => $type,
+						'failed' => $failed_rows,
+						'job_id' => (int) $child->id,
+					];
+				}
+			}
+			foreach ( $params['migration_maps'] ?? [] as $domain => $map ) {
 				// Taxonomy maps have a second namespace; all other source IDs share their domain.
 				if ( 'terms' === $domain ) {
 					foreach ( $map as $tax => $ids ) {

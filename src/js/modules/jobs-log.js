@@ -16,6 +16,7 @@ const JobsLogModule = {
 		type: '',
 		status: '',
 		favorites: false,
+		job_id: 0,
 	},
 
 	/**
@@ -26,6 +27,11 @@ const JobsLogModule = {
 			return;
 		}
 
+		this.filters.job_id =
+			parseInt(
+				new URLSearchParams( window.location.search ).get( 'job_id' ),
+				10
+			) || 0;
 		this.bindEvents();
 		this.loadJobs();
 	},
@@ -140,6 +146,7 @@ const JobsLogModule = {
 		this.filters.type = jQuery( '#filter-type' ).val();
 		this.filters.status = jQuery( '#filter-status' ).val();
 		this.filters.favorites = jQuery( '#filter-favorites' ).is( ':checked' );
+		this.filters.job_id = 0;
 		this.currentPage = 1;
 		this.loadJobs();
 	},
@@ -151,7 +158,7 @@ const JobsLogModule = {
 		jQuery( '#filter-type' ).val( '' );
 		jQuery( '#filter-status' ).val( '' );
 		jQuery( '#filter-favorites' ).prop( 'checked', false );
-		this.filters = { type: '', status: '', favorites: false };
+		this.filters = { type: '', status: '', favorites: false, job_id: 0 };
 		this.currentPage = 1;
 		this.loadJobs();
 	},
@@ -173,6 +180,7 @@ const JobsLogModule = {
 				type: this.filters.type,
 				status: this.filters.status,
 				favorites: this.filters.favorites ? 1 : '',
+				job_id: this.filters.job_id || '',
 				limit: this.perPage,
 				offset: offset,
 			} );
@@ -354,7 +362,9 @@ const JobsLogModule = {
 			return String( job.job_name ).trim();
 		}
 
-		if ( 'content_update' === job.data_type ) {
+		if (
+			[ 'content_update', 'search_replace' ].includes( job.data_type )
+		) {
 			return `#${ job.id } ${ typeLabel }`;
 		}
 
@@ -507,9 +517,12 @@ const JobsLogModule = {
 		if (
 			[ 'import', 'export' ].includes( job.type ) &&
 			[ 'pending', 'processing' ].includes( job.status ) &&
-			! [ 'content_update', 'migration', 'site_migration' ].includes(
-				job.data_type
-			)
+			! [
+				'content_update',
+				'migration',
+				'site_migration',
+				'search_replace',
+			].includes( job.data_type )
 		) {
 			actions.push(
 				`<button class="button button-small job-action-continue" data-type="${ Utils.escapeHtml(
@@ -568,6 +581,7 @@ const JobsLogModule = {
 				'content_update',
 				'migration',
 				'site_migration',
+				'search_replace',
 			].includes( job.data_type )
 		) {
 			actions.push(
@@ -582,10 +596,11 @@ const JobsLogModule = {
 		}
 
 		// Download (for exports)
+		// A failed export keeps its file when only the delivery (HTTP POST) failed.
 		if (
 			job.type === 'export' &&
 			job.file_path &&
-			job.status === 'completed'
+			( job.status === 'completed' || job.status === 'failed' )
 		) {
 			actions.push(
 				`<button class="button button-small job-action-download" title="${
@@ -1073,6 +1088,7 @@ const JobsLogModule = {
 							__( 'Failed', 'import-export-by-rockstarlab' )
 						}: ${ job.failed_items })</td>
 					</tr>
+					${ this.renderResultNotes( job.result ) }
 					${
 						job.created_at
 							? `<tr>
@@ -1138,6 +1154,7 @@ const JobsLogModule = {
 					}
 				</table>
 				
+				${ this.renderJobDestinations( job ) }
 				${ this.renderJobErrors( job ) }
 				${ this.renderJobWarnings( job ) }
 				${
@@ -1171,6 +1188,26 @@ const JobsLogModule = {
 
 		jQuery( '#job-details-content' ).html( html );
 		jQuery( '#job-details-modal' ).show();
+	},
+
+	/**
+	 * Extra result lines of an import (result.notes, for example records that are not in the file).
+	 *
+	 * @param {Object} result Job result.
+	 * @return {string} Table rows (escaped).
+	 */
+	renderResultNotes( result ) {
+		const notes = Array.isArray( result?.notes ) ? result.notes : [];
+		return notes
+			.map(
+				( note ) =>
+					`<tr><th>${ this.escapeHtml(
+						String( note?.label || '' )
+					) }:</th><td>${ this.escapeHtml(
+						String( note?.text || '' )
+					) }</td></tr>`
+			)
+			.join( '' );
 	},
 
 	/**
@@ -1214,6 +1251,38 @@ const JobsLogModule = {
 			} (${ warnings.length })</h3>
 			<ul class="job-warnings">${ items }</ul>
 		`;
+	},
+
+	/**
+	 * Where an export was sent (PRO: HTTP POST): address without secrets, answer and time.
+	 *
+	 * @param {Object} job Job details.
+	 * @return {string} HTML.
+	 */
+	renderJobDestinations( job ) {
+		const destinations =
+			job.result && 'object' === typeof job.result.destinations
+				? job.result.destinations
+				: null;
+		if ( ! destinations ) {
+			return '';
+		}
+		const items = Object.keys( destinations )
+			.map( ( key ) => destinations[ key ] )
+			.filter( ( d ) => d && d.message )
+			.map(
+				( d ) =>
+					`<li class="${
+						'failed' === d.status ? 'is-failed' : 'is-sent'
+					}">${ this.escapeHtml( String( d.message ) ) }</li>`
+			)
+			.join( '' );
+		return items
+			? `<h3>${ __(
+					'Delivery',
+					'import-export-by-rockstarlab'
+			  ) }</h3><ul class="job-warnings job-destinations">${ items }</ul>`
+			: '';
 	},
 
 	/**
@@ -1372,6 +1441,9 @@ const JobsLogModule = {
 		// Content Updater jobs are stored as type=import with data_type=content_update.
 		if ( 'import' === type && 'content_update' === dataType ) {
 			return __( 'Content Update', 'import-export-by-rockstarlab' );
+		}
+		if ( 'import' === type && 'search_replace' === dataType ) {
+			return __( 'Search & Replace', 'import-export-by-rockstarlab' );
 		}
 
 		const labels = {

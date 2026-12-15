@@ -101,6 +101,7 @@ class Notification_Controller extends Base_Controller {
 			$settings['when']                = in_array( $draft['when'] ?? '', [ 'errors', 'always' ], true ) ? $draft['when'] : $settings['when'];
 			$settings['job_types']           = (array) ( $draft['job_types'] ?? [] );
 			$settings['email']['enabled']    = ! empty( $draft['email']['enabled'] );
+			$settings['email']['attach_export'] = ! empty( $draft['email']['attach_export'] );
 			$settings['email']['recipients'] = array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $draft['email']['recipients'] ?? '' ) ) ) ) );
 			$settings['slack']['enabled']    = ! empty( $draft['slack']['enabled'] );
 			$settings['webhook']['enabled']  = ! empty( $draft['webhook']['enabled'] );
@@ -129,8 +130,9 @@ class Notification_Controller extends Base_Controller {
 			'when'              => $text( 'when' ),
 			'job_types'         => isset( $post['job_types'] ) && is_array( $post['job_types'] ) ? array_map( 'sanitize_key', $post['job_types'] ) : [],
 			'email'             => [
-				'enabled'    => '1' === $text( 'email_enabled' ),
-				'recipients' => sanitize_textarea_field( $text( 'email_recipients' ) ),
+				'enabled'       => '1' === $text( 'email_enabled' ),
+				'recipients'    => sanitize_textarea_field( $text( 'email_recipients' ) ),
+				'attach_export' => '1' === $text( 'email_attach_export' ),
 			],
 			'slack'             => [
 				'enabled'   => '1' === $text( 'slack_enabled' ),

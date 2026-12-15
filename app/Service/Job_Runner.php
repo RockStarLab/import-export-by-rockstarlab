@@ -14,10 +14,11 @@ class Job_Runner {
 	/** Register hooks once during plugin bootstrap. */
 	public static function register() {
 		// phpcs:ignore WordPress.WP.CronInterval -- Minute recovery schedules at most 100 jobs and does not execute batches.
-		add_filter( 'cron_schedules', array( __CLASS__, 'schedules' ) );
-		add_action( 'rsl_ie_run_job', array( __CLASS__, 'run_scheduled' ) );
-		add_action( 'rsl_ie_recover_jobs', array( __CLASS__, 'recover' ) );
-		add_action( 'init', array( __CLASS__, 'ensure_recovery' ) );
+		add_filter( 'cron_schedules', [ __CLASS__, 'schedules' ] );
+		add_action( 'rsl_ie_run_job', [ __CLASS__, 'run_scheduled' ] );
+		add_action( 'rsl_ie_recover_jobs', [ __CLASS__, 'recover' ] );
+		add_action( 'rsl_ie_purge_row_marks', [ '\\RockStarLab\\ImportExport\\Model\\Import\\Post_Importer', 'purge_row_marks' ] );
+		add_action( 'init', [ __CLASS__, 'ensure_recovery' ] );
 	}
 
 	/** Schedule after init, when translated interval labels may be loaded. */

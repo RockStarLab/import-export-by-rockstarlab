@@ -474,7 +474,22 @@ class Export_Service {
 			} else {
 				$formatter_options['pretty_print'] = ! empty( $options[ $format . '_pretty_print' ] );
 			}
-			$headers = self::column_headers( $request['options']['column_headers'] ?? array() );
+			/**
+			 * Change the options of the file writer, for example the RSS layout of a product feed template.
+			 *
+			 * @param array $formatter_options Options passed to the format's generate().
+			 * @param array $request           Normalized export request.
+			 */
+			$formatter_options = (array) apply_filters( 'rsl_ie_export_formatter_options', $formatter_options, $request );
+			if ( 'json' === $format ) {
+				// Variations, attributes and product terms are nested arrays in a JSON file, not JSON text in a string.
+				$data = is_array( $data ) ? array_map( [ \RockStarLab\ImportExport\Model\Format\JSON_Nested_Fields::class, 'expand' ], $data ) : ( static function () use ( $data ) {
+					foreach ( $data as $row ) {
+						yield \RockStarLab\ImportExport\Model\Format\JSON_Nested_Fields::expand( $row );
+					}
+				} )();
+			}
+			$headers           = self::column_headers( $request['options']['column_headers'] ?? [] );
 			if ( $headers ) {
 				$data = is_array( $data ) ? self::rename_columns( $data, $headers ) : ( static function () use ( $data, $headers ) {
 					foreach ( $data as $row ) {
@@ -501,14 +516,33 @@ class Export_Service {
 			if ( false === $result || ! is_file( $info['path'] ) ) {
 				return $this->io_error();
 			}
+			/**
+			 * Deliver the finished file to an add-on destination (PRO: HTTP POST to a web address)
+			 * before the job is marked finished, so notifications see the outcome. A WP_Error marks
+			 * the job failed with its message; the file stays available for download.
+			 *
+			 * @param true|\WP_Error $delivered Result so far.
+			 * @param int            $job_id    Job.
+			 * @param array          $request   Normalized request.
+			 * @param string         $path      Finished file.
+			 * @param callable       $rows      Returns the rows of the file again, one at a time, with the
+			 *                                  column names of the file and nested values as arrays.
+			 */
+			$delivered = apply_filters( 'rsl_ie_export_deliver', true, $job_id, $request, $info['path'], $this->final_rows( $job_id, $request ) );
+			$failed    = is_wp_error( $delivered );
 			global $wpdb;
-			$saved = $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'completed', progress = 100, file_path = %s, file_size = %d, completed_at = %s WHERE id = %d AND status = 'processing'", $wpdb->prefix . 'rsl_ie_jobs', $info['path'], filesize( $info['path'] ), current_time( 'mysql' ), $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Publish only if no concurrent pause/cancel occurred.
+			$saved = $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = %s, progress = 100, file_path = %s, file_size = %d, completed_at = %s WHERE id = %d AND status = 'processing'", $wpdb->prefix . 'rsl_ie_jobs', $failed ? 'failed' : 'completed', $info['path'], filesize( $info['path'] ), current_time( 'mysql' ), $job_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Publish only if no concurrent pause/cancel occurred.
 			if ( false === $saved ) {
 				return $this->io_error();
 			}
 			$keep = 1 === $saved;
-			if ( $keep ) {
+			if ( $keep && $failed ) {
+				// The spool stays, so Retry builds the file again and sends it once more.
+				$this->delivery_failed( $job_id, $delivered );
+			} elseif ( $keep ) {
 				wp_delete_file( $this->spool_path( $job_id ) );
+			}
+			if ( $keep ) {
 				if ( ! empty( $request['options']['remote_destination'] ) ) {
 					$this->upload_to_server( $job_id, (string) $request['options']['remote_destination'], $info['path'] );
 				}
@@ -522,6 +556,59 @@ class Export_Service {
 				wp_delete_file( $info['path'] );
 			}
 		}
+	}
+
+	/**
+	 * Rows of a finished export, read again from the spool: the column names chosen for the file
+	 * and nested values (variations, attributes, terms) as arrays, as in a JSON export.
+	 *
+	 * @param int   $job_id  Job.
+	 * @param array $request Normalized request.
+	 * @return callable Returns a new iterator on every call.
+	 */
+	private function final_rows( $job_id, array $request ) {
+		$path    = $this->spool_path( $job_id );
+		$headers = self::column_headers( $request['options']['column_headers'] ?? [] );
+		return static function () use ( $path, $headers ) {
+			if ( ! is_file( $path ) ) {
+				return;
+			}
+			$handle = fopen( $path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Local generated spool.
+			if ( ! $handle ) {
+				return;
+			}
+			try {
+				while ( false !== ( $line = fgets( $handle ) ) ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition
+					$row = json_decode( rtrim( $line, "\n" ), true );
+					if ( ! is_array( $row ) ) {
+						continue;
+					}
+					$row = \RockStarLab\ImportExport\Model\Format\JSON_Nested_Fields::expand( $row );
+					yield $headers ? self::rename_columns( [ $row ], $headers )[0] : $row;
+				}
+			} finally {
+				fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Close the spool.
+			}
+		};
+	}
+
+	/**
+	 * Note on a job that its file was made but an add-on destination did not get it.
+	 *
+	 * @param int       $job_id Job.
+	 * @param \WP_Error $error  Why.
+	 */
+	private function delivery_failed( $job_id, \WP_Error $error ) {
+		$job = rsl_ie()->Model->job->find( $job_id );
+		if ( ! $job ) {
+			return;
+		}
+		$result               = json_decode( (string) $job->result, true );
+		$result               = is_array( $result ) ? $result : [];
+		$result['error']      = $error->get_error_message();
+		$result['error_code'] = $error->get_error_code();
+		Job_Log::write( $job_id, 'error', $error->get_error_message() );
+		rsl_ie()->Model->job->update( $job_id, [ 'result' => wp_json_encode( $result ) ] );
 	}
 
 	/**

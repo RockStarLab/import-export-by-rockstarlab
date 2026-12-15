@@ -17,6 +17,16 @@ $rsl_ie_migration_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::
 
 <div id="rsl-ie-site-migration" class="import-export-by-rockstarlab wrap">
 	<h1><?php esc_html_e( 'Content Migration', 'import-export-by-rockstarlab' ); ?></h1>
+	<div class="rsl-ie-pro-license-notice-slot">
+		<?php
+		// PRO explains here why PRO content is missing (no license on this site or subsite).
+		// Wrapped: messages of the screen replace ".wrap > .notice" elements.
+		do_action( 'rsl_ie_pro_license_notice', 'migration' );
+		?>
+	</div>
+	<?php if ( is_multisite() ) : ?>
+		<p class="description rsl-ie-migration-multisite-note"><?php esc_html_e( 'This is a site of a multisite network. The package holds only this site’s content and media, and the users who have a role on this site, with that role. Importing writes only to this site; only a super admin can import users.', 'import-export-by-rockstarlab' ); ?></p>
+	<?php endif; ?>
 
 	<div class="rsl-ie-migration-wizard">
 		<section class="rsl-ie-migration-step active" data-step="2">

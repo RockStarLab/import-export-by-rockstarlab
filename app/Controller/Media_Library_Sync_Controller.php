@@ -93,6 +93,9 @@ class Media_Library_Sync_Controller {
 	 * @return void
 	 */
 	public function load_admin_assets( $admin_page ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		if ( 'upload.php' !== $admin_page || ! class_exists( Button_Location_Settings::class ) ) {
 			return;
 		}

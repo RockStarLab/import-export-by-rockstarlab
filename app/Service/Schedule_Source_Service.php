@@ -31,6 +31,13 @@ class Schedule_Source_Service {
 	private $file_url = '';
 
 	/**
+	 * What starts this run: schedule, trigger or restart (see execute()).
+	 *
+	 * @var string
+	 */
+	private $run = '';
+
+	/**
 	 * Whether a source job is an export that "changes only" can narrow.
 	 *
 	 * @param int $id Source job.
@@ -53,11 +60,16 @@ class Schedule_Source_Service {
 	 * @param string $request_id Empty for validation, otherwise occurrence identity.
 	 * @param string $changed_since Export only rows changed since (schedules).
 	 * @param string $file_url Import this file instead of the job's own (webhook triggers).
+	 * @param string $run What starts the run: schedule (cron, Run now, WP-CLI schedule run), trigger
+	 *                    (webhook, Run now, WP-CLI trigger run) or restart (a person in the Jobs Log).
+	 *                    Anything but restart counts as a run nobody watches (imports: the safety
+	 *                    limits of unattended runs apply, see Import_Service::start()).
 	 * @return mixed
 	 */
-	public function execute( $id, $request_id = '', $changed_since = '', $file_url = '' ) {
+	public function execute( $id, $request_id = '', $changed_since = '', $file_url = '', $run = '' ) {
 		$this->changed_since = (string) $changed_since;
 		$this->file_url      = (string) $file_url;
+		$this->run           = (string) $run;
 		$result              = $this->replay( $id, $request_id );
 		if ( '' !== $request_id && is_array( $result ) && ! empty( $result['job_id'] ) ) {
 			$source = rsl_ie()->Model->job->find( $id );
@@ -202,8 +214,15 @@ class Schedule_Source_Service {
 					$input['file_id']   = $fresh['file_id'];
 					$input['file_path'] = 'rsl-ie-file:' . $fresh['file_id'];
 				}
-				$service = new Import_Service();
-				return $start ? $service->start( $input ) : $service->check_request( $input );
+				$service            = new Import_Service();
+				// Every run repeats the source import (same origin, see Import_Origin). Only a restart
+				// from the Jobs Log is watched by a person; schedules and triggers (also Run now and
+				// WP-CLI) and unknown callers are not.
+				$replay = [
+					'source'     => (int) $job->id,
+					'unattended' => 'restart' !== $this->run,
+				];
+				return $start ? $service->start( $input, 0, [], $replay ) : $service->check_request( $input );
 			}
 			if ( $start && '' !== $this->changed_since && in_array( $input['export_type'] ?? '', self::CHANGED_ONLY_TYPES, true ) ) {
 				// Stored requests keep their filters under options; requests from agents may have them at the top level.

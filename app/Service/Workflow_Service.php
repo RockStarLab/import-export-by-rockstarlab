@@ -15,6 +15,7 @@ use RockStarLab\ImportExport\Model\Export\Exporter_Factory;
 use RockStarLab\ImportExport\Helper\ACF_Fields;
 use RockStarLab\ImportExport\Helper\Seo_Fields;
 use RockStarLab\ImportExport\Helper\Elementor_Fields;
+use RockStarLab\ImportExport\Helper\Import_Header_Aliases;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -74,6 +75,13 @@ class Workflow_Service {
 			$method  = substr( $action, strlen( $operation ) + 1 );
 			if ( ! in_array( $method, array( 'count', 'preview', 'validate', 'start' ), true ) || ! is_callable( array( $service, $method ) ) ) {
 				return $this->error( 'unknown_workflow', 404 ); }
+			if ( 'export' === $operation && 'start' === $method && ! empty( $input['fields'] ) && is_array( $input['fields'] ) ) {
+				$unknown = Export_Field_Check::unknown( 'rsl-ie/', (string) $type, $input['fields'], (array) ( $input['options'] ?? [] ) );
+				if ( $unknown ) {
+					/* translators: 1: content type, 2: list of field names. */
+					return $this->error( 'unknown_fields', 400, sprintf( __( 'Unknown fields for "%1$s": %2$s. See the valid fields in get-content-schema.', 'import-export-by-rockstarlab' ), $type, implode( ', ', $unknown ) ) );
+				}
+			}
 			return $service->$method( $input );
 		}
 		switch ( $action ) {
@@ -168,8 +176,10 @@ class Workflow_Service {
 			$import['optional_fields'][] = Elementor_Fields::DOCUMENT_FIELD;
 		}
 		$export_fields = $exporter->get_available_fields();
-		if ( in_array( $type, array( 'post', 'page' ), true ) ) {
-			$base_fields   = array_merge( $import['required_fields'], $import['optional_fields'], $exporter->get_default_fields(), array( 'ID', 'guid', 'elementor_document', '_wp_page_template' ) );
+		if ( in_array( $type, [ 'post', 'page' ], true ) ) {
+			// Export-only columns for spreadsheets and reports are listed too, so CLI and AI exports can ask for them as the admin does.
+			$readable      = [ 'permalink', 'word_count', 'missing_images', 'missing_image_count', 'embedded_media', 'embed_count', 'parent_title', 'category_names', 'tag_names' ];
+			$base_fields   = array_merge( $import['required_fields'], $import['optional_fields'], $exporter->get_default_fields(), [ 'ID', 'guid', 'elementor_document', '_wp_page_template' ], $readable );
 			$export_fields = array_values(
 				array_filter(
 					$export_fields,
@@ -195,6 +205,8 @@ class Workflow_Service {
 				'yoast'     => in_array( $type, [ 'post', 'page' ], true ) && defined( 'WPSEO_VERSION' ) ? Seo_Fields::get_yoast_fields( $type ) : [],
 				'rank_math' => in_array( $type, [ 'post', 'page' ], true ) && Seo_Fields::is_rank_math_active() ? Seo_Fields::get_rank_math_fields( $type ) : [],
 				'elementor' => in_array( $type, [ 'post', 'page' ], true ) && Elementor_Fields::is_active() ? Elementor_Fields::get_fields() : [],
+				// Field plugins (Meta Box, …): columns metabox_<field>.
+				'field_providers' => in_array( $type, [ 'post', 'page' ], true ) ? Field_Providers::schema_fields( $type ) : [],
 			],
 		];
 	}
@@ -281,27 +293,29 @@ class Workflow_Service {
 		}
 		$mapping = array();
 		$headers = array_map( 'strval', (array) $file['headers'] );
-		// Column names of WordPress exports (WXR) and the WordPress REST API, as Auto Map in the
-		// admin reads them: WP-CLI and AI agent imports of such files mapped nothing and failed.
-		$aliases        = array(
-			'title'             => 'post_title',
-			'title.rendered'    => 'post_title',
-			'content:encoded'   => 'post_content',
-			'content.rendered'  => 'post_content',
-			'excerpt:encoded'   => 'post_excerpt',
-			'excerpt.rendered'  => 'post_excerpt',
-			'wp:post_name'      => 'post_name',
-			'wp:post_date'      => 'post_date',
-			'wp:post_date_gmt'  => 'post_date_gmt',
-			'wp:status'         => 'post_status',
-			'wp:menu_order'     => 'menu_order',
-			'wp:attachment_url' => 'file_url',
-			'dc:creator'        => 'author_login',
-		);
-		$mapped_targets = array();
+		$columns = array_map( [ Import_Header_Aliases::class, 'normalize' ], $headers );
+		// Columns of a WordPress REST API response that belong to the other site (id, author...).
+		$rest_skip = Import_Header_Aliases::rest_skip( $columns );
+		// Field names compare as Auto Map in the admin does: any case, no BOM or outer spaces.
+		$field_by_name = [];
+		foreach ( $fields as $field ) {
+			$field_by_name[ Import_Header_Aliases::normalize( $field ) ] = $field_by_name[ Import_Header_Aliases::normalize( $field ) ] ?? (string) $field;
+		}
+		// A column named like an ACF field ("ws_seats" for acf_ws_seats) maps to that field, as Auto Map
+		// does in the admin; a field or column of WordPress with the same name wins.
+		$acf_by_name = [];
+		foreach ( self::acf_columns( $schema ) as $acf_column ) {
+			$acf_by_name[ Import_Header_Aliases::normalize( substr( $acf_column, 4 ) ) ] = $acf_column;
+		}
+		$mapped_targets = [];
 		foreach ( $headers as $index => $header ) {
-			$target = in_array( $header, $fields, true ) ? $header : $this->relation_target( $input['import_type'], $header );
-			$alias  = $aliases[ strtolower( $header ) ] ?? '';
+			if ( in_array( $columns[ $index ], $rest_skip, true ) ) {
+				continue;
+			}
+			$target = $field_by_name[ $columns[ $index ] ] ?? $this->relation_target( $input['import_type'], $header );
+			if ( '' === $target && isset( $acf_by_name[ $columns[ $index ] ] ) && ! in_array( $acf_by_name[ $columns[ $index ] ], $headers, true ) ) {
+				$target = $acf_by_name[ $columns[ $index ] ];
+			}
 			// WordPress exports: "Meta: key" custom fields, "category"/"tag" and "category:<taxonomy>"
 			// term lists (the same targets Auto Map creates in the admin).
 			$dynamic = '';
@@ -329,27 +343,49 @@ class Workflow_Service {
 			} elseif ( preg_match( '/^category:([a-z0-9_-]+)$/', $header, $tax_match ) && taxonomy_exists( $tax_match[1] ) && in_array( 'taxonomies', $fields, true ) ) {
 				$dynamic = 'taxonomy_' . $tax_match[1];
 			}
-			if ( '' === $alias && '' !== $dynamic && ! in_array( $dynamic, $headers, true ) ) {
-				$alias    = $dynamic;
+			if ( '' === $target && '' !== $dynamic && ! in_array( $dynamic, $headers, true ) && ! isset( $mapped_targets[ $dynamic ] ) ) {
+				$target   = $dynamic;
 				$fields[] = $dynamic;
 			}
-			if ( '' === $target && '' !== $alias && in_array( $alias, $fields, true ) && ! in_array( $alias, $headers, true ) && ! isset( $mapped_targets[ $alias ] ) ) {
-				$target = $alias;
-			}
-			if ( '' !== $target ) {
-				$mapped_targets[ $target ] = true;
-			}
-			if ( '' === $target ) {
+			if ( '' === $target || isset( $mapped_targets[ $target ] ) ) {
 				continue; }
 			// A readable copy ("category_names") is used only when the file has no portable column for it.
 			if ( $target !== $header && in_array( $target, $headers, true ) ) {
 				continue; }
-			$mapping[] = array(
+			$mapped_targets[ $target ] = true;
+			$mapped_targets[ '#' . $index ] = true;
+			$mapping[ $index ] = [
 				'source_index' => $index,
 				'target_field' => $target,
 			);
 		}
-		return array(
+		// "categories" / "tags" columns fill the post taxonomies: a readable copy ("Category names")
+		// is not mapped to them as well.
+		foreach ( [ 'categories' => 'taxonomy_category', 'tags' => 'taxonomy_post_tag' ] as $relation => $taxonomy_field ) {
+			if ( isset( $mapped_targets[ $relation ] ) || isset( $mapped_targets[ $taxonomy_field ] ) ) {
+				$mapped_targets[ $relation ]       = true;
+				$mapped_targets[ $taxonomy_field ] = true;
+			}
+		}
+		// Columns of other systems (WooCommerce, WP All Export, RSS, Strapi...): the synonym table
+		// that Auto Map in the admin uses. Blog posts send "Categories" / "Tags" to the post taxonomies.
+		$fallback = [];
+		if ( 'post' === $input['import_type'] && in_array( 'taxonomies', $fields, true ) ) {
+			$fallback = [
+				'product_cat' => 'taxonomy_category',
+				'product_tag' => 'taxonomy_post_tag',
+			];
+		}
+		$suggested = Import_Header_Aliases::suggest( $headers, $fields, $input['import_type'], $mapped_targets, Import_Header_Aliases::sample_row( $file ), $fallback );
+		foreach ( $suggested as $index => $target ) {
+			$mapping[ $index ] = [
+				'source_index' => $index,
+				'target_field' => $target,
+			];
+		}
+		ksort( $mapping );
+		$mapping = array_values( $mapping );
+		return [
 			'file'    => $file,
 			'schema'  => $schema,
 			'mapping' => $mapping,
@@ -369,6 +405,12 @@ class Workflow_Service {
 			$name = is_array( $field ) ? (string) ( $field['name'] ?? '' ) : '';
 			if ( '' !== $name ) {
 				$columns[] = 'acf_' . $name;
+			}
+		}
+		// Columns of field plugins (Meta Box, …) map by name as well.
+		foreach ( (array) ( $schema['integrations']['field_providers'] ?? [] ) as $field ) {
+			if ( is_array( $field ) && ! empty( $field['name'] ) ) {
+				$columns[] = (string) $field['name'];
 			}
 		}
 		return $columns;
@@ -444,7 +486,7 @@ class Workflow_Service {
 	 * @param int    $status HTTP status.
 	 * @return \WP_Error
 	 */
-	private function error( $code, $status ) {
-		return new \WP_Error( 'rsl_ie_' . $code, __( 'The workflow request is not available or is invalid.', 'import-export-by-rockstarlab' ), array( 'status' => $status ) );
+	private function error( $code, $status, $message = '' ) {
+		return new \WP_Error( 'rsl_ie_' . $code, '' !== $message ? $message : __( 'The workflow request is not available or is invalid.', 'import-export-by-rockstarlab' ), [ 'status' => $status ] );
 	}
 }

@@ -16,6 +16,13 @@ defined( 'ABSPATH' ) || exit;
 	</div>
 
 	<div class="rsl-ie-step-content">
+		<?php
+		/**
+		 * Controls above the format choice (PRO: product feed templates). Inputs marked
+		 * data-rsl-ie-export-option are sent as export options when they are visible.
+		 */
+		do_action( 'rsl_ie_export_step_4_options' );
+		?>
 		<div class="rsl-ie-format-selection">
 			<label class="rsl-ie-format-option">
 				<input type="radio" name="format" value="csv" checked>

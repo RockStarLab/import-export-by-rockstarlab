@@ -58,8 +58,16 @@ class File_Service {
 		$size   = filter_var( $input['file_size'] ?? null, FILTER_VALIDATE_INT );
 		$chunks = filter_var( $input['total_chunks'] ?? 1, FILTER_VALIDATE_INT );
 		$format = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
-		if ( ! in_array( $format, array( 'csv', 'json', 'xml', 'xlsx', 'ods', 'zip' ), true ) ) {
-			return File_Store::error( 'invalid_upload_manifest', 400, __( 'This type of file cannot be imported. Use a CSV, XLSX, ODS, JSON, XML or ZIP file. A tab-separated .txt file can be renamed to .csv.', 'import-export-by-rockstarlab' ) );
+		// Tab-separated .tsv, delimited text .txt (Excel "Unicode Text") and Atom feeds
+		// are read as CSV and XML; the CSV reader detects the delimiter and encoding.
+		$delimiter = 'tsv' === $format ? "\t" : ',';
+		$format    = [
+			'tsv'  => 'csv',
+			'txt'  => 'csv',
+			'atom' => 'xml',
+		][ $format ] ?? $format;
+		if ( ! in_array( $format, [ 'csv', 'json', 'xml', 'xlsx', 'ods', 'zip' ], true ) ) {
+			return File_Store::error( 'invalid_upload_manifest', 400, __( 'This type of file cannot be imported. Use a CSV, TSV, TXT, XLSX, ODS, JSON, XML, ATOM or ZIP file.', 'import-export-by-rockstarlab' ) );
 		}
 		if ( false !== $size && null !== $size && $size < 1 ) {
 			return File_Store::error( 'invalid_upload_manifest', 400, __( 'The file is empty.', 'import-export-by-rockstarlab' ) );
@@ -73,7 +81,7 @@ class File_Service {
 		}
 		return $this->locked(
 			$id,
-			function () use ( $id, $name, $size, $chunks, $format ) {
+			function () use ( $id, $name, $size, $chunks, $format, $delimiter ) {
 				$existing = File_Store::get( $id );
 				if ( ! is_wp_error( $existing ) ) {
 					if ( $existing['original_name'] !== $name || $existing['expected_bytes'] !== $size || $existing['total_chunks'] !== $chunks || 'aborted' === $existing['status'] ) {
@@ -100,8 +108,8 @@ class File_Service {
 					'received_bytes' => 0,
 					'created_at'     => time(),
 					'updated_at'     => time(),
-					'parser_options' => array(
-						'delimiter'  => ',',
+					'parser_options' => [
+						'delimiter'  => $delimiter,
 						'has_header' => true,
 						'encoding'   => 'auto',
 					),
@@ -136,7 +144,7 @@ class File_Service {
 		}
 		$url    = self::google_sheets_download_url( esc_url_raw( trim( (string) $url ), array( 'http', 'https' ) ) );
 		$host   = (string) wp_parse_url( $url, PHP_URL_HOST );
-		$is_dev = (bool) preg_match( '/\.(local|test|localhost)$/i', $host );
+		$is_dev = \RockStarLab\ImportExport\Helper\Media_Download::dev_host_allowed( $url );
 		if ( '' === $url || '' === $host || ( ! $is_dev && ! wp_http_validate_url( $url ) ) ) {
 			return new \WP_Error( 'rsl_ie_invalid_url', __( 'Enter a full http:// or https:// address of the file.', 'import-export-by-rockstarlab' ), array( 'status' => 400 ) );
 		}
@@ -152,9 +160,10 @@ class File_Service {
 			'stream'              => true,
 			'filename'            => $tmp,
 			'limit_response_size' => self::max_bytes(),
-		);
-		// Development hosts (*.local, *.test) are refused by the safe HTTP API.
-		$response = $is_dev ? wp_remote_get( $url, $args + array( 'reject_unsafe_urls' => false ) ) : wp_safe_remote_get( $url, $args );
+		];
+		// Development hosts (*.local, *.test) are refused by the safe HTTP API; on local/development sites they are
+		// fetched without that check and without redirects (Media_Download::dev_host_allowed()).
+		$response = $is_dev ? wp_remote_get( $url, $args + [ 'reject_unsafe_urls' => false, 'redirection' => 0 ] ) : wp_safe_remote_get( $url, $args );
 		$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 		if ( is_wp_error( $response ) || $code < 200 || $code >= 300 ) {
 			wp_delete_file( $tmp );
@@ -178,18 +187,9 @@ class File_Service {
 		}
 		$name      = sanitize_file_name( '' === $name ? 'import' : $name );
 		$extension = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
-		if ( ! in_array( $extension, array( 'csv', 'json', 'xml', 'xlsx', 'ods', 'zip' ), true ) ) {
+		if ( ! in_array( $extension, [ 'csv', 'tsv', 'txt', 'atom', 'json', 'xml', 'xlsx', 'ods', 'zip' ], true ) ) {
 			$type = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
-			foreach ( array(
-				'csv'                      => 'csv',
-				'comma-separated'          => 'csv',
-				'xml'                      => 'xml',
-				'rss'                      => 'xml',
-				'json'                     => 'json',
-				'spreadsheetml'            => 'xlsx',
-				'opendocument.spreadsheet' => 'ods',
-				'zip'                      => 'zip',
-			) as $needle => $guess ) {
+			foreach ( [ 'csv' => 'csv', 'comma-separated' => 'csv', 'tab-separated' => 'tsv', 'xml' => 'xml', 'rss' => 'xml', 'json' => 'json', 'spreadsheetml' => 'xlsx', 'opendocument.spreadsheet' => 'ods', 'zip' => 'zip' ] as $needle => $guess ) {
 				if ( false !== strpos( $type, $needle ) ) {
 					$name     .= '.' . $guess;
 					$extension = $guess;
@@ -280,9 +280,9 @@ class File_Service {
 	 */
 	private function adopt_download( $tmp, $name, $extension, $url, array $options ) {
 		$size = (int) filesize( $tmp );
-		if ( ! in_array( $extension, array( 'csv', 'json', 'xml', 'xlsx', 'ods', 'zip' ), true ) || $size < 1 ) {
+		if ( ! in_array( $extension, [ 'csv', 'tsv', 'txt', 'atom', 'json', 'xml', 'xlsx', 'ods', 'zip' ], true ) || $size < 1 ) {
 			wp_delete_file( $tmp );
-			return new \WP_Error( 'rsl_ie_url_not_a_file', __( 'The address does not return a CSV, XML, JSON, XLSX, ODS or ZIP file.', 'import-export-by-rockstarlab' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'rsl_ie_url_not_a_file', __( 'The address does not return a CSV, TSV, TXT, XML, JSON, XLSX, ODS or ZIP file.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] );
 		}
 		$record = $this->begin(
 			array(
@@ -556,6 +556,10 @@ class File_Service {
 						$record['format']        = $sniffed;
 						$path                    = $renamed;
 					}
+				}
+				// A picture or program renamed to .csv/.txt would show one garbage column.
+				if ( 'csv' === $record['format'] && self::is_binary( $path ) ) {
+					return File_Store::error( 'invalid_upload_manifest', 400, __( 'This file is not a text file with columns (CSV, TSV or TXT). Save the data from its program as CSV or XLSX and upload it again.', 'import-export-by-rockstarlab' ) );
 				}
 				if ( 'zip' === $record['format'] && class_exists( 'ZipArchive' ) ) {
 					$zip = new \ZipArchive();
@@ -874,6 +878,29 @@ class File_Service {
 				return 'csv'; }
 		}
 		return $format;
+	}
+
+	/**
+	 * Whether a file named as delimited text holds binary bytes. UTF-16 text (Excel
+	 * "Unicode Text") has empty bytes too, but only every other byte.
+	 *
+	 * @param string $path Assembled file.
+	 * @return bool
+	 */
+	private static function is_binary( $path ) {
+		$head = (string) @file_get_contents( $path, false, null, 0, 4096 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === strpos( $head, "\0" ) || 0 === strncmp( $head, "\xFF\xFE", 2 ) || 0 === strncmp( $head, "\xFE\xFF", 2 ) ) {
+			return false;
+		}
+		$even = 0;
+		$odd  = 0;
+		$size = strlen( $head ) - strlen( $head ) % 2;
+		for ( $i = 0; $i < $size; $i += 2 ) {
+			$even += "\0" === $head[ $i ] ? 1 : 0;
+			$odd  += "\0" === $head[ $i + 1 ] ? 1 : 0;
+		}
+		// UTF-16 without a byte order mark: empty bytes on one side only.
+		return ! ( ( 0 === $even && $odd * 3 > $size / 2 ) || ( 0 === $odd && $even * 3 > $size / 2 ) );
 	}
 
 	/**
@@ -1483,7 +1510,8 @@ class File_Service {
 			$access = ( new Migration_Service() )->authorize( $job );
 			return is_wp_error( $access ) ? $access : $job;
 		}
-		if ( ! $job || 'export' !== $job->type || 'completed' !== $job->status ) {
+		// A failed export keeps its file when only the delivery failed (HTTP POST destination).
+		if ( ! $job || 'export' !== $job->type || ! ( 'completed' === $job->status || ( 'failed' === $job->status && '' !== (string) $job->file_path ) ) ) {
 			return File_Store::error( 'export_not_ready', 409 );
 		}
 		$params     = json_decode( $job->parameters, true );

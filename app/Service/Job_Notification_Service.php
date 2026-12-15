@@ -55,12 +55,13 @@ class Job_Notification_Service {
 			array(
 				'enabled'   => false,
 				'when'      => 'errors',
-				'job_types' => array( 'import', 'export' ),
-				'email'     => array(
-					'enabled'    => false,
-					'recipients' => array(),
-				),
-				'slack'     => array(
+				'job_types' => [ 'import', 'export' ],
+				'email'     => [
+					'enabled'        => false,
+					'recipients'     => [],
+					'attach_export'  => false,
+				],
+				'slack'     => [
 					'enabled' => false,
 					'url'     => '',
 				),
@@ -87,11 +88,12 @@ class Job_Notification_Service {
 			'enabled'      => (bool) $s['enabled'],
 			'when'         => $s['when'],
 			'job_types'    => array_values( $s['job_types'] ),
-			'email'        => array(
-				'enabled'    => (bool) $s['email']['enabled'],
-				'recipients' => array_values( $s['email']['recipients'] ),
-			),
-			'slack'        => array(
+			'email'        => [
+				'enabled'       => (bool) $s['email']['enabled'],
+				'recipients'    => array_values( $s['email']['recipients'] ),
+				'attach_export' => (bool) $s['email']['attach_export'],
+			],
+			'slack'        => [
 				'enabled' => (bool) $s['slack']['enabled'],
 				'url_set' => '' !== $s['slack']['url'],
 				'url'     => self::mask_url( $s['slack']['url'] ),
@@ -138,6 +140,9 @@ class Job_Notification_Service {
 		if ( isset( $input['email'] ) && is_array( $input['email'] ) ) {
 			if ( isset( $input['email']['enabled'] ) ) {
 				$s['email']['enabled'] = self::bool( $input['email']['enabled'] );
+			}
+			if ( isset( $input['email']['attach_export'] ) ) {
+				$s['email']['attach_export'] = self::bool( $input['email']['attach_export'] );
 			}
 			if ( isset( $input['email']['recipients'] ) ) {
 				$list = is_array( $input['email']['recipients'] ) ? $input['email']['recipients'] : preg_split( '/[\s,;]+/', (string) $input['email']['recipients'] );
@@ -195,10 +200,10 @@ class Job_Notification_Service {
 				$s[ $key ] = '' !== trim( $text ) ? $text : ( 'subject' === $key ? $this->default_subject() : $this->default_message() );
 			}
 		}
+		if ( $s['email']['enabled'] && ! $s['email']['recipients'] ) {
+			return $this->error( 'notification_email', __( 'Enter at least one email address or turn email off.', 'import-export-by-rockstarlab' ) );
+		}
 		if ( $s['enabled'] ) {
-			if ( $s['email']['enabled'] && ! $s['email']['recipients'] ) {
-				return $this->error( 'notification_email', __( 'Enter at least one email address or turn email off.', 'import-export-by-rockstarlab' ) );
-			}
 			if ( $s['slack']['enabled'] && '' === $s['slack']['url'] ) {
 				return $this->error( 'notification_slack', __( 'Paste the Slack incoming webhook URL or turn Slack off.', 'import-export-by-rockstarlab' ) );
 			}
@@ -552,8 +557,18 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 		}
 		$message = preg_replace( '/ {2,}/', ' ', strtr( $s['message'], $vars ) );
 		if ( 'email' === $channel ) {
-			$sent = wp_mail( $s['email']['recipients'], $subject, $message );
-			return array(
+			$attachment = $job && ! empty( $s['email']['attach_export'] ) ? $this->export_attachment( $job ) : null;
+			if ( is_string( $attachment ) ) {
+				// Too large or not readable: say so in the email instead of attaching.
+				$message .= "\n\n" . $attachment;
+				$attachment = null;
+			}
+			$sent = wp_mail( $s['email']['recipients'], $subject, $message, '', $attachment ? [ $attachment['path'] ] : [] );
+			if ( $attachment && $attachment['temporary'] ) {
+				wp_delete_file( $attachment['path'] );
+				@rmdir( dirname( $attachment['path'] ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions -- Our own empty temp folder.
+			}
+			return [
 				'ok'     => (bool) $sent,
 				'detail' => $sent ? 'sent' : 'wp_mail_failed',
 			);
@@ -574,6 +589,77 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			)
 		);
 		return $this->http_result( $response );
+	}
+
+	/**
+	 * The file of a finished export job for the email, zipped with the strongest compression.
+	 *
+	 * A file that is already a zip is attached as it is. A zip larger than the limit (10 MB by default,
+	 * filter rsl_ie_notification_attachment_max_bytes; mail servers often refuse 20 to 25 MB and the
+	 * attachment grows by a third on the way) is not attached: the returned text says where to download it.
+	 *
+	 * @param object $job Job.
+	 * @return array|string|null [path, temporary], a note for the message, or null when there is nothing to attach.
+	 */
+	private function export_attachment( $job ) {
+		if ( 'export' !== (string) $job->type || 'completed' !== (string) $job->status || empty( $job->file_path ) ) {
+			return null;
+		}
+		$source  = realpath( (string) $job->file_path );
+		$root    = File_Store::root();
+		$uploads = wp_upload_dir();
+		$legacy  = realpath( $uploads['basedir'] . '/import-export-by-rockstarlab-files' );
+		$inside  = $source && is_file( $source ) && ( ( ! is_wp_error( $root ) && 0 === strpos( $source, $root . '/' ) ) || ( $legacy && 0 === strpos( $source, $legacy . '/' ) ) );
+		$where   = sprintf(
+			/* translators: %s: Jobs Log URL. */
+			__( 'Download it in the Jobs Log: %s', 'import-export-by-rockstarlab' ),
+			admin_url( 'admin.php?page=rsl-ie-jobs-log' )
+		);
+		if ( ! $inside ) {
+			return __( 'The exported file could not be attached: it is no longer on the server.', 'import-export-by-rockstarlab' );
+		}
+		$limit = (int) apply_filters( 'rsl_ie_notification_attachment_max_bytes', 10 * MB_IN_BYTES, $job );
+		$path  = $source;
+		$temp  = false;
+		// Text compresses about 5 to 10 times; a file far over the limit is not zipped just to be refused.
+		$too_big = $limit > 0 && (int) filesize( $source ) > 20 * $limit;
+		if ( ! $too_big && 'zip' !== strtolower( pathinfo( $source, PATHINFO_EXTENSION ) ) && class_exists( 'ZipArchive' ) ) {
+			$dir = trailingslashit( get_temp_dir() ) . 'rsl-ie-mail-' . wp_generate_password( 12, false, false );
+			if ( wp_mkdir_p( $dir ) ) {
+				chmod( $dir, 0700 ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Private temp folder, like File_Store.
+				$zip_path = $dir . '/' . sanitize_file_name( pathinfo( $source, PATHINFO_FILENAME ) ) . '.zip';
+				$zip      = new \ZipArchive();
+				$name     = sanitize_file_name( basename( $source ) );
+				if ( true === $zip->open( $zip_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE ) && $zip->addFile( $source, $name ) ) {
+					$zip->setCompressionName( $name, \ZipArchive::CM_DEFLATE, 9 );
+					if ( $zip->close() && is_file( $zip_path ) ) {
+						$path = $zip_path;
+						$temp = true;
+					}
+				}
+				if ( ! $temp ) {
+					@rmdir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions -- Our own temp folder.
+				}
+			}
+		}
+		$size = (int) filesize( $path );
+		if ( $limit > 0 && $size > $limit ) {
+			if ( $temp ) {
+				wp_delete_file( $path );
+				@rmdir( dirname( $path ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions -- Our own temp folder.
+			}
+			return sprintf(
+				/* translators: 1: file size, 2: size limit, 3: "Download it in the Jobs Log: <url>". */
+				__( 'The exported file is too large to attach (%1$s, the limit is %2$s). %3$s', 'import-export-by-rockstarlab' ),
+				size_format( $size, 1 ),
+				size_format( $limit ),
+				$where
+			);
+		}
+		return [
+			'path'      => $path,
+			'temporary' => $temp,
+		];
 	}
 
 	/**
@@ -638,6 +724,9 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 		);
 		$errors = '';
 		if ( $job ) {
+			foreach ( self::attention( $job ) as $line ) {
+				$errors .= $line . "\n";
+			}
 			foreach ( array_slice( self::stored_errors( $job ), 0, 5 ) as $error ) {
 				/* translators: 1: row number, 2: field, 3: error message. */
 				$errors .= sprintf( __( 'Row %1$d %2$s: %3$s', 'import-export-by-rockstarlab' ), $error['row'], '' !== $error['field'] ? '(' . $error['field'] . ')' : '', $error['message'] ) . "\n";
@@ -675,6 +764,19 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			'{errors}'       => trim( $errors ),
 			'{job_url}'      => admin_url( 'admin.php?page=rsl-ie-jobs-log' ),
 		);
+	}
+
+	/**
+	 * Warnings a finished job keeps in its result for the person who set it up (for example an action
+	 * that an import skipped to protect the site). They are sent like errors.
+	 *
+	 * @param object $job Job.
+	 * @return string[]
+	 */
+	public static function attention( $job ) {
+		$result = json_decode( (string) $job->result, true );
+		$lines  = is_array( $result ) && is_array( $result['attention'] ?? null ) ? $result['attention'] : [];
+		return array_values( array_filter( array_map( 'strval', array_filter( $lines, 'is_scalar' ) ) ) );
 	}
 
 	/**
@@ -718,7 +820,7 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			return false;
 		}
 		if ( 'errors' === $s['when'] ) {
-			return 'failed' === $job->status || self::counts( $job )['failed'] > 0 || self::upload_failed( $job );
+			return 'failed' === $job->status || self::counts( $job )['failed'] > 0 || self::upload_failed( $job ) || (bool) self::attention( $job );
 		}
 		return true;
 	}

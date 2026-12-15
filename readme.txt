@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.19
+Stable tag: 2.3.24
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,41 +283,62 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
-= 2.3.19 =
-* Fix (comments): importing comments from a file whose dates are not written as YYYY-MM-DD HH:MM:SS (for example 15/02/2024 10:15, 3 Dec 2026 10:15 PM or a Unix timestamp) no longer saves the date as 0000-00-00, which WordPress shows as "November 30, -0001". The converted date is kept.
+= 2.3.24 =
+* New: Site settings file: export and import widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings in one file, with a preview of what changes and a dry run. Also in WP-CLI and AI abilities.
+* New: Tools > Search & Replace: find and replace text in the database of the site (for example the old address after a domain or https move), always with a dry run first; serialized data and page builder JSON stay valid. Also wp rsl-ie search-replace.
+* Improved: Content Migration between a multisite subsite and a single site: media keep the right folder, images in content and Elementor stay resized and point at the local copies, and an image already on the site is not copied again.
+* Improved: Content Migration skips a bad store row (for example a refund of an order that is not in the package) and finishes the other steps, and reports what was not imported.
+* Improved: Content Migration by a subsite admin skips users and customers with a notice and imports the rest.
+* Improved: Content Migration shows the progress or result of a running import when the screen is opened again.
+* Improved: A Content Migration package from a newer plugin version is refused with a clear message instead of a partial import.
+* Fix: An author whose role does not exist on the receiving site no longer stops Content Migration; the author gets the author role.
+* Fix: A leftover UpdraftPlus backup pointer no longer breaks the backup before import with a critical error.
+* Fix (security): An SVG linked from imported content is uploaded only after it is cleaned.
+* Fix (security): An ACF user field no longer creates users for an importer who cannot create users.
+* Fix (security): A nested multisite media path no longer writes into another subsite's folder.
 
-= 2.3.18 =
-* Fix (Polylang): a file with "translations" or "pll_translations" next to "language", imported with WP-CLI or by an AI agent, now links the rows as translations; before, the column was not mapped and the rows got only their language.
+= 2.3.23 =
+* New: Content Sync warns before overwriting a post that was changed on the other site since the last sync, per connected site; you choose to skip it or push anyway. Update Import Export PRO to 2.1.77 at the same time.
+* New: SEO fields of All in One SEO, SEOPress and The SEO Framework in import, export and Content Sync; template variables such as %%post_title%% are kept.
+* New: Move SEO titles, descriptions and other SEO data between Yoast, Rank Math, All in One SEO, SEOPress and The SEO Framework through export and import.
+* New: Import WP All Import templates as mapping templates; what cannot be converted is listed for manual mapping.
+* New: Notifications can attach the exported file to the email of a finished export, zipped (files over 10 MB are linked instead).
+* New: Triggers can be extended by add-ons (used by PRO for order status changes); exports can be sent to a URL with PRO.
+* Improved: Import step 2 suggests the PRO converter for exports from more platforms (BigCommerce, PrestaShop).
+* Improved: Google Merchant feed import maps g:product_type to product categories and leaves the numeric google_product_category unmapped.
+* Improved: wp rsl-ie export and AI exports accept the spreadsheet columns category_names, tag_names, permalink, word_count and others, as the admin export does.
+* Improved: JSON export of WooCommerce products writes variations, attributes and categories as nested JSON, and the file imports back.
+* Improved: wp rsl-ie import --dry-run runs the full dry run for PRO products and users.
+* Fix: One file column mapped to two fields fills both fields.
+* Fix: A featured_image_id column sets the featured image when the ID is an image of the site.
+* Fix: Content Sync keeps page builder layouts stored as PHP objects in post meta.
+* Fix: Mapping templates saved through AI agents and WP-CLI no longer return an error.
+* Fix (security): SEO values received by Content Sync are cleaned like a file import.
 
-= 2.3.17 =
-* Fix: an import row with status publish and a future date is now scheduled with the date from the file, as in the editor, instead of being published at once with the import time.
-* Fix: an update import matched by a custom field (a meta_, acf_ or _ column) no longer asks for a post_title column.
-* Fix: media import saves custom field (meta_) columns; before, the dry run listed them but the import did not save them.
-* Fix: an export of The Events Calendar events from WP-CLI, a schedule or an AI agent includes past events.
+= 2.3.22 =
+* Fix: wp rsl-ie import and the AI import tools map a column named like an ACF field (for example ws_seats) to that field, as Auto Map does in the admin.
 
-= 2.3.16 =
-* New: product export columns attribute:<Name> (for example attribute:Size) give each product attribute a fixed column, for marketplaces and feeds.
-* New: Public feed option for exports: the file is also kept at a fixed URL in uploads/rsl-ie-feeds/ and replaced by every run, for Google Merchant Center, Meta or Pinterest.
-* New: schedules can repeat monthly or on the last day of each month.
-* New: "Put the images into the ZIP" works for Excel (XLSX) exports too; a ZIP imported back on the same site reuses the original images instead of adding copies.
-* New: product export fields price (the shown price, lowest for variable products), max_price and variation_image_url (the variation's own image).
-* New: labels for the new PRO order fields Item Brand, Item Cost of Goods and Order Cost of Goods.
-* Improved: product export search (s) finds products by SKU, like the WooCommerce product list.
-* Fix: a taxonomy file with only some Yoast SEO keys no longer erases the term's other Yoast settings.
+= 2.3.21 =
+* New: Dry run on import step 5: see how many records would be created, updated, skipped or fail, with row errors, before anything is written.
+* New: Backup before import: one checkbox on step 5 makes an UpdraftPlus backup (database, plus uploads when the import loads media) before the first row.
+* New: Import history on the post, page and product screen: which import or sync changed the record and when.
+* New: Transfer settings: download mapping templates, schedules, triggers, notifications and servers as one file and load it on another site with a preview. No passwords or tokens in the file; schedules arrive paused.
+* New: Links in Content export can list images in post content.
+* Improved: CLI and AI agents: one column alias table (WooCommerce, WP All Export, Google Merchant, Strapi), nested JSON, .tsv/.txt/.atom files, clearer errors, media errors in job results.
+* Improved: Content Sync: drafts sync without duplicates, a page without a synced parent lands under the page with the same path.
+* Improved: Numbers with a decimal comma or thousands separators are read by the store's decimal separator.
+* Fix: Product export with attribute columns fills the non-variation attributes on variation rows.
+* Fix: CLI table import without --if-exists skips existing rows, as documented.
+* Fix: Editing a running recurring schedule no longer asks for a future start date.
+* Fix: Sync and export buttons are hidden from users who cannot manage options.
+* Fix: Security hardening of imports: protected plugin fields, safe media download, safer AI mapping.
+* Fix: Content Sync list of a connected site shows posts of a plugin type without an admin screen, such as Contact Form 7 forms.
+* Fix: wp rsl-ie export --type=woo_order --status=completed,processing filters orders by status.
 
-= 2.3.15 =
-* New: Links in Content export type: one row per link in posts and pages (URL, host, text, internal or external, rel, target, nofollow), with filters. WP-CLI: --type=links.
-* New: Form Entries export reads Forminator, Everest Forms and GiveWP donations.
-* New: export with images: "Put the images into the ZIP" (and --zip-images) packs this site's images with the file; the ZIP imports on another site with its images.
-* New: ZIP import finds images of the archive in any folder, for example the media/ folder of a Tumblr export.
-* New: Tilda Feeds CSV export is recognized and imported as posts.
-* New: import row filters accept relative dates in greater than / less than: today, tomorrow, yesterday, now, "today +3 days", resolved when the import runs, so a scheduled import can act on rows due today.
-* New: product exports can include the WooCommerce Cost of Goods Sold value (cogs_value column); order exports get the Customer Order Number field.
-* New: post and page import maps a column named after a taxonomy (post_tag) to it automatically.
-* Fix: an update import no longer blanks the title and other fields of rows whose cell is empty.
-* Fix: a status-only import (for example to trash) works for posts with no title, content or excerpt.
-* Fix: a comment import from another site attaches comments to the right post when the source permalink does not open here.
-* Fix: comment export with a status filter returns spam and trashed comments too.
-* Fix: WP-CLI import accepts --unique-field and --if-exists for orders and database tables.
+= 2.3.20 =
+* New: XLSX export makes web addresses (permalinks, image URLs) clickable links in Excel.
+* Fix: Product export now fills "Category Names" and "Tag Names" with product categories and tags; variation rows show their product's.
+* Fix: WP-CLI export passes field_functions and custom_fields given in --options.
+* Improved: WP-CLI import --dry-run lists the columns that match no field.
 
 Older versions: see changelog.txt in the plugin folder.

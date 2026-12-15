@@ -145,8 +145,20 @@ class Schedule_Service {
 			return $this->error( 'recurrence', 400 );
 		}
 		$status         = $input['status'] ?? ( $row ? $row->status : 'active' );
-		$timing_changed = ! $row || isset( $input['start_at'], $input['timezone'] ) || array_intersect( array_keys( $input ), array( 'start_at', 'timezone', 'schedule_type', 'recurrence' ) );
+		$timing_changed = ! $row
+			|| $date->getTimestamp() !== strtotime( $row->start_at_gmt . ' UTC' )
+			|| $zone !== ( $meta['timezone'] ?? wp_timezone_string() )
+			|| $type !== $row->schedule_type
+			|| $recurrence !== $row->recurrence;
 		$next           = $timing_changed ? $date->getTimestamp() : ( $row->next_run_gmt ? strtotime( $row->next_run_gmt . ' UTC' ) : $date->getTimestamp() );
+		if ( $row && 'recurring' === $type && 'active' === $status && $next <= time() ) {
+			$next = Job_Scheduler::is_calendar( $recurrence )
+				? Job_Scheduler::next_calendar_run( $recurrence, $date->getTimestamp(), $date->getTimestamp(), $timezone )
+				: Job_Scheduler::next_run( (object) [ 'recurrence' => $recurrence ], $date->getTimestamp() );
+			if ( $next <= time() ) {
+				return $this->error( 'future_time_required', 400 );
+			}
+		}
 		if ( 'active' === $status && $next <= time() ) {
 			return $this->error( 'future_time_required', 400 );
 		}

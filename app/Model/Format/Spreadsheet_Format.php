@@ -50,6 +50,18 @@ class Spreadsheet_Format implements File_Format_Interface {
 	private $fixed_decimals = false;
 
 	/**
+	 * Excel keeps at most 65,530 links on a sheet.
+	 */
+	private const MAX_HYPERLINKS = 65000;
+
+	/**
+	 * Links written on the sheet being written.
+	 *
+	 * @var int
+	 */
+	private $hyperlinks = 0;
+
+	/**
 	 * Parse entire spreadsheet file.
 	 *
 	 * @param string $file_path Absolute path to spreadsheet file.
@@ -217,6 +229,7 @@ class Spreadsheet_Format implements File_Format_Interface {
 		$this->decimal_styles = array();
 		// The ODS writer drops number formats, so 13.80 would show and re-import as 13.8 there.
 		$this->fixed_decimals = 'xlsx' === $extension;
+		$this->hyperlinks     = 0;
 
 		if ( ! empty( $headers ) ) {
 			$this->write_row( $sheet, $row_index, $headers );
@@ -560,9 +573,24 @@ class Spreadsheet_Format implements File_Format_Interface {
 				$sheet->getCell( $coordinate )->setXfIndex( $this->decimals_style( $sheet, $decimals ) );
 			} elseif ( null !== $date ) {
 				$sheet->getCell( $coordinate )->setXfIndex( $this->format_style( $sheet, $date[1] ) );
+			} elseif ( $this->fixed_decimals && $row_index > 1 && $this->hyperlinks < self::MAX_HYPERLINKS && $this->is_url( $text ) ) {
+				// A cell that is one web address (a permalink, an image URL) opens in the browser from Excel.
+				// The value stays the same text, so importing the file reads it as before.
+				$sheet->getCell( $coordinate )->getHyperlink()->setUrl( $text );
+				++$this->hyperlinks;
 			}
 			++$column_index;
 		}
+	}
+
+	/**
+	 * Whether a cell text is one http(s) address and nothing else.
+	 *
+	 * @param string $text Cell text.
+	 * @return bool
+	 */
+	private function is_url( $text ) {
+		return is_string( $text ) && strlen( $text ) <= 2000 && 1 === preg_match( '#^https?://[^\s"<>]+$#i', $text );
 	}
 
 	/**

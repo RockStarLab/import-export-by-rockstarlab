@@ -229,6 +229,9 @@ class Media_Folder_Service {
 		if ( is_wp_error( $access ) ) {
 			return $access;
 		}
+		if ( '' === trim( (string) ( $input['folder_path'] ?? '' ) ) ) {
+			return $this->error( 'empty_path', 400 );
+		}
 		$dir = $this->directory( $input['folder_path'] ?? '' );
 		if ( is_wp_error( $dir ) ) {
 			return $dir;
@@ -276,6 +279,9 @@ class Media_Folder_Service {
 		if ( is_wp_error( $access ) ) {
 			return $access;
 		}
+		if ( '' === trim( (string) ( $input['folder_path'] ?? '' ) ) ) {
+			return $this->error( 'empty_path', 400 );
+		}
 		$root = $this->directory( $input['folder_path'] ?? '' );
 		if ( is_wp_error( $root ) ) {
 			return $root;
@@ -289,7 +295,8 @@ class Media_Folder_Service {
 		if ( ! is_array( $files ) || ! $files || count( $files ) > 1000 ) {
 			return $this->error( 'invalid_selection', 400 );
 		}
-		$paths = array();
+		$allowed = Media_Sync::get_allowed_file_types( $scan['file_types'] ?? 'all', $scan['custom_types'] ?? [] );
+		$paths   = [];
 		foreach ( $files as $file ) {
 			$path = is_array( $file ) ? ( $file['path'] ?? '' ) : $file;
 			if ( ! is_string( $path ) || '' === $path ) {
@@ -301,6 +308,10 @@ class Media_Folder_Service {
 				return $this->error( 'invalid_source', 400 );
 			}
 			$path = $parent . '/' . basename( $path );
+			// The scan lists only these files; a hand-made selection must not queue what the scan excludes.
+			if ( 0 === strpos( basename( $path ), '.' ) || ! in_array( strtolower( pathinfo( $path, PATHINFO_EXTENSION ) ), $allowed, true ) ) {
+				return $this->error( 'invalid_source', 400 );
+			}
 			if ( isset( $paths[ $path ] ) ) {
 				return $this->error( 'duplicate_source', 400 );
 			}
@@ -390,14 +401,19 @@ class Media_Folder_Service {
 		$code             = static function ( $value ) {
 			return is_string( $value ) && preg_match( '/^[a-zA-Z0-9_.-]{1,100}$/D', $value ) ? $value : 'legacy_media_error';
 		};
-		$result['errors'] = array_map( $code, array_slice( (array) $result['errors'], -20 ) );
+		$result['errors'] = array_map(
+			function ( $value ) use ( $code ) {
+				return $this->message( $code( $value ) );
+			},
+			array_slice( (array) $result['errors'], -20 )
+		);
 		if ( isset( $result['error'] ) ) {
 			$result['error'] = $code( $result['error'] );
 		}
 		$result['items'] = array_slice( (array) $result['items'], -200 );
 		foreach ( $result['items'] as &$item ) {
 			$item['file'] = $this->relative( (string) ( $item['file'] ?? '' ) );
-			$item         = array_intersect_key( $item, array_flip( array( 'action', 'file', 'attachment_id', 'reason' ) ) );
+			$item         = array_intersect_key( $item, array_flip( [ 'action','file','attachment_id','reason','warning' ] ) );
 			if ( isset( $item['reason'] ) ) {
 				$item['reason'] = $code( $item['reason'] );
 			}
@@ -413,6 +429,22 @@ class Media_Folder_Service {
 			'result'             => $result,
 			'poll_after_seconds' => 2,
 		);
+	}
+	/**
+	 * Human text for a stored error code; unknown codes stay as they are.
+	 *
+	 * @param string $code Error code.
+	 * @return string
+	 */
+	private function message( $code ) {
+		$messages = [
+			'image_size_failed'    => __( 'The file could not be processed as an image and was not added to the Media Library.', 'import-export-by-rockstarlab' ),
+			'invalid_file_type'    => __( 'Unsupported file type, or the file content does not match its extension.', 'import-export-by-rockstarlab' ),
+			'invalid_source'       => __( 'The file is missing or is outside the selected folder.', 'import-export-by-rockstarlab' ),
+			'move_failed'          => __( 'The file could not be moved to the uploads folder.', 'import-export-by-rockstarlab' ),
+			'original_not_deleted' => __( 'The file was copied to the Media Library, but the original could not be deleted (check the folder permissions).', 'import-export-by-rockstarlab' ),
+		];
+		return $messages[ preg_replace( '/^rsl_ie_media_/', '', $code ) ] ?? $code;
 	}
 	/**
 	 * Pause, resume or cancel under the same lock as the worker.
@@ -644,12 +676,7 @@ class Media_Folder_Service {
 				$pending = $this->image_metadata_step( (int) $item['attachment_id'] );
 				if ( is_wp_error( $pending ) ) {
 					// One unreadable image fails that file, not the whole folder import.
-					$item    = array(
-						'action'        => 'failed',
-						'file'          => $item['file'],
-						'attachment_id' => (int) $item['attachment_id'],
-						'reason'        => $pending->get_error_code(),
-					);
+					$item    = $this->failed_image( $item, $pending, $options );
 					$pending = false;
 				}
 				if ( $pending ) {
@@ -677,12 +704,7 @@ class Media_Folder_Service {
 					}
 					$pending = $this->image_metadata_step( (int) $item['attachment_id'] );
 					if ( is_wp_error( $pending ) ) {
-						$item    = array(
-							'action'        => 'failed',
-							'file'          => $item['file'],
-							'attachment_id' => (int) $item['attachment_id'],
-							'reason'        => $pending->get_error_code(),
-						);
+						$item    = $this->failed_image( $item, $pending, $options );
 						$pending = false;
 					}
 					if ( $pending ) {
@@ -696,8 +718,8 @@ class Media_Folder_Service {
 			++$result[ 'failed' === $item['action'] ? 'failed' : ( 'skipped' === $item['action'] ? 'skipped' : 'success' ) ];
 			$result['items'][] = $item;
 			$result['items']   = array_slice( $result['items'], -200 );
-			if ( 'failed' === $item['action'] ) {
-				$result['errors'][] = $item['reason'];
+			if ( 'failed' === $item['action'] || ! empty( $item['warning'] ) ) {
+				$result['errors'][] = 'failed' === $item['action'] ? $item['reason'] : $item['warning'];
 				$result['errors']   = array_slice( $result['errors'], -20 );
 			}
 			$settings['offset'] = $offset;
@@ -757,11 +779,34 @@ class Media_Folder_Service {
 			$item['reason'] = is_wp_error( $import ) ? $import->get_error_code() : 'import_failed';
 			return $item;
 		}
-		return array(
+		$done = [
 			'action'        => $existing && (int) $existing === (int) $import ? 'updated' : 'created',
 			'file'          => $path,
 			'attachment_id' => (int) $import,
-		);
+		];
+		if ( 'move' === $options['file_operation'] && file_exists( $path ) ) {
+			$done['warning'] = 'original_not_deleted';
+		}
+		return $done;
+	}
+	/**
+	 * Failed item for an image whose sizes could not be made; a new attachment is removed so a rerun retries the file.
+	 *
+	 * @param array     $item Created item.
+	 * @param \WP_Error $error Image error.
+	 * @param array     $options Sync options.
+	 * @return array
+	 */
+	private function failed_image( array $item, \WP_Error $error, array $options ) {
+		$id = (int) $item['attachment_id'];
+		if ( 'rsl_ie_media_image_size_failed' === $error->get_error_code() && 'created' === $item['action'] && current_user_can( 'delete_post', $id ) ) {
+			// Only a copy made by this import may go with the attachment; kept and moved files are the user's own.
+			if ( 'copy' !== $options['file_operation'] ) {
+				delete_post_meta( $id, '_wp_attached_file' );
+			}
+			wp_delete_attachment( $id, true );
+		}
+		return [ 'action' => 'failed', 'file' => $item['file'], 'attachment_id' => $id, 'reason' => $error->get_error_code() ];
 	}
 	/**
 	 * Generate all missing sizes for one image, retaining native WordPress checkpoints.
@@ -834,6 +879,9 @@ class Media_Folder_Service {
 		}
 		if ( 'empty_folder' === $code ) {
 			return new \WP_Error( 'rsl_ie_media_' . $code, __( 'The folder has no files that match the scan options of this job.', 'import-export-by-rockstarlab' ), [ 'status' => $status ] );
+		}
+		if ( 'empty_path' === $code ) {
+			return new \WP_Error( 'rsl_ie_media_' . $code, __( 'Please enter a folder path.', 'import-export-by-rockstarlab' ), [ 'status' => $status ] );
 		}
 		if ( 'rml_unavailable' === $code ) {
 			return new \WP_Error( 'rsl_ie_media_' . $code, __( 'Real Media Library is unavailable. Activate the plugin or turn off Real Media Library integration and start sync again.', 'import-export-by-rockstarlab' ), array( 'status' => $status ) );

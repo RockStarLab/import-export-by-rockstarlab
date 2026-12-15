@@ -26,7 +26,7 @@ class Remote_FTP_Connection {
 		if ( ! function_exists( $secure ? 'ftp_ssl_connect' : 'ftp_connect' ) ) {
 			return Remote_File_Service::error( 'remote_protocol_unavailable', $secure ? __( 'This server\'s PHP cannot use FTPS (the FTP extension with OpenSSL is missing). Ask your host to enable it, or use SFTP.', 'import-export-by-rockstarlab' ) : __( 'This server\'s PHP cannot use FTP (the FTP extension is missing). Ask your host to enable it, or use SFTP.', 'import-export-by-rockstarlab' ), 501 );
 		}
-		$conn = $secure ? @ftp_ssl_connect( $server['host'], (int) $server['port'], 20 ) : @ftp_connect( $server['host'], (int) $server['port'], 20 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Reported below.
+		$conn = $secure ? @ftp_ssl_connect( $server['host'], (int) $server['port'], Remote_File_Service::CONNECT_TIMEOUT ) : @ftp_connect( $server['host'], (int) $server['port'], Remote_File_Service::CONNECT_TIMEOUT ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Reported below.
 		if ( ! $conn ) {
 			/* translators: 1: host, 2: port. */
 			return Remote_File_Service::error( 'remote_connect_failed', sprintf( __( 'Could not connect to %1$s on port %2$d.', 'import-export-by-rockstarlab' ), $server['host'], (int) $server['port'] ), 502 );

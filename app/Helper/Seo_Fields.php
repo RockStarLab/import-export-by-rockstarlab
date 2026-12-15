@@ -11,6 +11,19 @@ defined( 'ABSPATH' ) || exit;
 
 class Seo_Fields {
 
+	/** Term meta of The SEO Framework: one array with all SEO settings of a term. */
+	const TSF_TERM_META = 'autodescription-term-settings';
+
+	/**
+	 * Term meta keys sent as SEO settings of a term: Rank Math and SEOPress.
+	 *
+	 * @param string $key Meta key.
+	 * @return bool
+	 */
+	private static function is_term_seo_meta_key( $key ) {
+		return 0 === strpos( (string) $key, 'rank_math_' ) || 0 === strpos( (string) $key, '_seopress_' );
+	}
+
 	/**
 	 * Social image fields stored as an image URL plus the attachment ID on this site.
 	 * The ID is not portable between sites, so it follows the image of the URL.
@@ -23,6 +36,10 @@ class Seo_Fields {
 			'rank_math_twitter_image'      => 'rank_math_twitter_image_id',
 			'_yoast_wpseo_opengraph-image' => '_yoast_wpseo_opengraph-image-id',
 			'_yoast_wpseo_twitter-image'   => '_yoast_wpseo_twitter-image-id',
+			// SEOPress (post and term meta) and The SEO Framework (post meta, one image for Open Graph and X).
+			'_seopress_social_fb_img'      => '_seopress_social_fb_img_attachment_id',
+			'_seopress_social_twitter_img' => '_seopress_social_twitter_img_attachment_id',
+			'_social_image_url'            => '_social_image_id',
 		];
 	}
 
@@ -63,7 +80,8 @@ class Seo_Fields {
 
 	/**
 	 * Add the SEO settings of a post's term to its Content Sync payload (filter rsl_ie_sync_term_payload).
-	 * Yoast keeps them in an option (yoast_seo), Rank Math in rank_math_* term meta (seo_meta).
+	 * Yoast keeps them in an option (yoast_seo), Rank Math and SEOPress in rank_math_* and _seopress_*
+	 * term meta (seo_meta), The SEO Framework in one term meta array (tsf_seo).
 	 *
 	 * @param array    $term_info Term payload.
 	 * @param \WP_Term $term      Term.
@@ -82,12 +100,16 @@ class Seo_Fields {
 		}
 		$rank_math = [];
 		foreach ( (array) get_term_meta( (int) $term->term_id ) as $key => $values ) {
-			if ( is_string( $key ) && 0 === strpos( $key, 'rank_math_' ) && isset( $values[0] ) ) {
+			if ( is_string( $key ) && self::is_term_seo_meta_key( $key ) && isset( $values[0] ) ) {
 				$rank_math[ $key ] = maybe_unserialize( $values[0] );
 			}
 		}
 		if ( $rank_math ) {
 			$term_info['seo_meta'] = $rank_math;
+		}
+		$tsf = get_term_meta( (int) $term->term_id, self::TSF_TERM_META, true );
+		if ( is_array( $tsf ) && empty( $term_info['tsf_seo'] ) ) {
+			$term_info['tsf_seo'] = $tsf;
 		}
 		// The receiver maps images by attachment ID: name the image of every social URL.
 		foreach ( self::term_social_pairs() as list( $group, $url_key, $id_key ) ) {
@@ -113,6 +135,9 @@ class Seo_Fields {
 			[ 'yoast_seo', 'wpseo_twitter-image', 'wpseo_twitter-image-id' ],
 			[ 'seo_meta', 'rank_math_facebook_image', 'rank_math_facebook_image_id' ],
 			[ 'seo_meta', 'rank_math_twitter_image', 'rank_math_twitter_image_id' ],
+			[ 'seo_meta', '_seopress_social_fb_img', '_seopress_social_fb_img_attachment_id' ],
+			[ 'seo_meta', '_seopress_social_twitter_img', '_seopress_social_twitter_img_attachment_id' ],
+			[ 'tsf_seo', 'social_image_url', 'social_image_id' ],
 		];
 	}
 
@@ -129,10 +154,13 @@ class Seo_Fields {
 				$ids[] = (int) $value;
 			}
 		}
-		foreach ( [ 'rank_math_facebook_image_id', 'rank_math_twitter_image_id' ] as $key ) {
+		foreach ( [ 'rank_math_facebook_image_id', 'rank_math_twitter_image_id', '_seopress_social_fb_img_attachment_id', '_seopress_social_twitter_img_attachment_id' ] as $key ) {
 			if ( isset( $term_info['seo_meta'][ $key ] ) && is_numeric( $term_info['seo_meta'][ $key ] ) && (int) $term_info['seo_meta'][ $key ] > 0 ) {
 				$ids[] = (int) $term_info['seo_meta'][ $key ];
 			}
+		}
+		if ( isset( $term_info['tsf_seo']['social_image_id'] ) && is_numeric( $term_info['tsf_seo']['social_image_id'] ) && (int) $term_info['tsf_seo']['social_image_id'] > 0 ) {
+			$ids[] = (int) $term_info['tsf_seo']['social_image_id'];
 		}
 		return array_values( array_unique( $ids ) );
 	}
@@ -150,9 +178,14 @@ class Seo_Fields {
 				$term_info['yoast_seo'][ $key ] = (string) $url( $value );
 			}
 		}
-		foreach ( [ 'rank_math_facebook_image', 'rank_math_twitter_image', 'rank_math_canonical_url' ] as $key ) {
+		foreach ( [ 'rank_math_facebook_image', 'rank_math_twitter_image', 'rank_math_canonical_url', '_seopress_social_fb_img', '_seopress_social_twitter_img', '_seopress_robots_canonical' ] as $key ) {
 			if ( isset( $term_info['seo_meta'][ $key ] ) && is_string( $term_info['seo_meta'][ $key ] ) && '' !== $term_info['seo_meta'][ $key ] ) {
 				$term_info['seo_meta'][ $key ] = (string) $url( $term_info['seo_meta'][ $key ] );
+			}
+		}
+		foreach ( [ 'social_image_url', 'canonical' ] as $key ) {
+			if ( isset( $term_info['tsf_seo'][ $key ] ) && is_string( $term_info['tsf_seo'][ $key ] ) && '' !== $term_info['tsf_seo'][ $key ] ) {
+				$term_info['tsf_seo'][ $key ] = (string) $url( $term_info['tsf_seo'][ $key ] );
 			}
 		}
 		return $term_info;
@@ -182,12 +215,15 @@ class Seo_Fields {
 		if ( ! empty( $term_info['yoast_seo'] ) && is_array( $term_info['yoast_seo'] ) ) {
 			self::import_yoast_term( (int) $term_id, (string) $taxonomy, $term_info['yoast_seo'], $url );
 		}
+		if ( ! empty( $term_info['tsf_seo'] ) && is_array( $term_info['tsf_seo'] ) ) {
+			self::import_tsf_term( (int) $term_id, $term_info['tsf_seo'], $url );
+		}
 		if ( empty( $term_info['seo_meta'] ) || ! is_array( $term_info['seo_meta'] ) ) {
 			return;
 		}
 		$meta = self::map_term_seo_urls( [ 'seo_meta' => $term_info['seo_meta'] ], $url )['seo_meta'];
 		foreach ( self::social_image_pairs() as $url_key => $id_key ) {
-			if ( 0 !== strpos( $url_key, 'rank_math_' ) ) {
+			if ( ! self::is_term_seo_meta_key( $url_key ) ) {
 				continue;
 			}
 			unset( $meta[ $id_key ] ); // The other site's attachment ID: use the ID of the local copy.
@@ -199,10 +235,42 @@ class Seo_Fields {
 			}
 		}
 		foreach ( $meta as $key => $value ) {
-			if ( is_string( $key ) && 0 === strpos( $key, 'rank_math_' ) ) {
-				update_term_meta( (int) $term_id, sanitize_key( $key ), is_array( $value ) ? map_deep( $value, 'sanitize_text_field' ) : sanitize_text_field( (string) $value ) );
+			if ( is_string( $key ) && self::is_term_seo_meta_key( $key ) ) {
+				update_term_meta( (int) $term_id, sanitize_key( $key ), is_array( $value ) ? map_deep( $value, [ Seo_Plugin_Fields::class, 'clean_text' ] ) : Seo_Plugin_Fields::clean_text( (string) $value ) );
 			}
 		}
+	}
+
+	/**
+	 * Save The SEO Framework settings of a term received from another site. Its URLs point at
+	 * this site; the image ID is the ID of the local copy of the image.
+	 *
+	 * @param int      $term_id Local term ID.
+	 * @param array    $data    Settings array of the other site.
+	 * @param callable $url     Maps a URL of the other site to this site.
+	 * @return void
+	 */
+	private static function import_tsf_term( $term_id, array $data, callable $url ) {
+		$data = self::map_term_seo_urls( [ 'tsf_seo' => $data ], $url )['tsf_seo'];
+		$out  = [];
+		foreach ( $data as $key => $value ) {
+			if ( ! is_string( $key ) || ! is_scalar( $value ) ) {
+				continue;
+			}
+			if ( in_array( $key, [ 'social_image_url', 'canonical', 'redirect' ], true ) ) {
+				$out[ $key ] = esc_url_raw( (string) $value );
+			} elseif ( in_array( $key, [ 'description', 'og_description', 'tw_description' ], true ) ) {
+				$out[ $key ] = Seo_Plugin_Fields::clean_text( (string) $value, true );
+			} elseif ( is_int( $value ) || ( is_numeric( $value ) && in_array( $key, [ 'noindex', 'nofollow', 'noarchive', 'title_no_blog_name', 'social_image_id' ], true ) ) ) {
+				$out[ $key ] = (int) $value;
+			} else {
+				$out[ $key ] = Seo_Plugin_Fields::clean_text( (string) $value );
+			}
+		}
+		$local                  = ! empty( $out['social_image_url'] ) ? attachment_url_to_postid( $out['social_image_url'] ) : 0;
+		$out['social_image_id'] = $local > 0 ? (int) $local : 0;
+		$old                    = get_term_meta( (int) $term_id, self::TSF_TERM_META, true );
+		update_term_meta( (int) $term_id, self::TSF_TERM_META, wp_slash( array_merge( is_array( $old ) ? $old : [], $out ) ) );
 	}
 
 	/**
@@ -258,7 +326,7 @@ class Seo_Fields {
 			} elseif ( 'wpseo_canonical' === $key && is_callable( $resolve ) ) {
 				$value = esc_url_raw( (string) call_user_func( $resolve, $value ) );
 			} else {
-				$value = sanitize_text_field( $value );
+				$value = Seo_Plugin_Fields::clean_text( $value );
 			}
 			$clean[ $key ] = $value;
 		}
@@ -956,43 +1024,7 @@ class Seo_Fields {
 	 * @return string|\WP_Error Temporary filename or error.
 	 */
 	private static function download_media_url_to_temp_file( $url ) {
-		$tmp = download_url( $url );
-		if ( ! is_wp_error( $tmp ) ) {
-			return $tmp;
-		}
-
-		$response = wp_remote_get(
-			$url,
-			[
-				'timeout'            => 30,
-				'redirection'        => 5,
-				'reject_unsafe_urls' => false,
-			]
-		);
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		$body = wp_remote_retrieve_body( $response );
-		if ( $code < 200 || $code >= 300 || '' === $body ) {
-			return new \WP_Error( 'rsl_ie_media_download_failed', __( 'Could not download media URL.', 'import-export-by-rockstarlab' ) );
-		}
-
-		if ( ! function_exists( 'wp_tempnam' ) ) { // Not loaded in WP-Cron, REST and front-end requests.
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		$tmp = wp_tempnam( $url );
-		if ( ! $tmp ) {
-			return new \WP_Error( 'rsl_ie_media_temp_failed', __( 'Could not create temporary media file.', 'import-export-by-rockstarlab' ) );
-		}
-
-		if ( false === file_put_contents( $tmp, $body ) ) {
-			wp_delete_file( $tmp );
-			return new \WP_Error( 'rsl_ie_media_temp_write_failed', __( 'Could not write temporary media file.', 'import-export-by-rockstarlab' ) );
-		}
-
-		return $tmp;
+		return Media_Download::fetch( (string) $url, 30 );
 	}
 
 	/**
