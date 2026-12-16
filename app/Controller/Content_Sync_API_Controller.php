@@ -119,6 +119,11 @@ class Content_Sync_API_Controller {
 					'methods'  => 'POST',
 					'callback' => array( $this, 'check_conflicts' ),
 				),
+				// Site settings push/pull (T-067).
+				'/site-settings'      => array(
+					'methods'  => 'POST',
+					'callback' => array( $this, 'site_settings' ),
+				),
 			);
 
 			foreach ( $routes as $route => $config ) {
@@ -173,6 +178,28 @@ class Content_Sync_API_Controller {
 					// Lets the connecting site notice it reached itself through another address.
 					'site_identity'  => \RockStarLab\ImportExport\Helper\Sync_Origin::site_identity(),
 				),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Site settings sync endpoint (T-067): send this site's settings (pull of the other site), or
+	 * preview / apply settings it sends (push). Runs as the administrator bound to the site key.
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function site_settings( $request ) {
+		$params = $request->get_json_params();
+		$result = ( new \RockStarLab\ImportExport\Service\Site_Settings_Sync_Service() )->handle_peer( is_array( $params ) ? $params : array() );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return new \WP_REST_Response(
+			array(
+				'success' => true,
+				'data'    => $result,
 			),
 			200
 		);

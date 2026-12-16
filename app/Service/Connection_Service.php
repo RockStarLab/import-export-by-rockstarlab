@@ -560,7 +560,10 @@ class Connection_Service {
 	private function get_my_site_key() {
 		$service = new Credential_Service();
 		$created = $service->execute( 'site-key-create' );
-		return is_wp_error( $created ) ? $created : $service->execute( 'site-key-reveal' );
+		if ( is_wp_error( $created ) ) {
+			return $created; }
+		$key = $service->execute( 'site-key-reveal' );
+		return is_wp_error( $key ) || empty( $created['notice'] ) ? $key : $key + [ 'notice' => $created['notice'] ];
 	}
 
 	/**

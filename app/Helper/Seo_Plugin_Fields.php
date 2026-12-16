@@ -274,8 +274,8 @@ abstract class Seo_Plugin_Fields extends Field_Provider {
 			return self::prepared( $value, $value );
 		}
 		if ( 'url' === $type ) {
-			$url = esc_url_raw( $cell );
-			if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+			$url = self::http_url( $cell );
+			if ( '' === $url ) {
 				/* translators: %s: value from the file. */
 				return self::skipped( sprintf( __( '"%s" is not a URL. The value was not changed.', 'import-export-by-rockstarlab' ), $cell ) );
 			}
@@ -286,6 +286,34 @@ abstract class Seo_Plugin_Fields extends Field_Provider {
 		}
 		$value = self::clean_text( $cell, 'textarea' === $type );
 		return self::prepared( $value, $value );
+	}
+
+	/**
+	 * A cell as an http(s) address, checked by its form only: scheme http or https and a valid
+	 * host name or IP. The host is not looked up (wp_http_validate_url() does a DNS lookup and
+	 * refuses a domain of a new site or a staging copy that has no DNS yet).
+	 *
+	 * @param string $cell Cell.
+	 * @return string Clean URL, or '' when the cell is not one.
+	 */
+	public static function http_url( $cell ) {
+		$cell = trim( (string) $cell );
+		if ( ! preg_match( '#^https?://#i', $cell ) ) {
+			return '';
+		}
+		$url = esc_url_raw( $cell, [ 'http', 'https' ] );
+		// The host by hand: parse_url() mangles the bytes of a non-Latin domain name.
+		$host = preg_match( '#^https?://(?:[^/?\#@]*@)?(\[[^\]]+\]|[^/?\#:]+)#i', $url, $m ) ? $m[1] : '';
+		if ( '' === $host ) {
+			return '';
+		}
+		$ip    = '[' === $host[0] ? (bool) filter_var( trim( $host, '[]' ), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) : (bool) filter_var( $host, FILTER_VALIDATE_IP );
+		// Letters of any script: an international domain name may come without punycode.
+		$label = '[\p{L}\p{N}](?:[\p{L}\p{N}\-]{0,61}[\p{L}\p{N}])?';
+		if ( ! $ip && ( strlen( $host ) > 253 || ! preg_match( '/^' . $label . '(?:\.' . $label . ')*\.?$/u', $host ) ) ) {
+			return '';
+		}
+		return $url;
 	}
 
 	/**
@@ -328,8 +356,8 @@ abstract class Seo_Plugin_Fields extends Field_Provider {
 	 * @return array|\WP_Error
 	 */
 	protected function prepare_image( $post_id, $cell, $dry_run ) {
-		$url = esc_url_raw( $cell );
-		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+		$url = self::http_url( $cell );
+		if ( '' === $url ) {
 			/* translators: %s: value from the file. */
 			return self::skipped( sprintf( __( '"%s" is not an image URL. The value was not changed.', 'import-export-by-rockstarlab' ), $cell ) );
 		}

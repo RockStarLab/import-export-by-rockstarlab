@@ -22,12 +22,23 @@ class Sync_Authentication {
 	 * @return true|\WP_Error
 	 */
 	public static function bind( $key, $replace = false ) {
+		self::$rebound = false;
 		$access = Access_Policy::check_management();
 		if ( is_wp_error( $access ) ) {
 			return $access; }
 		$binding = get_option( 'rsl_ie_sync_key_identity' );
 		if ( ! $replace && is_array( $binding ) && hash_equals( (string) ( $binding['key_hash'] ?? '' ), hash( 'sha256', $key ) ) ) {
-			return true; }
+			$owner = (int) ( $binding['user_id'] ?? 0 );
+			$me    = get_current_user_id();
+			// Whoever reads the key may act as the bound user. A reader with fewer rights moves the
+			// binding to himself, so the key never does more than every person who has seen it.
+			if ( $owner === $me || ! self::rights_missing( $owner, $me ) ) {
+				return true; }
+			if ( self::rights_missing( $me, $owner ) ) {
+				return new \WP_Error( 'rsl_ie_sync_key_bound_elsewhere', __( 'This site’s Content Sync key belongs to another administrator who has rights you do not have, while you have rights they do not have. To use the key yourself, regenerate it: it will then work with your rights, and sites connected with the old key must be updated.', 'import-export-by-rockstarlab' ), [ 'status' => 403 ] );
+			}
+			self::$rebound = true;
+		}
 		update_option(
 			'rsl_ie_sync_key_identity',
 			array(
@@ -38,6 +49,46 @@ class Sync_Authentication {
 			false
 		);
 		return true;
+	}
+
+	/**
+	 * The last bind() moved an existing binding to the current, less privileged user.
+	 *
+	 * @var bool
+	 */
+	public static $rebound = false;
+
+	/**
+	 * Rights that $from has on this site and $to does not.
+	 *
+	 * @param int $from User ID.
+	 * @param int $to   User ID.
+	 * @return string[]
+	 */
+	public static function rights_missing( $from, $to ) {
+		if ( $from <= 0 || ! get_userdata( $from ) ) {
+			return [];
+		}
+		$caps = [ 'unfiltered_html', 'unfiltered_upload', 'manage_options', 'edit_theme_options', 'upload_files', 'import', 'export', 'edit_users', 'create_users', 'promote_users', 'delete_users', 'install_plugins', 'activate_plugins', 'edit_plugins', 'install_themes', 'switch_themes', 'edit_themes', 'update_core', 'edit_others_posts', 'publish_pages', 'delete_others_pages' ];
+		if ( is_multisite() ) {
+			$caps = array_merge( $caps, [ 'manage_network', 'manage_network_options', 'manage_sites' ] );
+		}
+		/**
+		 * Rights compared before the Content Sync key moves to the administrator who reads it.
+		 *
+		 * @param string[] $caps Capabilities.
+		 */
+		$caps    = (array) apply_filters( 'rsl_ie_sync_key_compared_caps', $caps );
+		$missing = [];
+		foreach ( $caps as $cap ) {
+			if ( is_string( $cap ) && user_can( $from, $cap ) && ( $to <= 0 || ! user_can( $to, $cap ) ) ) {
+				$missing[] = $cap;
+			}
+		}
+		if ( is_multisite() && is_super_admin( $from ) && ! is_super_admin( $to ) ) {
+			$missing[] = 'super_admin';
+		}
+		return $missing;
 	}
 
 	/**

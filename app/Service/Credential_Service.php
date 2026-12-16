@@ -59,9 +59,12 @@ class Credential_Service {
 					return $this->error( 'write_failed', 500 ); }
 			}
 			$bound = Sync_Authentication::bind( $key, 'site-key-rotate' === $name );
+			if ( is_wp_error( $bound ) && 'rsl_ie_sync_key_bound_elsewhere' === $bound->get_error_code() ) {
+				return $bound; }
 			if ( is_wp_error( $bound ) || ! $this->status( $key )['bound'] ) {
 				return $this->error( 'binding_failed', 500 ); }
-			return 'site-key-create' === $name ? $this->status( $key ) + $site : array( 'site_key' => $key ) + $site;
+			$notice = Sync_Authentication::$rebound ? [ 'notice' => __( 'The Content Sync key now works with your rights on this site, because another administrator with more rights had it before. Connected sites keep working; they can no longer do what only that administrator could do here.', 'import-export-by-rockstarlab' ) ] : [];
+			return 'site-key-create' === $name ? $this->status( $key ) + $site + $notice : [ 'site_key' => $key ] + $site + $notice;
 		} finally {
 			Job_Lock::release( $lock ); }
 	}
