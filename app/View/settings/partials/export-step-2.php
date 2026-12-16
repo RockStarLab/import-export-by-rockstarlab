@@ -124,6 +124,7 @@ defined( 'ABSPATH' ) || exit;
 			<div class="rsl-ie-filters-list" id="rsl-ie-filters-list">
 				<!-- Filters will be added here dynamically -->
 			</div>
+			<p class="notice notice-error inline rsl-ie-filter-error" role="alert" style="display:none;"></p>
 
 			<!-- Add Filter Button -->
 			<div class="rsl-ie-add-filter-wrap">
@@ -157,7 +158,30 @@ defined( 'ABSPATH' ) || exit;
 					<!-- Value Input -->
 					<div class="rsl-ie-filter-value-wrap">
 						<label><?php esc_html_e( 'Value', 'import-export-by-rockstarlab' ); ?></label>
+						<?php // Date fields: an exact date or a relative one kept as words and counted at every run (T-129). ?>
+						<div class="rsl-ie-date-mode-wrap" hidden>
+							<select class="rsl-ie-date-mode" aria-label="<?php esc_attr_e( 'Date type', 'import-export-by-rockstarlab' ); ?>">
+								<option value="exact"><?php esc_html_e( 'Exact date', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="relative"><?php esc_html_e( 'Relative date', 'import-export-by-rockstarlab' ); ?></option>
+							</select>
+							<select class="rsl-ie-date-relative" aria-label="<?php esc_attr_e( 'Relative date', 'import-export-by-rockstarlab' ); ?>" hidden>
+								<option value="today"><?php esc_html_e( 'Today', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="yesterday"><?php esc_html_e( 'Yesterday', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="monday this week"><?php esc_html_e( 'Start of this week (Monday)', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="sunday this week"><?php esc_html_e( 'End of this week (Sunday)', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="monday last week"><?php esc_html_e( 'Start of last week (Monday)', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="sunday last week"><?php esc_html_e( 'End of last week (Sunday)', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="first day of this month midnight"><?php esc_html_e( 'Start of this month', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="last day of this month midnight"><?php esc_html_e( 'End of this month', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="first day of last month midnight"><?php esc_html_e( 'Start of last month', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="last day of last month midnight"><?php esc_html_e( 'End of last month', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="days_ago"><?php esc_html_e( 'N days ago', 'import-export-by-rockstarlab' ); ?></option>
+								<option value="custom"><?php esc_html_e( 'Other (type it)', 'import-export-by-rockstarlab' ); ?></option>
+							</select>
+							<input type="number" class="rsl-ie-date-days" min="1" max="3650" step="1" value="7" aria-label="<?php esc_attr_e( 'Days ago', 'import-export-by-rockstarlab' ); ?>" hidden>
+						</div>
 						<input type="text" class="rsl-ie-filter-value" name="filter_value[]" placeholder="<?php esc_attr_e( 'Enter value...', 'import-export-by-rockstarlab' ); ?>">
+						<p class="description rsl-ie-date-relative-help" hidden><?php esc_html_e( 'Write your own words in English, for example "first monday of this month" or "today -14 days", or a date such as 2026-12-07 or 07.12.2026. Counted in the site time zone each time the export runs, so a saved job or schedule always takes the current dates.', 'import-export-by-rockstarlab' ); ?></p>
 					</div>
 
 					<!-- Remove Button -->

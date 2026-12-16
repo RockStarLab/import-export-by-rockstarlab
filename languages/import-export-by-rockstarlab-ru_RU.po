@@ -20220,3 +20220,320 @@ msgstr "колонка «%1$s»: в %2$s нет переменных, поэто
 #, php-format
 msgid "column \"%1$s\": these variables have no value for %2$s and were removed: %3$s."
 msgstr "колонка «%1$s»: для этих переменных нет значения в %2$s, они удалены: %3$s."
+
+#: app/Controller/Init.php:281
+msgid "Like the plugin? Become our ambassador and earn cash ;-)"
+msgstr "Нравится плагин? Станьте нашим амбассадором и зарабатывайте ;-)"
+
+#. translators: %1$s: not used (the product type), %2$s: commission, for example 20%.
+#: app/Controller/Init.php:283
+#, php-format
+msgid "Refer new customers to our plugin and earn %2$s commission on each successful sale you refer!"
+msgstr "Рекомендуйте наш плагин новым клиентам и получайте %2$s комиссии с каждой успешной продажи!"
+
+#: app/Service/Job_Notification_Service.php
+msgid "not sent: the address now points to a private or local network"
+msgstr "не отправлено: адрес теперь указывает на частную или локальную сеть"
+
+#: app/Service/Job_Notification_Service.php
+msgid "not sent: the host of the address was not found"
+msgstr "не отправлено: хост адреса не найден"
+
+#: app/Service/Job_Notification_Service.php
+msgid "not sent: webhooks need the PHP extension cURL on this server"
+msgstr "не отправлено: для вебхуков на сервере нужно расширение PHP cURL"
+
+#. translators: %s: host name.
+#: app/Service/Job_Notification_Service.php
+#, php-format
+msgid "The host %s was not found. Check the webhook URL."
+msgstr "Хост %s не найден. Проверьте адрес вебхука."
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Date type"
+msgstr "Тип даты"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Exact date"
+msgstr "Точная дата"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Relative date"
+msgstr "Относительная дата"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Today"
+msgstr "Сегодня"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Yesterday"
+msgstr "Вчера"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Start of this week (Monday)"
+msgstr "Начало этой недели (понедельник)"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "End of this week (Sunday)"
+msgstr "Конец этой недели (воскресенье)"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Start of last week (Monday)"
+msgstr "Начало прошлой недели (понедельник)"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "End of last week (Sunday)"
+msgstr "Конец прошлой недели (воскресенье)"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Start of this month"
+msgstr "Начало этого месяца"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "End of this month"
+msgstr "Конец этого месяца"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Start of last month"
+msgstr "Начало прошлого месяца"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "End of last month"
+msgstr "Конец прошлого месяца"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "N days ago"
+msgstr "N дней назад"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Other (type it)"
+msgstr "Другое (ввести вручную)"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Days ago"
+msgstr "Сколько дней назад"
+
+#: app/View/settings/partials/export-step-2.php
+msgid "Write your own words in English, for example \"first monday of this month\" or \"today -14 days\", or a date such as 2026-12-07 or 07.12.2026. Counted in the site time zone each time the export runs, so a saved job or schedule always takes the current dates."
+msgstr "Свои слова пишите по-английски, например \"first monday of this month\" или \"today -14 days\", либо дату вида 2026-12-07 или 07.12.2026. Считается в часовом поясе сайта при каждом запуске экспорта, поэтому сохранённое задание или расписание всегда берёт актуальные даты."
+
+#. translators: %s: date expression the user typed.
+#: app/Helper/Relative_Date.php
+#, php-format
+msgid "The date \"%s\" is not understood. Use a date such as 2026-12-07 or English words such as \"today\", \"yesterday\", \"monday last week\", \"first day of last month\" or \"today -7 days\"."
+msgstr "Дата «%s» не распознана. Укажите дату вида 2026-12-07 или английские слова, например \"today\", \"yesterday\", \"monday last week\", \"first day of last month\" или \"today -7 days\"."
+
+#: app/Service/Export_Request.php
+msgid "A custom XML structure needs Import Export PRO with an active license."
+msgstr "Для своей XML-структуры нужен Import Export PRO с активной лицензией."
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location address"
+msgstr "Адрес места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location city"
+msgstr "Город места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location state or province"
+msgstr "Штат или область места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location postal code"
+msgstr "Почтовый индекс места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location region"
+msgstr "Регион места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location country (code)"
+msgstr "Страна места (код)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location latitude"
+msgstr "Широта места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location longitude"
+msgstr "Долгота места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Event start (date and time)"
+msgstr "Начало события (дата и время)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Event end (date and time)"
+msgstr "Конец события (дата и время)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Recurrence"
+msgstr "Повторение"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Event link (URL)"
+msgstr "Ссылка на событие (URL)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Event categories"
+msgstr "Категории событий"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Event tags"
+msgstr "Метки событий"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Location (name)"
+msgstr "Место (название)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Bookings enabled"
+msgstr "Бронирование включено"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Total spaces"
+msgstr "Всего мест"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Tickets (JSON: name, price, spaces, description)"
+msgstr "Билеты (JSON: name, price, spaces, description)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Organizers"
+msgstr "Организаторы"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Bookings and tickets"
+msgstr "Бронирование и билеты"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "this column is only for Events Manager events and locations"
+msgstr "эта колонка только для событий и мест Events Manager"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a date and time (write it like 2027-03-15 18:00)"
+msgstr "«%s» не дата и время (пишите как 2027-03-15 18:00)"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not yes or no"
+msgstr "«%s» не «да» и не «нет»"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a time zone (write it like Europe/Berlin or UTC+3)"
+msgstr "«%s» не часовой пояс (пишите как Europe/Berlin или UTC+3)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "the recurrence rule is not imported: the event is saved as a single event on the dates of its row"
+msgstr "правило повторения не импортируется: событие сохранено как одиночное на даты из строки"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a web address"
+msgstr "«%s» не веб-адрес"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a country (write the two-letter code, like DE)"
+msgstr "«%s» не страна (пишите двухбуквенный код, например DE)"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a coordinate"
+msgstr "«%s» не координата"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a whole number"
+msgstr "«%s» не целое число"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not an email address"
+msgstr "«%s» не адрес электронной почты"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "the event was not saved"
+msgstr "событие не сохранено"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "tickets must be a JSON list like [{\"name\":\"Standard\",\"price\":10,\"spaces\":50}]"
+msgstr "билеты должны быть JSON-списком вида [{\"name\":\"Standard\",\"price\":10,\"spaces\":50}]"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "every ticket needs a name"
+msgstr "у каждого билета должно быть название"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "ticket \"%s\": the price must be a number and the spaces a whole number"
+msgstr "билет «%s»: цена должна быть числом, а количество мест целым числом"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "Row %1$d: Events Manager: %2$s"
+msgstr "Строка %1$d: Events Manager: %2$s"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "the event repeats on this site: its recurrence is kept, the dates of the row are not written"
+msgstr "на этом сайте событие повторяющееся: повторение сохранено, даты из строки не записаны"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "the event has no start date, so it is saved as a draft (Events Manager does not list events without dates)"
+msgstr "у события нет даты начала, поэтому оно сохранено как черновик (Events Manager не показывает события без дат)"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "the location address was not saved: the row has no location name"
+msgstr "адрес места не сохранён: в строке нет названия места"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "the row has no start date, the dates were not saved"
+msgstr "в строке нет даты начала, даты не сохранены"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "the event ends (%2$s) before it starts (%1$s), the dates were not saved"
+msgstr "событие заканчивается (%2$s) раньше, чем начинается (%1$s), даты не сохранены"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "the location \"%1$s\" could not be created: %2$s"
+msgstr "не удалось создать место «%1$s»: %2$s"
+
+#: app/Service/Events_Manager_Fields.php
+#, php-format
+msgid "the ticket \"%1$s\" was not saved: %2$s"
+msgstr "билет «%1$s» не сохранён: %2$s"
+
+#: app/Service/Events_Manager_Fields.php
+msgid "Event dates"
+msgstr "Даты события"
+
+#: app/Service/Sync_Events_Manager.php
+#, php-format
+msgid "The post type \"%s\" is not registered on the receiving site. Events Manager events and locations can be synchronized only when Events Manager is active on both sites: activate it on the receiving site and synchronize again."
+msgstr "Тип записей «%s» не зарегистрирован на принимающем сайте. События и места Events Manager синхронизируются, только когда Events Manager включён на обоих сайтах: включите его на принимающем сайте и запустите синхронизацию снова."
+
+#: app/Service/Sync_Events_Manager.php
+#, php-format
+msgid "Events Manager: %d recurring event arrived as a single event on its first dates (recurrence rules are not synchronized)."
+msgid_plural "Events Manager: %d recurring events arrived as single events on their first dates (recurrence rules are not synchronized)."
+msgstr[0] "Events Manager: %d повторяющееся событие пришло одиночным на свои первые даты (правила повторения не синхронизируются)."
+msgstr[1] "Events Manager: %d повторяющихся события пришли одиночными на свои первые даты (правила повторения не синхронизируются)."
+msgstr[2] "Events Manager: %d повторяющихся событий пришли одиночными на свои первые даты (правила повторения не синхронизируются)."
+
+#: app/Service/Sync_Events_Manager.php
+#, php-format
+msgid "Events Manager: %d event or location came without its dates, location and tickets (Events Manager is not active on the other site or its Import Export plugin is older): update the plugin there and synchronize again."
+msgid_plural "Events Manager: %d events or locations came without their dates, location and tickets (Events Manager is not active on the other site or its Import Export plugin is older): update the plugin there and synchronize again."
+msgstr[0] "Events Manager: %d событие или место пришло без дат, места и билетов (на другом сайте Events Manager не включён или стоит старая версия Import Export): обновите там плагин и запустите синхронизацию снова."
+msgstr[1] "Events Manager: %d события или места пришли без дат, места и билетов (на другом сайте Events Manager не включён или стоит старая версия Import Export): обновите там плагин и запустите синхронизацию снова."
+msgstr[2] "Events Manager: %d событий или мест пришли без дат, места и билетов (на другом сайте Events Manager не включён или стоит старая версия Import Export): обновите там плагин и запустите синхронизацию снова."
+
+#: app/Service/Sync_Events_Manager.php
+#, php-format
+msgid "Events Manager is not active on the site the events are pulled from (the post type \"%s\" is not registered there). Events Manager events and locations can be synchronized only when Events Manager is active on both sites: activate it on that site and synchronize again."
+msgstr "На сайте, с которого получаются события, Events Manager не включён (тип записей «%s» там не зарегистрирован). События и места Events Manager синхронизируются, только когда Events Manager включён на обоих сайтах: включите его на том сайте и запустите синхронизацию снова."

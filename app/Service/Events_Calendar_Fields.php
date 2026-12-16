@@ -37,9 +37,80 @@ class Events_Calendar_Fields {
 	/** Separator between several organizers in one cell. */
 	const SEPARATOR = ' | ';
 
+	/** Content Sync payload key with the venue and organizers of a pushed or pulled event. */
+	const SYNC_KEY = 'rsl_ie_tec_event';
+
 	public static function register() {
 		add_filter( 'rsl_ie_export_default_fields', array( __CLASS__, 'default_fields' ), 10, 2 );
 		add_action( 'rsl_ie_import_item_saved', array( __CLASS__, 'imported' ), 10, 2 );
+		add_filter( 'rsl_ie_sync_post_payload', array( __CLASS__, 'sync_payload' ), 10, 2 );
+		add_action( 'rsl_ie_sync_posts_received', array( __CLASS__, 'sync_batch_received' ), 10, 2 );
+	}
+
+	/**
+	 * Sender: the venue and organizer IDs of an event mean nothing on the other site, so send
+	 * them as names with their details, the same as an export row.
+	 *
+	 * @param array    $post_data Post payload.
+	 * @param \WP_Post $post      Event.
+	 * @return array
+	 */
+	public static function sync_payload( $post_data, $post ) {
+		if ( ! $post instanceof \WP_Post || self::POST_TYPE !== $post->post_type || ! self::active() ) {
+			return $post_data;
+		}
+		$row = array();
+		foreach ( array( '_EventVenueID', '_EventOrganizerID' ) as $field ) {
+			$row[ $field ] = (string) self::export_value( $field, $post->ID );
+		}
+		foreach ( array_merge( array_keys( self::VENUE_FIELDS ), array_keys( self::ORGANIZER_FIELDS ) ) as $column ) {
+			$value = self::export_value( $column, $post->ID );
+			if ( null !== $value && '' !== (string) $value ) {
+				$row[ $column ] = (string) $value;
+			}
+		}
+		$post_data[ self::SYNC_KEY ] = $row;
+		return $post_data;
+	}
+
+	/**
+	 * Receiver: after the batch is saved with its meta (the raw venue and organizer IDs of the
+	 * other site included), fix each received event.
+	 *
+	 * @param array $map        Source post ID => local post ID.
+	 * @param array $posts_data Received posts.
+	 */
+	public static function sync_batch_received( $map, $posts_data ) {
+		if ( ! is_array( $map ) || ! is_array( $posts_data ) ) {
+			return;
+		}
+		foreach ( $posts_data as $post_data ) {
+			$source = is_array( $post_data ) ? (int) ( $post_data['ID'] ?? 0 ) : 0;
+			if ( $source && ! empty( $map[ $source ] ) ) {
+				self::sync_received( (int) $map[ $source ], $post_data );
+			}
+		}
+	}
+
+	/**
+	 * Receiver: find or create the venue and organizers by name and save the event through
+	 * The Events Calendar, so it is listed in the calendar of this site.
+	 *
+	 * @param int   $post_id   Local event.
+	 * @param array $post_data Received post.
+	 */
+	public static function sync_received( $post_id, $post_data ) {
+		$row = is_array( $post_data ) ? ( $post_data[ self::SYNC_KEY ] ?? null ) : null;
+		if ( ! is_array( $row ) || self::POST_TYPE !== get_post_type( (int) $post_id ) || ! self::active() ) {
+			return;
+		}
+		$meta = array();
+		foreach ( $row as $key => $value ) {
+			if ( is_scalar( $value ) ) {
+				$meta[ (string) $key ] = sanitize_text_field( (string) $value );
+			}
+		}
+		self::imported( (int) $post_id, array( 'post_meta' => $meta ) );
 	}
 
 	public static function active() {

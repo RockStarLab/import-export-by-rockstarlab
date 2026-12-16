@@ -285,6 +285,14 @@ class Export_Request {
 				}
 			}
 		}
+		// Relative dates ("monday last week") stay words in the stored job and are resolved at every run;
+		// an unreadable one is refused here, before the export starts (T-129).
+		if ( ! empty( $options['filters'] ) ) {
+			$dates = \RockStarLab\ImportExport\Helper\Relative_Date::validate( $options['filters'] );
+			if ( is_wp_error( $dates ) ) {
+				return $dates;
+			}
+		}
 		// A query filter may narrow a Free entity set but may not widen its type.
 		if ( null !== $free && ! in_array( $type, [ 'urls', 'links' ], true ) ) {
 			foreach ( $options['filters'] as $filter ) {
@@ -366,6 +374,33 @@ class Export_Request {
 			'options'        => $options,
 			'format_options' => $format_options,
 		];
+		foreach ( [ 'xml_structure', 'xml_structure_name' ] as $key ) {
+			if ( array_key_exists( $key, $request['options'] ) && ( null === $request['options'][ $key ] || '' === $request['options'][ $key ] || [] === $request['options'][ $key ] ) ) {
+				unset( $request['options'][ $key ] );
+			}
+		}
+		if ( isset( $request['options']['xml_structure'] ) || isset( $request['options']['xml_structure_name'] ) ) {
+			/**
+			 * Apply a custom XML structure (xml_structure or xml_structure_name): the add-on checks it and
+			 * sets the fields it reads. Free has no structures, so the request is refused unless an
+			 * add-on returns the changed request.
+			 *
+			 * @param array|\WP_Error $result  Refusal, or the request changed by the structure.
+			 * @param array           $request Normalized request.
+			 */
+			$result = apply_filters(
+				'rsl_ie_export_xml_structure',
+				new \WP_Error( 'rsl_ie_xml_structure_unavailable', __( 'A custom XML structure needs Import Export PRO with an active license.', 'import-export-by-rockstarlab' ), [ 'status' => 403 ] ),
+				$request
+			);
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+			if ( ! is_array( $result ) || ! isset( $result['export_type'], $result['format'], $result['options'], $result['format_options'] ) || 'xml' !== $result['format'] ) {
+				return self::error();
+			}
+			return $result;
+		}
 		$template = $options['feed_template'] ?? '';
 		if ( null === $template || '' === $template ) {
 			unset( $request['options']['feed_template'] );

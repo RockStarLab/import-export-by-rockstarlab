@@ -240,9 +240,9 @@ class Init {
 	/**
 	 * Load plugin translations.
 	 *
-	 * The plugin ships its own translations in languages/ so they work before (or without)
-	 * a language pack from translate.wordpress.org. A language pack in
-	 * wp-content/languages/plugins/ still loads first for PHP strings when present.
+	 * The plugin ships its own translations in languages/ and they win over a language pack from
+	 * translate.wordpress.org, which can lag behind a release; the pack only adds strings the
+	 * bundled files lack.
 	 */
 	function load_translations() {
 		// Runs on init already: a callback added to init at the same priority from inside init is
@@ -257,8 +257,35 @@ class Init {
 	 */
 	public function load_textdomain() {
 		load_plugin_textdomain( 'import-export-by-rockstarlab', false, dirname( plugin_basename( RSL_IE_FILE ) ) . '/languages' );
-		// Strings missing from a wordpress.org language pack come from the bundled files (the pack wins).
+		// The bundled files win, a wordpress.org language pack only fills their gaps.
 		( new \RockStarLab\ImportExport\Helper\Translation_Fallback( 'import-export-by-rockstarlab', RSL_IE_PATH . 'languages' ) )->register();
+
+		// Freemius texts (opt-in, trial and affiliate notices, Account and Affiliation pages): the SDK
+		// has no Ukrainian file, and its Russian one misses a third of the strings and breaks some
+		// placeholders. Our files in languages/freemius/ win, the SDK files fill the rest.
+		if ( is_admin() ) {
+			global $fs_active_plugins;
+			$sdk_dirs = array();
+			if ( is_object( $fs_active_plugins ) && isset( $fs_active_plugins->newest->sdk_path ) ) {
+				$sdk_dir = WP_PLUGIN_DIR . '/' . $fs_active_plugins->newest->sdk_path . '/languages';
+				if ( is_dir( $sdk_dir ) ) {
+					$sdk_dirs[] = $sdk_dir;
+				}
+			}
+			( new \RockStarLab\ImportExport\Helper\Translation_Fallback( 'freemius', RSL_IE_PATH . 'languages/freemius', $sdk_dirs ) )->register();
+
+			// The Affiliation page puts the untranslated word "plugin" into these two texts.
+			if ( function_exists( 'fs_override_i18n' ) ) {
+				fs_override_i18n(
+					array(
+						'become-an-ambassador' => __( 'Like the plugin? Become our ambassador and earn cash ;-)', 'import-export-by-rockstarlab' ),
+						/* translators: %1$s: not used (the product type), %2$s: commission, for example 20%. */
+						'refer-new-customers'  => __( 'Refer new customers to our plugin and earn %2$s commission on each successful sale you refer!', 'import-export-by-rockstarlab' ),
+					),
+					'import-export-by-rockstarlab'
+				);
+			}
+		}
 	}
 
 	/**

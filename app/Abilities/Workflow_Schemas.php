@@ -403,6 +403,17 @@ class Workflow_Schemas {
 			'type'        => 'boolean',
 			'description' => 'WooCommerce products: one row per enabled variation instead of the variable product.',
 		];
+		// PRO with an active license: own XML layout (format xml). Free refuses these options.
+		$p['xml_structure']      = [
+			'type'                 => 'object',
+			'additionalProperties' => true,
+			'description'          => 'PRO, format xml only, not with feed_template: own XML layout instead of <items><item>. {"root":{"name":"yml_catalog","attributes":[{"name":"date","value":"{@export.date}"}],"children":[{"name":"shop","children":[{"name":"name","value":"{@site.name}"},{"name":"categories","children":[{"name":"category","repeat":"@all_terms.product_cat","value":"{@item.name}","attributes":[{"name":"id","value":"{@item.id}"},{"name":"parentId","value":"{@item.parent}"}]}]},{"name":"offers","children":[{"records":true}]}]}]},"record":{"name":"offer","attributes":[{"name":"id","value":"{ID}"}],"children":[{"name":"price","value":"{price}"},{"name":"picture","repeat":"product_gallery","value":"{@item}"},{"name":"param","repeat":"product_attributes","value":"{@item.value}","attributes":[{"name":"name","value":"{@item.name}"}]}]}}. Element keys: name (XML name; a prefix needs xmlns:<prefix> on the root), value (text with {placeholders}) or children, attributes [{name,value}], repeat (one element per value of a list: a field, @item.<key>, @terms.<taxonomy> = terms of the record, @all_terms.<taxonomy> = every term; items of terms: id, parent, name, slug, path), separator (splits a text list, default ","), cdata (true), empty ("skip" default: an element or attribute with an empty value is left out; "keep"). {"records":true} inside the root marks where the records go (default: after the other children of the root). Placeholders: {field} or {field.key.0} (export fields of get-content-schema; JSON text and lists are read by key or position), {@item}, {@item.key}, {@index}, {@site.name|url|description|currency|language}, {@export.date|datetime|timestamp}; "{{" writes "{". Up to 5 nested levels, 300 elements, 64 KB. The structure sets the export fields (fields, column_headers and custom_values are not used; field_functions still apply). Nothing is evaluated: no expressions or code.',
+		];
+		$p['xml_structure_name'] = [
+			'type'        => 'string',
+			'maxLength'   => 100,
+			'description' => 'PRO, format xml only: name of a structure saved on step 4 of the export wizard (Save structure), instead of xml_structure. It is read again at every run, so a saved job or schedule follows changes of the saved structure; if it is deleted, the run fails with an error naming it.',
+		];
 		foreach ( [ 'date', 'meta', 'tax' ] as $kind ) {
 			$p[ $kind . '_query' ] = self::query( $kind ); }
 		return self::object( $p );
