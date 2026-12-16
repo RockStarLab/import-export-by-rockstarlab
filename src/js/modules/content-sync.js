@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 /**
  * Content Sync Module
  *
@@ -85,6 +85,444 @@ const ContentSyncModule = {
 			const siteId = $( e.currentTarget ).data( 'site-id' );
 			this.regenerateKey( siteId );
 		} );
+
+		// Site settings push/pull (T-067).
+		$( document ).on( 'click', '.rsl-ie-site-settings-sync', ( e ) => {
+			this.openSiteSettingsSync( $( e.currentTarget ).data( 'site-id' ) );
+		} );
+		$( '#rsl-ie-ss-sync-preview-btn' ).on( 'click', () =>
+			this.siteSettingsRequest( true )
+		);
+		$( '#rsl-ie-ss-sync-run-btn' ).on( 'click', () =>
+			this.siteSettingsRequest( false )
+		);
+		$( '#rsl-ie-site-settings-sync-modal' ).on(
+			'change',
+			'input[name="rsl_ie_ss_direction"], input[name="rsl_ie_ss_sections[]"]',
+			() => this.resetSiteSettingsPreview()
+		);
+		$( document ).on( 'keydown.rslIeSiteSettingsModal', ( e ) => {
+			if ( 'Escape' === e.key ) {
+				$( '#rsl-ie-site-settings-sync-modal:visible' ).hide();
+			}
+		} );
+	},
+
+	/**
+	 * Open the site settings push/pull dialog of a connection.
+	 *
+	 * @param {number} siteId Connection ID.
+	 */
+	openSiteSettingsSync( siteId ) {
+		const $ = jQuery;
+		const site = ( this.sites && this.sites[ siteId ] ) || {};
+		this.ssSiteId = siteId;
+		const $modal = $( '#rsl-ie-site-settings-sync-modal' );
+		$modal.find( '.rsl-ie-ss-sync-site' ).text( site.name || '' );
+		this.resetSiteSettingsPreview();
+		$modal.show();
+		$modal
+			.find( 'input[name="rsl_ie_ss_direction"]:checked' )
+			.trigger( 'focus' );
+	},
+
+	/**
+	 * Hide the preview: a new choice needs a new preview before replacing.
+	 */
+	resetSiteSettingsPreview() {
+		const $ = jQuery;
+		const $modal = $( '#rsl-ie-site-settings-sync-modal' );
+		$modal.find( '.rsl-ie-ss-sync-preview' ).hide().empty();
+		$modal.find( '.rsl-ie-ss-sync-notice' ).hide().empty();
+		$( '#rsl-ie-ss-sync-run-btn' )
+			.prop( 'disabled', true )
+			.text( __( 'Replace settings', 'import-export-by-rockstarlab' ) );
+	},
+
+	/**
+	 * Preview or run the site settings push/pull.
+	 *
+	 * @param {boolean} dry Preview only.
+	 */
+	siteSettingsRequest( dry ) {
+		const $ = jQuery;
+		const $modal = $( '#rsl-ie-site-settings-sync-modal' );
+		const direction = $modal
+			.find( 'input[name="rsl_ie_ss_direction"]:checked' )
+			.val();
+		const sections = $modal
+			.find( 'input[name="rsl_ie_ss_sections[]"]:checked' )
+			.map( ( i, el ) => el.value )
+			.get();
+		const $notice = $modal.find( '.rsl-ie-ss-sync-notice' );
+		if ( ! sections.length ) {
+			$notice
+				.html(
+					`<div class="notice notice-error inline"><p>${ this.escapeHtml(
+						__(
+							'Choose at least one section.',
+							'import-export-by-rockstarlab'
+						)
+					) }</p></div>`
+				)
+				.show();
+			return;
+		}
+		const overwrite = $modal
+			.find( '.rsl-ie-ss-overwrite' )
+			.is( ':checked' );
+		if ( ! dry ) {
+			const target = this.ssPreview ? this.ssPreview.target : '';
+			if (
+				! window.confirm(
+					sprintf(
+						__(
+							'Replace the sections shown in the preview on %s? This cannot be undone.',
+							'import-export-by-rockstarlab'
+						),
+						target
+					)
+				)
+			) {
+				return;
+			}
+		}
+		const $buttons = $(
+			'#rsl-ie-ss-sync-preview-btn, #rsl-ie-ss-sync-run-btn'
+		).prop( 'disabled', true );
+		$notice
+			.html(
+				`<p><span class="spinner is-active" style="float:none;margin:0 6px 0 0"></span>${ this.escapeHtml(
+					dry
+						? __(
+								'Checking the settings on both sites…',
+								'import-export-by-rockstarlab'
+						  )
+						: __(
+								'Replacing the settings…',
+								'import-export-by-rockstarlab'
+						  )
+				) }</p>`
+			)
+			.show();
+		$.ajax( {
+			url: ajaxurl,
+			type: 'POST',
+			data: {
+				action: dry
+					? 'rsl_ie_content_sync_site_settings_preview'
+					: 'rsl_ie_content_sync_site_settings_run',
+				nonce: rslIeContentSync.nonce,
+				site_id: this.ssSiteId,
+				direction,
+				sections,
+				overwrite_changed: overwrite ? 1 : 0,
+			},
+			success: ( response ) => {
+				if ( ! response || ! response.success ) {
+					this.siteSettingsError( response && response.message );
+					$( '#rsl-ie-ss-sync-preview-btn' ).prop(
+						'disabled',
+						false
+					);
+					return;
+				}
+				$notice.hide().empty();
+				$( '#rsl-ie-ss-sync-preview-btn' ).prop( 'disabled', false );
+				if ( dry ) {
+					this.ssPreview = response.data;
+					this.renderSiteSettingsResult( response.data, true );
+					const hasWork = ( response.data.plan.sections || [] )
+						.length;
+					$( '#rsl-ie-ss-sync-run-btn' )
+						.prop( 'disabled', ! hasWork )
+						.text(
+							'push' === response.data.direction
+								? sprintf(
+										__(
+											'Push to %s',
+											'import-export-by-rockstarlab'
+										),
+										response.data.site.name
+								  )
+								: sprintf(
+										__(
+											'Pull from %s',
+											'import-export-by-rockstarlab'
+										),
+										response.data.site.name
+								  )
+						);
+				} else {
+					this.renderSiteSettingsResult( response.data, false );
+					this.loadSites();
+				}
+			},
+			error: ( xhr ) => {
+				const json = xhr.responseJSON || {};
+				this.siteSettingsError(
+					json.message || ( json.data && json.data.message )
+				);
+				$buttons.prop( 'disabled', false );
+				$( '#rsl-ie-ss-sync-run-btn' ).prop( 'disabled', true );
+			},
+		} );
+	},
+
+	/**
+	 * Show an error in the dialog.
+	 *
+	 * @param {string} message Message.
+	 */
+	siteSettingsError( message ) {
+		jQuery( '#rsl-ie-site-settings-sync-modal .rsl-ie-ss-sync-notice' )
+			.html(
+				`<div class="notice notice-error inline"><p>${ this.escapeHtml(
+					message ||
+						__(
+							'The site settings could not be synced.',
+							'import-export-by-rockstarlab'
+						)
+				) }</p></div>`
+			)
+			.show();
+	},
+
+	/**
+	 * Preview table or result of a site settings push/pull.
+	 *
+	 * @param {Object}  data Result.
+	 * @param {boolean} dry  Preview.
+	 */
+	renderSiteSettingsResult( data, dry ) {
+		const esc = ( t ) => this.escapeHtml( String( t ?? '' ) );
+		const plan = data.plan || {};
+		const fileSections = {};
+		( ( data.file && data.file.sections ) || [] ).forEach( ( s ) => {
+			fileSections[ s.key ] = s;
+		} );
+		const statusText = {
+			planned: __( 'Will be replaced', 'import-export-by-rockstarlab' ),
+			applied: __( 'Replaced', 'import-export-by-rockstarlab' ),
+			skipped: __( 'Skipped', 'import-export-by-rockstarlab' ),
+			failed: __( 'Failed', 'import-export-by-rockstarlab' ),
+		};
+		const held = {};
+		( data.conflicts || [] ).forEach( ( c ) => {
+			if ( c && c.key && ! c.overwritten ) {
+				held[ c.key ] = true;
+			}
+		} );
+		const rows = ( plan.sections || [] )
+			.map( ( section ) => {
+				const info = fileSections[ section.key ] || {};
+				const status =
+					dry && 'planned' === section.status && held[ section.key ]
+						? __(
+								'Will be skipped: changed there after the last sync (tick "Replace these sections anyway" to replace it)',
+								'import-export-by-rockstarlab'
+						  )
+						: statusText[ section.status ] || section.status;
+				const changes = section.changes || [];
+				const shown = changes
+					.slice( 0, 8 )
+					.map(
+						( c ) =>
+							`<li>${ esc( c.label ) }: ${ esc(
+								c.before
+							) } → ${ esc( c.after ) }</li>`
+					)
+					.join( '' );
+				const more =
+					changes.length > 8
+						? `<li>${ esc(
+								sprintf(
+									__(
+										'and %d more',
+										'import-export-by-rockstarlab'
+									),
+									changes.length - 8
+								)
+						  ) }</li>`
+						: '';
+				const warnings = ( section.warnings || [] )
+					.map(
+						( w ) =>
+							`<p class="rsl-ie-ss-warning">${ esc( w ) }</p>`
+					)
+					.join( '' );
+				return `<tr>
+					<td><strong>${ esc( section.label ) }</strong>${
+						dry && info.summary
+							? `<br><span class="description">${ esc(
+									info.summary
+							  ) }</span>`
+							: ''
+					}</td>
+					${ dry ? `<td>${ esc( info.current || '' ) }</td>` : '' }
+					<td>${ esc( status ) }${
+						changes.length
+							? `<ul class="rsl-ie-ss-changes">${ shown }${ more }</ul>`
+							: `<br><span class="description">${ esc(
+									__(
+										'No differences.',
+										'import-export-by-rockstarlab'
+									)
+							  ) }</span>`
+					}${ warnings }</td>
+				</tr>`;
+			} )
+			.join( '' );
+		const skipped = ( data.skipped || [] )
+			.map(
+				( s ) =>
+					`<li><strong>${ esc( s.label ) }</strong>: ${ esc(
+						s.reason
+					) }</li>`
+			)
+			.join( '' );
+		const conflicts = data.conflicts || [];
+		const conflictList = conflicts
+			.map(
+				( c ) =>
+					`<li><strong>${ esc( c.label ) }</strong>: ${ esc(
+						c.message
+					) }${
+						! dry
+							? ' ' +
+							  esc(
+									c.overwritten
+										? __(
+												'Replaced anyway.',
+												'import-export-by-rockstarlab'
+										  )
+										: __(
+												'Not replaced.',
+												'import-export-by-rockstarlab'
+										  )
+							  )
+							: ''
+					}</li>`
+			)
+			.join( '' );
+		const warnings = ( plan.warnings || [] )
+			.map( ( w ) => `<li>${ esc( w ) }</li>` )
+			.join( '' );
+		const media = plan.media || {};
+		const mediaLine =
+			media.added || media.reused || media.failed
+				? `<p>${ esc(
+						sprintf(
+							dry
+								? __(
+										'Images: %1$d will be added, %2$d already there, %3$d cannot be added.',
+										'import-export-by-rockstarlab'
+								  )
+								: __(
+										'Images: %1$d added, %2$d already there, %3$d not added.',
+										'import-export-by-rockstarlab'
+								  ),
+							media.added || 0,
+							media.reused || 0,
+							media.failed || 0
+						)
+				  ) }</p>`
+				: '';
+		const heading = dry
+			? sprintf(
+					__(
+						'These sections on %s will be replaced:',
+						'import-export-by-rockstarlab'
+					),
+					data.target
+			  )
+			: __( 'Result', 'import-export-by-rockstarlab' );
+		const html = `
+			<h3>${ esc( heading ) }</h3>
+			${
+				rows
+					? `<table class="widefat striped rsl-ie-ss-sync-table">
+				<thead><tr>
+					<th>${ esc( __( 'Section', 'import-export-by-rockstarlab' ) ) }</th>
+					${
+						dry
+							? `<th>${ esc(
+									sprintf(
+										__(
+											'On %s now',
+											'import-export-by-rockstarlab'
+										),
+										data.target
+									)
+							  ) }</th>`
+							: ''
+					}
+					<th>${ esc(
+						dry
+							? __(
+									'Changes (before → after)',
+									'import-export-by-rockstarlab'
+							  )
+							: __( 'Status', 'import-export-by-rockstarlab' )
+					) }</th>
+				</tr></thead>
+				<tbody>${ rows }</tbody>
+			</table>`
+					: `<p>${ esc(
+							__(
+								'Nothing to sync in the chosen sections.',
+								'import-export-by-rockstarlab'
+							)
+					  ) }</p>`
+			}
+			${ mediaLine }
+			${
+				skipped
+					? `<div class="notice notice-warning inline"><p>${ esc(
+							__( 'Not synced:', 'import-export-by-rockstarlab' )
+					  ) }</p><ul>${ skipped }</ul></div>`
+					: ''
+			}
+			${
+				conflictList
+					? `<div class="notice notice-warning inline"><ul>${ conflictList }</ul>${
+							dry
+								? `<p><label><input type="checkbox" class="rsl-ie-ss-overwrite"> ${ esc(
+										__(
+											'Replace these sections anyway',
+											'import-export-by-rockstarlab'
+										)
+								  ) }</label></p><p class="description">${ esc(
+										__(
+											'Without this, the sections changed after the last sync are skipped and the other sections are synced.',
+											'import-export-by-rockstarlab'
+										)
+								  ) }</p>`
+								: ''
+					  }</div>`
+					: ''
+			}
+			${
+				warnings
+					? `<div class="notice notice-warning inline"><ul>${ warnings }</ul></div>`
+					: ''
+			}
+			${
+				! dry && data.job_id
+					? `<p><a href="admin.php?page=rsl-ie-jobs-log&job_id=${ Number(
+							data.job_id
+					  ) }">${ esc(
+							__(
+								'Open in Jobs Log',
+								'import-export-by-rockstarlab'
+							)
+					  ) }</a></p>`
+					: ''
+			}
+		`;
+		jQuery( '#rsl-ie-site-settings-sync-modal .rsl-ie-ss-sync-preview' )
+			.html( html )
+			.show();
 	},
 
 	/**
@@ -146,6 +584,14 @@ const ContentSyncModule = {
 					jQuery( '#rsl-ie-my-site-key' ).val(
 						response.data.site_key
 					);
+					if ( response.data.notice ) {
+						this.showNotice( 'info', response.data.notice );
+					}
+				}
+			},
+			error: ( xhr ) => {
+				if ( xhr.responseJSON && xhr.responseJSON.message ) {
+					this.showNotice( 'error', xhr.responseJSON.message );
 				}
 			},
 		} );
@@ -248,6 +694,21 @@ const ContentSyncModule = {
 							)
 						}">
 							<span class="dashicons dashicons-update"></span>
+						</button>
+						<button type="button" class="button button-small rsl-ie-site-settings-sync" data-site-id="${
+							site.id
+						}" title="${ this.escapeHtml(
+							__(
+								'Site settings: push or pull widgets, Customizer and other settings',
+								'import-export-by-rockstarlab'
+							)
+						) }" aria-label="${ this.escapeHtml(
+							__(
+								'Site settings',
+								'import-export-by-rockstarlab'
+							)
+						) }">
+							<span class="dashicons dashicons-admin-appearance"></span>
 						</button>
 						<button type="button" class="button button-small rsl-ie-edit-site" data-site-id="${
 							site.id

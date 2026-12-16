@@ -410,7 +410,7 @@ class Site_Settings_Service {
 	 */
 	private function export_customizer() {
 		$mods = [];
-		foreach ( (array) get_theme_mods() as $key => $value ) {
+		foreach ( self::shown_mods( (array) get_theme_mods() ) as $key => $value ) {
 			if ( ! is_string( $key ) || in_array( $key, self::MOD_SKIP, true ) || in_array( strtolower( $key ), self::RESERVED, true ) ) {
 				continue;
 			}
@@ -427,6 +427,49 @@ class Site_Settings_Service {
 			'theme_name' => (string) wp_get_theme()->get( 'Name' ),
 			'mods'       => $mods,
 		];
+	}
+
+	/**
+	 * Theme mods of the active theme with the logo the site really shows.
+	 *
+	 * Core keeps the logo in the option `site_logo` as well (Customizer and the Site Logo block
+	 * write both) and `get_theme_mod( 'custom_logo' )` returns `site_logo` when it is set, so
+	 * the raw `custom_logo` theme mod can be an old value.
+	 *
+	 * @param array $mods Raw theme mods of the active theme.
+	 * @return array
+	 */
+	private static function shown_mods( array $mods ) {
+		$site_logo = get_option( 'site_logo' );
+		if ( false === $site_logo ) {
+			return $mods;
+		}
+		if ( (int) $site_logo > 0 ) {
+			$mods['custom_logo'] = (int) $site_logo;
+		} else {
+			unset( $mods['custom_logo'] );
+		}
+		return $mods;
+	}
+
+	/**
+	 * Keep the core option `site_logo` in step with the `custom_logo` theme mod just written for
+	 * the active theme, as `set_theme_mod()` / `remove_theme_mod()` do: otherwise the site keeps
+	 * showing its old logo.
+	 *
+	 * @param array $mods Theme mods written.
+	 * @return void
+	 */
+	private static function sync_site_logo( array $mods ) {
+		$logo = isset( $mods['custom_logo'] ) ? (int) $mods['custom_logo'] : 0;
+		if ( $logo > 0 ) {
+			if ( (int) get_option( 'site_logo' ) !== $logo ) {
+				update_option( 'site_logo', $logo );
+			}
+		} elseif ( false !== get_option( 'site_logo' ) ) {
+			// Core then removes the custom_logo theme mod too (_delete_custom_logo_on_remove_site_logo).
+			delete_option( 'site_logo' );
+		}
 	}
 
 	/**
@@ -677,6 +720,36 @@ class Site_Settings_Service {
 			$value[ $key ] = $this->without_secrets( $item, $where, $depth + 1 );
 		}
 		return $value;
+	}
+
+	/**
+	 * Put back this site's values that an export never carries (secret keys, PHP objects),
+	 * recursively, so applying settings does not delete them.
+	 *
+	 * @param mixed    $incoming Value about to be written.
+	 * @param mixed    $current  Value this site has now.
+	 * @param string[] $kept     Names of the values put back.
+	 * @param string   $where    Name for the note.
+	 * @param int      $depth    Depth.
+	 * @return mixed
+	 */
+	private static function keep_secrets( $incoming, $current, array &$kept, $where, $depth = 0 ) {
+		if ( $depth > 40 || ! is_array( $incoming ) || ! is_array( $current ) ) {
+			return $incoming;
+		}
+		foreach ( $current as $key => $value ) {
+			if ( ! array_key_exists( $key, $incoming ) ) {
+				if ( ( is_string( $key ) && self::secret_key( $key ) ) || is_object( $value ) ) {
+					$incoming[ $key ] = $value;
+					$kept[]           = $where . '.' . $key;
+				}
+				continue;
+			}
+			if ( is_array( $value ) && is_array( $incoming[ $key ] ) ) {
+				$incoming[ $key ] = self::keep_secrets( $incoming[ $key ], $value, $kept, $where . '.' . $key, $depth + 1 );
+			}
+		}
+		return $incoming;
 	}
 
 	/**
@@ -1128,8 +1201,9 @@ class Site_Settings_Service {
 	 * @param array         $read     Result of read_file() (data + image files), or ['data' => …].
 	 * @param array         $choices  sections (string[]; empty: all in the file), theme_mods ('skip' or 'store',
 	 *                                used when the file comes from another theme), dry_run (bool).
-	 * @param callable|null $resolver Optional fn( array $entry ): string|\WP_Error local file of an image
-	 *                                (Content Sync passes its own transport); default: ZIP file, then the URL.
+	 * @param callable|null $resolver Optional fn( array $entry ): string|int|\WP_Error local file of an image,
+	 *                                or the ID of an attachment Content Sync has already copied here
+	 *                                (negative: it was already here); default: ZIP file, then the URL.
 	 * @return array|\WP_Error
 	 */
 	public function apply( array $read, array $choices = [], $resolver = null ) {
@@ -1325,6 +1399,9 @@ class Site_Settings_Service {
 	 * @return int|\WP_Error New attachment ID, or minus the ID of an identical image already here.
 	 */
 	private function import_image( array $entry, $file, $resolver, $key ) {
+		if ( ! current_user_can( 'upload_files' ) ) {
+			return new \WP_Error( 'rsl_ie_site_settings_image_upload', __( 'you do not have the right to upload files on this site.', 'import-export-by-rockstarlab' ) );
+		}
 		$ext = strtolower( (string) pathinfo( (string) wp_parse_url( $entry['url'], PHP_URL_PATH ), PATHINFO_EXTENSION ) );
 		if ( '' !== $ext && ! in_array( $ext, self::IMAGE_TYPES, true ) ) {
 			return new \WP_Error( 'rsl_ie_site_settings_image_type', __( 'only JPEG, PNG, GIF, WebP, AVIF, ICO, BMP and SVG images are imported.', 'import-export-by-rockstarlab' ) );
@@ -1335,6 +1412,16 @@ class Site_Settings_Service {
 			copy( $file, $tmp );
 		} elseif ( is_callable( $resolver ) ) {
 			$tmp = call_user_func( $resolver, $entry );
+			// Content Sync (T-067) has already copied the image with its media transport: the resolver
+			// gives the attachment ID here (negative: the image was already here).
+			if ( is_int( $tmp ) && 0 !== $tmp ) {
+				$found = abs( $tmp );
+				if ( 'attachment' !== get_post_type( $found ) || 0 !== strpos( (string) get_post_mime_type( $found ), 'image/' ) ) {
+					return new \WP_Error( 'rsl_ie_site_settings_image_missing', __( 'the file is not an image of this site.', 'import-export-by-rockstarlab' ) );
+				}
+				update_post_meta( $found, self::SOURCE_META, $key );
+				return $tmp > 0 ? $found : -$found;
+			}
 		} elseif ( '' !== $entry['url'] ) {
 			$tmp = Media_Download::fetch( $entry['url'], 30 );
 		}
@@ -1766,7 +1853,8 @@ class Site_Settings_Service {
 			if ( ! is_string( $key ) || '' === $key || in_array( strtolower( $key ), self::RESERVED, true ) || in_array( $key, self::MOD_SKIP, true ) || strlen( $key ) > 191 ) {
 				continue; // Counted as unknown.
 			}
-			$value = $this->translate( $value, $context, true );
+			// Translated under its own key, so a top-level image mod (custom_logo: 12) is mapped too.
+			$value = $this->translate( [ $key => $value ], $context, true )[ $key ];
 			$value = $this->clean_value( $value, $context['html'], $cut );
 			if ( self::refused() === $value ) {
 				continue;
@@ -1809,6 +1897,33 @@ class Site_Settings_Service {
 		$option  = 'theme_mods_' . $theme;
 		$current = get_option( $option, [] );
 		$current = is_array( $current ) ? $current : [];
+		$active  = get_option( 'stylesheet' ) === $theme;
+		if ( $active ) {
+			$current = self::shown_mods( $current );
+		}
+		// An export never carries secrets (API keys, tokens, licences) or PHP objects: this site's
+		// own values stay, so a push from staging does not delete live's keys.
+		$kept    = [];
+		$secrets = [];
+		foreach ( $current as $key => $value ) {
+			if ( ! is_string( $key ) || in_array( $key, self::MOD_SKIP, true ) ) {
+				continue;
+			}
+			if ( array_key_exists( $key, $clean ) ) {
+				$clean[ $key ] = self::keep_secrets( $clean[ $key ], $value, $kept, $key );
+			} elseif ( self::secret_key( $key ) || self::has_object( $value ) ) {
+				$secrets[] = $key;
+				$kept[]    = $key;
+			}
+		}
+		if ( $kept ) {
+			$this->warnings[] = sprintf(
+				/* translators: 1: number, 2: list of names. */
+				_n( 'Kept %1$d Customizer value of this site that looks like a secret (key, token, licence) and is never exported: %2$s.', 'Kept %1$d Customizer values of this site that look like secrets (keys, tokens, licences) and are never exported: %2$s.', count( $kept ), 'import-export-by-rockstarlab' ),
+				count( $kept ),
+				implode( ', ', array_slice( $kept, 0, 20 ) ) . ( count( $kept ) > 20 ? ', …' : '' )
+			);
+		}
 		$changed = 0;
 		foreach ( $clean as $key => $value ) {
 			if ( ! array_key_exists( $key, $current ) || $current[ $key ] !== $value ) {
@@ -1816,29 +1931,42 @@ class Site_Settings_Service {
 			}
 		}
 		// Skipped values keep what the site has: a refused value never deletes the current one.
-		$hold    = array_merge( self::MOD_SKIP, $unregistered, $invalid );
+		$hold    = array_merge( self::MOD_SKIP, $unregistered, $invalid, $secrets );
 		$own     = array_filter( array_diff_key( $current, array_flip( self::MOD_SKIP ) ), 'is_string', ARRAY_FILTER_USE_KEY );
-		$removed = count( array_diff_key( $own, $clean, array_flip( $hold ) ) );
+		$gone    = array_keys( array_diff_key( $own, $clean, array_flip( $hold ) ) );
+		$removed = count( $gone );
+		if ( $gone ) {
+			$this->warnings[] = sprintf(
+				/* translators: 1: number, 2: list of names. */
+				_n( '%1$d Customizer setting of this site is not in the settings being applied and will be removed: %2$s.', '%1$d Customizer settings of this site are not in the settings being applied and will be removed: %2$s.', $removed, 'import-export-by-rockstarlab' ),
+				$removed,
+				implode( ', ', array_slice( $gone, 0, 20 ) ) . ( $removed > 20 ? ', …' : '' )
+			);
+		}
 		$changes = [
 			self::change(
 				$theme === get_stylesheet() ? __( 'Settings of the active theme', 'import-export-by-rockstarlab' ) : sprintf( /* translators: %s: theme folder. */ __( 'Settings saved for the theme %s (used when it is activated)', 'import-export-by-rockstarlab' ), $theme ),
 				/* translators: %d: number of settings. */
 				sprintf( __( '%d settings', 'import-export-by-rockstarlab' ), count( $own ) ),
 				/* translators: 1: number of settings, 2: number changed, 3: number removed. */
-				sprintf( __( '%1$d settings (%2$d new or changed, %3$d removed)', 'import-export-by-rockstarlab' ), count( $clean ), $changed, $removed )
+				sprintf( __( '%1$d settings (%2$d new or changed, %3$d removed)', 'import-export-by-rockstarlab' ), count( $clean ) + count( array_intersect_key( array_diff_key( $own, $clean ), array_flip( $hold ) ) ), $changed, $removed )
 			),
 		];
 		return [
 			'changes' => $changes,
-			'write'   => static function () use ( $option, $clean, $hold ) {
+			'write'   => static function () use ( $option, $clean, $hold, $active ) {
 				$now   = get_option( $option, [] );
 				$now   = is_array( $now ) ? $now : [];
 				$keep  = array_intersect_key( $now, array_flip( $hold ) );
 				$value = $clean + $keep;
-				if ( $value === $now ) {
-					return true;
+				if ( $value !== $now && ! update_option( $option, $value ) ) {
+					return new \WP_Error( 'rsl_ie_site_settings_write', __( 'The Customizer settings could not be saved.', 'import-export-by-rockstarlab' ) );
 				}
-				return update_option( $option, $value ) ? true : new \WP_Error( 'rsl_ie_site_settings_write', __( 'The Customizer settings could not be saved.', 'import-export-by-rockstarlab' ) );
+				// A logo value that was refused keeps what the site shows now.
+				if ( $active && ( array_key_exists( 'custom_logo', $clean ) || ! in_array( 'custom_logo', $hold, true ) ) ) {
+					self::sync_site_logo( $value );
+				}
+				return true;
 			},
 			'after'   => static function () use ( $theme ) {
 				if ( function_exists( 'wp_clean_theme_json_cache' ) ) {
@@ -2027,6 +2155,26 @@ class Site_Settings_Service {
 		$cut     = [];
 		$total   = 0;
 		$menus   = [];
+		$kept    = [];
+		$options = [];
+		// This site's widgets of each area by type, in order: the n-th widget of a type in the file
+		// keeps the secrets of the n-th widget of that type here (an export never carries them).
+		$existing = [];
+		foreach ( $current as $area_id => $ids ) {
+			foreach ( is_array( $ids ) ? $ids : [] as $widget_id ) {
+				$parsed = self::parse_widget_id( $widget_id );
+				if ( ! $parsed ) {
+					continue;
+				}
+				if ( ! isset( $options[ $parsed[0] ] ) ) {
+					$all                    = get_option( 'widget_' . $parsed[0], [] );
+					$options[ $parsed[0] ] = is_array( $all ) ? $all : [];
+				}
+				if ( isset( $options[ $parsed[0] ][ $parsed[1] ] ) && is_array( $options[ $parsed[0] ][ $parsed[1] ] ) ) {
+					$existing[ $area_id ][ $parsed[0] ][] = $options[ $parsed[0] ][ $parsed[1] ];
+				}
+			}
+		}
 		foreach ( $file as $sidebar => $area ) {
 			if ( ! is_string( $sidebar ) || ! preg_match( '/^[A-Za-z0-9_-]{1,100}$/', $sidebar ) || ! is_array( $area ) || 'array_version' === $sidebar ) {
 				continue;
@@ -2072,6 +2220,10 @@ class Site_Settings_Service {
 				if ( $check ) {
 					$cut[] = ( isset( $raw['title'] ) && is_string( $raw['title'] ) && '' !== $raw['title'] ? sanitize_text_field( $raw['title'] ) . ' — ' : '' ) . $object->name;
 				}
+				$mine = isset( $existing[ $sidebar ][ $id_base ] ) ? array_shift( $existing[ $sidebar ][ $id_base ] ) : null;
+				if ( is_array( $mine ) ) {
+					$instance = self::keep_secrets( $instance, $mine, $kept, $object->name );
+				}
 				$list[] = [ $id_base, $instance ];
 				++$total;
 			}
@@ -2105,6 +2257,13 @@ class Site_Settings_Service {
 				/* translators: %s: list of menus. */
 				__( 'Navigation Menu widgets show no menu, because these menus are not on this site: %s. Move the menus first, then import the settings again.', 'import-export-by-rockstarlab' ),
 				implode( ', ', array_unique( $menus ) )
+			);
+		}
+		if ( $kept ) {
+			$this->warnings[] = sprintf(
+				/* translators: %s: list of widget settings. */
+				__( 'Kept widget settings of this site that look like secrets (keys, tokens, licences) and are never exported: %s.', 'import-export-by-rockstarlab' ),
+				implode( ', ', array_slice( array_unique( $kept ), 0, 20 ) ) . ( count( array_unique( $kept ) ) > 20 ? ', …' : '' )
 			);
 		}
 		if ( $cut ) {

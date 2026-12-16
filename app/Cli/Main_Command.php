@@ -727,6 +727,133 @@ class Main_Command {
 	}
 
 	/**
+	 * Push or pull site settings with a connected Content Sync site.
+	 *
+	 * Widgets, Customizer settings, Additional CSS, menu locations, site title and icon, reading and
+	 * permalinks, with the rules of the site settings file (`wp rsl-ie import --type=site_settings`):
+	 * each section replaces the same section on the receiving site, pages and menus are matched by
+	 * slug, images are copied and linked again, the old site address is replaced. Theme sections are
+	 * left out when the sites use different themes. Sections changed on the receiving site after the
+	 * last settings sync are skipped unless --overwrite-changed. The other site needs the plugin
+	 * 2.3.25 or newer.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <site_id>
+	 * : ID of the connected site (Content Sync; `wp rsl-ie ability connection-list`).
+	 *
+	 * --direction=<direction>
+	 * : push: send the settings of this site; pull: get the settings of the other site.
+	 * ---
+	 * options:
+	 *   - push
+	 *   - pull
+	 * ---
+	 *
+	 * [--sections=<sections>]
+	 * : Comma-separated sections: widgets, customizer, custom_css, menu_locations, site_identity, reading, permalinks. Default: all.
+	 *
+	 * [--dry-run]
+	 * : Show "before → after" on the receiving site and change nothing.
+	 *
+	 * [--overwrite-changed]
+	 * : Also replace sections changed on the receiving site after the last settings sync.
+	 *
+	 * [--yes]
+	 * : Do not ask for confirmation.
+	 *
+	 * [--format=<format>]
+	 * : Output format.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - json
+	 *   - yaml
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     $ wp rsl-ie site-settings-sync 3 --direction=push --sections=widgets,customizer --dry-run --user=admin
+	 *     $ wp rsl-ie site-settings-sync 3 --direction=push --sections=widgets,customizer --yes --user=admin
+	 *
+	 * @subcommand site-settings-sync
+	 *
+	 * @param array $args  Positional arguments.
+	 * @param array $assoc Flags.
+	 */
+	public function site_settings_sync( $args, $assoc ) {
+		Cli_Helper::require_admin();
+		$dry_run = ! empty( $assoc['dry-run'] );
+		$input   = [
+			'site_id'           => (int) ( $args[0] ?? 0 ),
+			'direction'         => (string) ( $assoc['direction'] ?? '' ),
+			'sections'          => isset( $assoc['sections'] ) ? Cli_Helper::csv_list( $assoc['sections'] ) : [],
+			'overwrite_changed' => ! empty( $assoc['overwrite-changed'] ),
+		];
+		$service = new \RockStarLab\ImportExport\Service\Site_Settings_Sync_Service();
+		if ( ! $dry_run && empty( $assoc['yes'] ) ) {
+			WP_CLI::confirm( 'push' === $input['direction'] ? 'Replace the chosen sections on the other site with the settings of this site?' : 'Replace the chosen sections of this site with the settings of the other site?' );
+		}
+		$result = $dry_run ? $service->preview( $input ) : $service->run( $input );
+		if ( is_wp_error( $result ) ) {
+			Cli_Helper::fail( $result );
+		}
+		$format = (string) ( $assoc['format'] ?? 'table' );
+		if ( 'table' !== $format ) {
+			WP_CLI::print_value( $result, [ 'format' => $format ] );
+			return;
+		}
+		$rows = [];
+		foreach ( $result['plan']['sections'] as $section ) {
+			foreach ( $section['changes'] ?: [ [ 'label' => '-', 'before' => '', 'after' => '' ] ] as $change ) {
+				$rows[] = [
+					'section' => $section['label'],
+					'status'  => $section['status'],
+					'setting' => $change['label'],
+					'before'  => $change['before'],
+					'after'   => $change['after'],
+				];
+			}
+		}
+		if ( $rows ) {
+			WP_CLI\Utils\format_items( 'table', $rows, [ 'section', 'status', 'setting', 'before', 'after' ] );
+		}
+		foreach ( $result['plan']['sections'] as $section ) {
+			foreach ( $section['warnings'] as $warning ) {
+				WP_CLI::warning( $section['label'] . ': ' . $warning );
+			}
+		}
+		foreach ( $result['skipped'] as $skip ) {
+			WP_CLI::warning( $skip['label'] . ': ' . $skip['reason'] );
+		}
+		foreach ( $result['conflicts'] as $conflict ) {
+			WP_CLI::warning( $conflict['label'] . ': ' . $conflict['message'] . ( $conflict['overwritten'] ? ' Replaced (--overwrite-changed).' : ( $dry_run ? ' It will be skipped unless --overwrite-changed.' : ' Skipped; use --overwrite-changed to replace it.' ) ) );
+		}
+		foreach ( $result['plan']['warnings'] as $warning ) {
+			WP_CLI::warning( $warning );
+		}
+		$media = $result['plan']['media'];
+		if ( $media['added'] || $media['reused'] || $media['failed'] ) {
+			WP_CLI::log( sprintf( 'Images: %d added, %d already there, %d not added.', $media['added'], $media['reused'], $media['failed'] ) );
+		}
+		if ( $dry_run ) {
+			WP_CLI::success( 'Dry run finished. Nothing was changed.' );
+			return;
+		}
+		$applied = 0;
+		foreach ( $result['plan']['sections'] as $section ) {
+			$applied += 'applied' === (string) ( $section['status'] ?? '' ) ? 1 : 0;
+		}
+		if ( ! $applied ) {
+			// Every section was skipped (conflict, theme) or failed: not a success.
+			WP_CLI::warning( sprintf( 'No section was replaced. Jobs Log: job %d.', (int) $result['job_id'] ) );
+			WP_CLI::halt( 1 );
+		}
+		WP_CLI::success( sprintf( 'Site settings %1$s %2$s. Jobs Log: job %3$d.', 'push' === $result['direction'] ? 'pushed to' : 'pulled from', $result['site']['name'], (int) $result['job_id'] ) );
+	}
+
+	/**
 	 * Find and replace a text in the database of this site, keeping serialized data valid.
 	 *
 	 * The same engine and the same numbers as Tools > Search & Replace. Serialized values,
