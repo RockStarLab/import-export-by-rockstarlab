@@ -87,12 +87,17 @@ class App {
 		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::register();
 		\RockStarLab\ImportExport\Service\Sync_TablePress::register();
 		\RockStarLab\ImportExport\Service\Events_Calendar_Fields::register();
+		\RockStarLab\ImportExport\Service\Sync_Download_Monitor::register();
 		\RockStarLab\ImportExport\Service\Pods_Fields::register();
 		// Field plugins added with the rsl_ie_field_providers filter (Meta Box, …).
 		\RockStarLab\ImportExport\Service\Field_Providers::register();
 		// All in One SEO, SEOPress and The SEO Framework as field plugins (Yoast and Rank Math have their own groups).
 		\RockStarLab\ImportExport\Helper\Seo_Plugin_Fields::register();
+		// Events Manager events and locations (dates, location, tickets) as a field plugin.
+		\RockStarLab\ImportExport\Service\Events_Manager_Fields::register();
 		\RockStarLab\ImportExport\Service\Sync_LearnPress::register();
+		// Events Manager rows (dates, location, tickets) of synced events.
+		\RockStarLab\ImportExport\Service\Sync_Events_Manager::register();
 		\RockStarLab\ImportExport\Service\Sync_BbPress::register();
 
 		// Load core classes

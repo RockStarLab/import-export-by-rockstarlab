@@ -18521,3 +18521,13 @@ msgstr ""
 #, php-format
 msgid "column \"%1$s\": these variables have no value for %2$s and were removed: %3$s."
 msgstr ""
+
+#: app/Controller/Init.php:281
+msgid "Like the plugin? Become our ambassador and earn cash ;-)"
+msgstr ""
+
+#. translators: %1$s: not used (the product type), %2$s: commission, for example 20%.
+#: app/Controller/Init.php:283
+#, php-format
+msgid "Refer new customers to our plugin and earn %2$s commission on each successful sale you refer!"
+msgstr ""

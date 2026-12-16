@@ -99,6 +99,26 @@ class Content_Sync_Media {
 			}
 		}
 
+		// 10. Audio or video file of Seriously Simple Podcasting episodes: the player and the feed must work on the other site.
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Seriously_Simple_Podcasting::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_Seriously_Simple_Podcasting::file_ids( $post_id ) as $file_id ) {
+				$data = self::prepare_image_data( $file_id, 'ssp_episode' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
+		// 11. Files of Download Monitor downloads (all versions): the download link must work on the other site.
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Download_Monitor::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_Download_Monitor::file_ids( $post_id ) as $file_id ) {
+				$data = self::prepare_image_data( $file_id, 'dlm_file' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
 		// Remove duplicates based on attachment ID
 		$images = self::remove_duplicate_images( $images );
 

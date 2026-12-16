@@ -87,6 +87,18 @@ abstract class Field_Provider {
 	}
 
 	/**
+	 * Whether a column name (without the prefix) is one of this provider's fields on some
+	 * object of the site. Used to refuse a misspelled column in an export field list.
+	 * The default accepts every name (field plugins with fields that cannot all be listed).
+	 *
+	 * @param string $name Field name without the prefix.
+	 * @return bool
+	 */
+	public function knows_column( $name ) {
+		return '' !== (string) $name;
+	}
+
+	/**
 	 * Field groups of a target, in the order the field plugin shows them.
 	 *
 	 * @param array $target Target (object_type, subtype).

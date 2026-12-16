@@ -224,6 +224,34 @@
 				}
 			}
 
+			// Date fields: "Exact date / Relative date" and the relative choices (T-129).
+			.rsl-ie-date-mode-wrap {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px;
+				margin-bottom: 6px;
+
+				&[hidden],
+				> [hidden] {
+					display: none;
+				}
+
+				> select,
+				> input[type="number"] {
+					flex: 1 1 140px;
+					width: auto;
+				}
+			}
+
+			.rsl-ie-date-relative-help {
+				margin: 4px 0 0;
+				font-size: 12px;
+
+				&[hidden] {
+					display: none;
+				}
+			}
+
 			select.rsl-ie-filter-value.is-loading {
 				background-image: var(--rsl-ie-loading-spinner-url);
 				background-position: right 5px center;

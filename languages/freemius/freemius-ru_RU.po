@@ -1,0 +1,2273 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Freemius SDK, translations by RockStarLab\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ru_RU\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "An update to a Beta version will replace your installed version of %s with the latest Beta release - use with caution, and not on production sites. You have been warned."
+msgstr "Обновление до бета-версии заменит установленную версию %s последним бета-выпуском. Используйте осторожно и не на рабочих сайтах. Вы предупреждены."
+
+msgid "Would you like to proceed with the update?"
+msgstr "Продолжить обновление?"
+
+msgid "Freemius SDK couldn't find the plugin's main file. Please contact sdk@freemius.com with the current error."
+msgstr "Freemius SDK не удалось найти основной файл плагина. Пожалуйста, свяжитесь с sdk@freemius.com с текущей ошибкой."
+
+msgid "Error"
+msgstr "Ошибка"
+
+msgid "I found a better %s"
+msgstr "Я нашел лучший %s"
+
+msgid "What's the %s's name?"
+msgstr "Какое название %s?"
+
+msgid "It's a temporary %s - I'm troubleshooting an issue"
+msgstr "Это временное отключение %s: я ищу причину проблемы"
+
+msgid "Deactivation"
+msgstr "Деактивация"
+
+msgid "Theme Switch"
+msgstr "Переключатель шаблона"
+
+msgid "Other"
+msgstr "Другие"
+
+msgid "I no longer need the %s"
+msgstr "%s больше не понадобится."
+
+msgid "I only needed the %s for a short period"
+msgstr "%s требовалась на короткое время"
+
+msgid "The %s broke my site"
+msgstr "%s повредила мой сайт"
+
+msgid "The %s suddenly stopped working"
+msgstr "%s внезапно перестала работать"
+
+msgid "I can't pay for it anymore"
+msgstr "Я больше не могу оплачивать это."
+
+msgid "What price would you feel comfortable paying?"
+msgstr "Какая стоимость была бы для Вас приемлемой?"
+
+msgid "I don't like to share my information with you"
+msgstr "Я не хочу делиться личной информацией с Вами"
+
+msgid "The %s didn't work"
+msgstr "%s не сработала"
+
+msgid "I couldn't understand how to make it work"
+msgstr "Я не могу понять как сделать так, чтобы оно работало"
+
+msgid "The %s is great, but I need specific feature that you don't support"
+msgstr "%s отличная возможность, но мне нужен определенный функционал, который вы не поддерживаете."
+
+msgid "What feature?"
+msgstr "Какой функционал?"
+
+msgid "The %s is not working"
+msgstr "%s не работает"
+
+msgid "Kindly share what didn't work so we can fix it for future users..."
+msgstr "Пожалуйста, сообщите о функционале, который не работает, чтобы мы смогли исправить его для дальнейшего использования."
+
+msgid "It's not what I was looking for"
+msgstr "Это не то, что я искал."
+
+msgid "What you've been looking for?"
+msgstr "Что именно Вы ищите?"
+
+msgid "The %s didn't work as expected"
+msgstr "%s не сработала как ожидалось"
+
+msgid "What did you expect?"
+msgstr "Каковы были Ваши ожидания?"
+
+msgid "You have purchased a %s license."
+msgstr "Вы купили лицензию %s."
+
+msgid " The %s's %sdownload link%s, license key, and installation instructions have been sent to %s. If you can't find the email after 5 min, please check your spam box."
+msgstr " Для %s %sссылка для скачивания%s, ключ лицензии и инструкции по установке отправлены на %s. Если письма нет в течение 5 минут, проверьте папку «Спам»."
+
+msgctxt "interjection expressing joy or exuberance"
+msgid "Yee-haw"
+msgstr "Ура!"
+
+msgctxt "addonX cannot run without pluginY"
+msgid "%s cannot run without %s."
+msgstr "%s не работает без %s."
+
+msgctxt "addonX cannot run..."
+msgid "%s cannot run without the plugin."
+msgstr "%s не может работать без плагина."
+
+msgctxt "exclamation"
+msgid "Oops"
+msgstr "Упс!"
+
+msgid "There was an unexpected API error while processing your request. Please try again in a few minutes and if it still doesn't work, contact the %s's author with the following:"
+msgstr "При обработке запроса произошла неожиданная ошибка API. Попробуйте ещё раз через несколько минут, а если не поможет, напишите автору %s и приложите следующее:"
+
+msgid "You have a %s license."
+msgstr "У Вас есть лицензия %s."
+
+msgid "Premium %s version was successfully activated."
+msgstr "Премиум версия %s была успешно активирована."
+
+msgctxt "Used to express elation, enthusiasm, or triumph (especially in electronic communication)."
+msgid "W00t"
+msgstr "Вау!"
+
+msgid "%s free trial was successfully cancelled. Since the add-on is premium only it was automatically deactivated. If you like to use it in the future, you'll have to purchase a license."
+msgstr "Бесплатный период пользования %s закончился. Этот плагин является премиум продуктом и он был деактивирован автоматически. Если Вы планируете дальнейшее его использование, пожалуйста купите лицензию."
+
+msgid "%s is a premium only add-on. You have to purchase a license first before activating the plugin."
+msgstr "%s является премиум продуктом. Необходимо купить лицензию перед активацией плагина."
+
+msgid "More information about %s"
+msgstr "Больше информации о %s"
+
+msgid "Purchase License"
+msgstr "Купите лицензию"
+
+msgid "You should receive %3$s for %1$s to your mailbox at %2$s in the next 5 minutes."
+msgstr "В течение 5 минут на вашу почту %2$s должен прийти %3$s для %1$s."
+
+msgctxt "Part of the message telling the user what they should receive via email."
+msgid "a license key"
+msgstr "ключ лицензии"
+
+msgid "%s to activate the license once you get it."
+msgstr "%s, чтобы активировать лицензию, когда получите её."
+
+msgctxt "Part of an activation link message."
+msgid "Click here"
+msgstr "Нажмите здесь"
+
+msgctxt "Part of the message telling the user what they should receive via email."
+msgid "the installation instructions"
+msgstr "инструкции по установке"
+
+msgctxt "Part of the message that tells the user to check their spam folder for a specific email."
+msgid "the product's support email address"
+msgstr "адреса службы поддержки продукта"
+
+msgid "If you didn't get the email, try checking your spam folder or search for emails from %4$s."
+msgstr "Если письма нет, проверьте папку «Спам» или поищите письма от %4$s."
+
+msgid "Thanks for upgrading."
+msgstr "Спасибо за переход на платный тариф."
+
+msgid "You should receive a confirmation email for %1$s to your mailbox at %2$s. Please make sure you click the button in that email to %3$s."
+msgstr "На вашу почту %2$s должно прийти письмо с подтверждением для %1$s. Нажмите кнопку в этом письме, чтобы %3$s."
+
+msgid "start the trial"
+msgstr "Начать тестовый период"
+
+msgid "complete the opt-in"
+msgstr "завершить подключение"
+
+msgid "Thanks!"
+msgstr "Спасибо!"
+
+msgid "You are just one step away - %s"
+msgstr "Вам осталось совсем немножко %s"
+
+msgctxt "%s - plugin name. As complete \"PluginX\" activation now"
+msgid "Complete \"%s\" Activation Now"
+msgstr "Закончить активацию %s сейчас"
+
+msgid "We made a few tweaks to the %s, %s"
+msgstr "Мы усовершенствовали в %s, %s  для лучшей работы"
+
+msgid "Opt in to make \"%s\" better!"
+msgstr "Подключитесь, чтобы сделать «%s» лучше!"
+
+msgid "The upgrade of %s was successfully completed."
+msgstr "Обновление %s было успешно завершено"
+
+msgid "Add-On"
+msgstr "Функционал плагина"
+
+msgid "Plugin"
+msgstr "Плагин"
+
+msgid "Theme"
+msgstr "Шаблон"
+
+msgid "An unknown error has occurred while trying to toggle the license's white-label mode."
+msgstr "При переключении режима white-label для лицензии произошла неизвестная ошибка."
+
+msgid "Your %s license was flagged as white-labeled to hide sensitive information from the WP Admin (e.g. your email, license key, prices, billing address & invoices). If you ever wish to revert it back, you can easily do it through your %s. If this was a mistake you can also %s."
+msgstr "Ваша лицензия %s отмечена как white-label, чтобы скрыть конфиденциальные данные в админке WordPress (например, ваш email, ключ лицензии, цены, платёжный адрес и счета). Вернуть всё как было можно в вашем %s. Если это ошибка, вы также можете %s."
+
+msgid "User Dashboard"
+msgstr "кабинете пользователя"
+
+msgid "revert it now"
+msgstr "отменить это сейчас"
+
+msgid "An unknown error has occurred while trying to set the user's beta mode."
+msgstr "При включении бета-режима для пользователя произошла неизвестная ошибка."
+
+msgid "Invalid new user ID or email address."
+msgstr "Неверный ID нового пользователя или email."
+
+msgid "Sorry, we could not complete the email update. Another user with the same email is already registered."
+msgstr "Извините, нам не удалось обновить электронный адрес. Другой пользователь с таким же адресом уже был зарегистрирован."
+
+msgid "If you would like to give up the ownership of the %s's account to %s click the Change Ownership button."
+msgstr "Если Вы передаете права пользования аккаунтом  %s %s нажмите кнопку \" Сменить права использования\""
+
+msgid "Change Ownership"
+msgstr "Сменить владельца лицензии"
+
+msgid "Invalid site details collection."
+msgstr "Неверный набор данных сайта."
+
+msgid "We can't see any active licenses associated with that email address, are you sure it's the right address?"
+msgstr "Активная лицензия выданная на этот электронный адрес не была найдена. Вы уверены, что предоставили правильный электронный адрес?"
+
+msgid "We couldn't find your email address in the system, are you sure it's the right address?"
+msgstr "К сожалению, Ваш почтовый адрес не найден в системе. Вы уверены, что предоставили правильный адрес?"
+
+msgid "Account is pending activation. Please check your email and click the link to activate your account and then submit the affiliate form again."
+msgstr "Учётная запись ожидает активации. Проверьте почту, перейдите по ссылке, чтобы активировать учётную запись, а затем отправьте партнёрскую форму ещё раз."
+
+msgid "Renew your license now"
+msgstr "Продлите лицензию сейчас"
+
+msgid "Buy a license now"
+msgstr "Купите лицензию сейчас"
+
+msgid "%s to access version %s security & feature updates, and support."
+msgstr "%s, чтобы получать обновления безопасности и новые функции версии %s, а также поддержку."
+
+msgid "%s opt-in was successfully completed."
+msgstr "Подключение %s успешно завершено."
+
+msgid "Your trial has been successfully started."
+msgstr "Ваш тестовый период успешно начат"
+
+msgid "Your account was successfully activated with the %s plan."
+msgstr "Ваша учетная запись была успешно активирована согласно плану %s"
+
+msgid "Couldn't activate %s."
+msgstr "Невозможно активировать %s"
+
+msgid "Please contact us with the following message:"
+msgstr "Пожалуйста, напишите нам сообщение следующего содержания:"
+
+msgid "An unknown error has occurred."
+msgstr "Произошла неизвестная ошибка."
+
+msgid "Upgrade"
+msgstr "Сделать апгрейд"
+
+msgid "Pricing"
+msgstr "Цены"
+
+msgid "Start Trial"
+msgstr "Начать тестовый период"
+
+msgid "Affiliation"
+msgstr "Партнерство"
+
+msgid "Account"
+msgstr "Личный кабинет"
+
+msgid "Contact Us"
+msgstr "Контакты"
+
+msgid "Add-Ons"
+msgstr "Дополнения"
+
+msgctxt "ASCII arrow left icon"
+msgid "&#x2190;"
+msgstr "&#x2190;"
+
+msgctxt "ASCII arrow right icon"
+msgid "&#x27a4;"
+msgstr "&#x27a4;"
+
+msgctxt "noun"
+msgid "Pricing"
+msgstr "Цены"
+
+msgid "Support Forum"
+msgstr "Форум поддержки"
+
+msgid "Your email has been successfully verified - you are AWESOME!"
+msgstr "Ваш электронный адрес был  успешно подтвержден  и Вы просто молодец!"
+
+msgctxt "a positive response"
+msgid "Right on"
+msgstr "Все верно!"
+
+msgid "seems like the key you entered doesn't match our records."
+msgstr "похоже, введённый ключ не совпадает с нашими данными."
+
+msgid "Debug mode was successfully enabled and will be automatically disabled in 60 min. You can also disable it earlier by clicking the \"Stop Debug\" link."
+msgstr "Режим отладки включён и автоматически выключится через 60 минут. Выключить его раньше можно ссылкой «Остановить отладку»."
+
+msgid "Your %s Add-on plan was successfully upgraded."
+msgstr "Ваш %s план был успешно обновлен"
+
+msgid "%s Add-on was successfully purchased."
+msgstr "Покупка %s плагина успешно состоялась"
+
+msgid "Download the latest version"
+msgstr "Скачай последнюю версию"
+
+msgid "It seems like one of the authentication parameters is wrong. Update your Public Key, Secret Key & User ID, and try again."
+msgstr "Вероятно один из параметров является неверным. Обновите свой Public Key, Secret Key&User ID и повторите попытку."
+
+msgid "Error received from the server:"
+msgstr "Ошибка сервера"
+
+msgctxt "something somebody says when they are thinking about what you have just said."
+msgid "Hmm"
+msgstr "Хм..."
+
+msgid "It looks like you are still on the %s plan. If you did upgrade or change your plan, it's probably an issue on our side - sorry."
+msgstr "Вероятно Вы все еще пользуетесь сервисом согласно плану %s. Если Вы обновляли или меняли свой тарифный план, то вероятно существуют какие-то трудности связанные с Вашим программным обеспечением. Извините."
+
+msgctxt "trial period"
+msgid "Trial"
+msgstr "Тестовый период"
+
+msgid "I have upgraded my account but when I try to Sync the License, the plan remains %s."
+msgstr "Я перешёл на платный тариф, но после синхронизации лицензии тариф остаётся %s."
+
+msgid "Please contact us here"
+msgstr "Пожалуйста, напишите нам сообщение  здесь."
+
+msgid "Your plan was successfully changed to %s."
+msgstr "Ваш тарифный план был успешно изменен на %s."
+
+msgid "Your license has expired. You can still continue using the free %s forever."
+msgstr "Срок действия Вашей лицензии закончился. Вы можете продолжать пользоваться бесплатной версией %s на бессрочной основе."
+
+msgid "Your license has expired. %1$sUpgrade now%2$s to continue using the %3$s without interruptions."
+msgstr "Срок действия лицензии истёк. %1$sПродлите её сейчас%2$s, чтобы пользоваться %3$s без перерывов."
+
+msgid "Your license has been cancelled. If you think it's a mistake, please contact support."
+msgstr "Ваша лицензия была аннулирована. Если Вы считаете, что это ошибка, пожалуйста свяжитесь с нашей службой поддержки."
+
+msgid "Your license has expired. You can still continue using all the %s features, but you'll need to renew your license to continue getting updates and support."
+msgstr "Срок действия Вашей лицензии закончен. Вы можете продолжать пользоваться всеми возможностями %s  продлив Вашу лицензию. Вы также будете получать доступ к обновлениям и поддержке."
+
+msgid "Your free trial has expired. You can still continue using all our free features."
+msgstr "Бесплатный пробный период закончился. Всеми бесплатными функциями можно пользоваться и дальше."
+
+msgid "Your free trial has expired. %1$sUpgrade now%2$s to continue using the %3$s without interruptions."
+msgstr "Бесплатный пробный период закончился. %1$sПерейдите на платный тариф%2$s, чтобы пользоваться %3$s без перерывов."
+
+msgid "Your server is blocking the access to Freemius' API, which is crucial for %1$s synchronization. Please contact your host to whitelist the following domains:%2$s"
+msgstr "Ваш сервер блокирует доступ к API Freemius, без которого не работает синхронизация %1$s. Попросите хостинг добавить в белый список следующие домены:%2$s"
+
+msgid "Show error details"
+msgstr "Показать подробности ошибки"
+
+msgid "It looks like the license could not be activated."
+msgstr "Вероятно возникли трудности с активацией лицензии."
+
+msgid "Your license was successfully activated."
+msgstr "Ваша лицензия была успешно активирована."
+
+msgid "It looks like your site currently doesn't have an active license."
+msgstr "Вероятно Ваш сайт не использует активную лицензию сейчас."
+
+msgid "It looks like the license deactivation failed."
+msgstr "Вероятно деактивация лицензии не состоялась."
+
+msgid "Your %s license was successfully deactivated."
+msgstr "Ваша лицензия %s успешно деактивирована."
+
+msgid "Your license was successfully deactivated, you are back to the %s plan."
+msgstr "Ваша лицензия была успешно деактивирована и Вы снова пользуетесь планом %s."
+
+msgid "O.K"
+msgstr "O.K."
+
+msgid "Seems like we are having some temporary issue with your subscription cancellation. Please try again in few minutes."
+msgstr "Похоже, при отмене подписки возникла временная проблема. Попробуйте ещё раз через несколько минут."
+
+msgid "Your subscription was successfully cancelled. Your %s plan license will expire in %s."
+msgstr "Ваша подписка успешно отменена. Лицензия тарифа %s закончится через %s."
+
+msgid "You are already running the %s in a trial mode."
+msgstr "Вы уже пользуетесь тестовой версией  %s"
+
+msgid "You already utilized a trial before."
+msgstr "Вы уже использовали Ваш тестовый период"
+
+msgid "None of the %s's plans supports a trial period."
+msgstr "Тарифные планы %s не предусматривают тестовый период."
+
+msgid "Plan %s do not exist, therefore, can't start a trial."
+msgstr "Тарифного плана %s не существует, поэтому  Вы не можете начать тестовый период."
+
+msgid "Plan %s does not support a trial period."
+msgstr "Тарифный план %s не предусматривает тестового периода."
+
+msgid "It looks like you are not in trial mode anymore so there's nothing to cancel :)"
+msgstr "Возможно, Ваш тестовый период уже закончился."
+
+msgid "Seems like we are having some temporary issue with your trial cancellation. Please try again in few minutes."
+msgstr "К сожалению  у нас возникли трудности с отменой Вашего тестового периода. Пожалуйста, повторите попытку через несколько минут."
+
+msgid "Your %s free trial was successfully cancelled."
+msgstr "Бесплатный пробный период %s успешно отменён."
+
+msgid "Seems like you got the latest release."
+msgstr "Вероятно, Вы пользуетесь последней версией"
+
+msgid "You are all good!"
+msgstr "Все прошло хорошо!"
+
+msgid "Version %s was released."
+msgstr "Релиз версии %s состоялся."
+
+msgid "Please download %s."
+msgstr "Пожалуйста, скачайте %s"
+
+msgid "the latest %s version here"
+msgstr "Последняя версия %s здесь"
+
+msgid "New"
+msgstr "Новое"
+
+msgid "Verification mail was just sent to %s. If you can't find it after 5 min, please check your spam box."
+msgstr "Письмо подтверждение было только что отправлено на %s. Если Вы не получите его через 5 минут, пожалуйста, проверьте папку спам."
+
+msgid "Site successfully opted in."
+msgstr "Сайт успешно подключён."
+
+msgid "Awesome"
+msgstr "Отлично!"
+
+msgid "Diagnostic data will no longer be sent from %s to %s."
+msgstr "Диагностические данные больше не будут отправляться с %s в %s."
+
+msgid "Sharing diagnostic data with %s helps to provide functionality that's more relevant to your website, avoid WordPress or PHP version incompatibilities that can break your website, and recognize which languages & regions the plugin should be translated and tailored to."
+msgstr "Диагностические данные, которые вы отправляете %s, помогают делать функции полезнее для вашего сайта, избегать несовместимости с версиями WordPress и PHP, которая может сломать сайт, и понимать, на какие языки и для каких регионов стоит переводить и адаптировать плагин."
+
+msgid "Thank you!"
+msgstr "Спасибо!"
+
+msgid "A confirmation email was just sent to %s. You must confirm the update within the next 4 hours. If you cannot find the email, please check your spam folder."
+msgstr "Письмо для подтверждения только что отправлено на %s. Подтвердите изменение в течение 4 часов. Если письма нет, проверьте папку «Спам»."
+
+msgid "A confirmation email was just sent to %s. The email owner must confirm the update within the next 4 hours."
+msgstr "Письмо для подтверждения только что отправлено на %s. Владелец этого адреса должен подтвердить изменение в течение 4 часов."
+
+msgid "Thanks for confirming the ownership change. An email was just sent to %s for final approval."
+msgstr "Спасибо, что подтвердили изменение прав использования. Вам отправлено письмо на %s для окончательного подтверждения."
+
+msgid "%s is the new owner of the account."
+msgstr "%s теперь новый владелец учётной записи."
+
+msgctxt "as congratulations"
+msgid "Congrats"
+msgstr "Поздравления!"
+
+msgid "Your name was successfully updated."
+msgstr "Ваше имя было успешно обновлено"
+
+msgid "Please provide your full name."
+msgstr "Пожалуйста, введите Ваше полное имя"
+
+msgid "You have successfully updated your %s."
+msgstr "Вы успешно обновили Ваш %s"
+
+msgid "Is this your client's site? %s if you wish to hide sensitive info like your email, license key, prices, billing address & invoices from the WP Admin."
+msgstr "Это сайт вашего клиента? %s, если хотите скрыть в админке WordPress конфиденциальные данные: ваш email, ключ лицензии, цены, платёжный адрес и счета."
+
+msgid "Click here"
+msgstr "Нажмите здесь"
+
+msgid "Bundle"
+msgstr "Пакет"
+
+msgid "Just letting you know that the add-ons information of %s is being pulled from an external server."
+msgstr "Сообщаем, что информация о дополнительных  настройках %s предоставляется со стороннего сервера."
+
+msgctxt "advance notice of something that will need attention."
+msgid "Heads up"
+msgstr "Внимание!"
+
+msgctxt "exclamation"
+msgid "Hey"
+msgstr "Привет!"
+
+msgid "How do you like %s so far? Test all our %s premium features with a %d-day free trial."
+msgstr "Как вам %s? Попробуйте все премиум-функции %s в бесплатном пробном периоде на %d дней."
+
+msgid "No commitment for %s days - cancel anytime!"
+msgstr "Бесплатное пользование на протяжении %s дней. Отмена в любое время."
+
+msgid "No credit card required"
+msgstr "Не требуются данные платежной карты"
+
+msgctxt "call to action"
+msgid "Start free trial"
+msgstr "Начни тестовый период!"
+
+msgid "Hey there, did you know that %s has an affiliate program? If you like the %s you can become our ambassador and earn some cash!"
+msgstr "Привет! Знали ли Вы, что %s предоставляет реферальную программу? Если Вам нравится %s, Вы можете стать нашим представителем и зарабатывать!"
+
+msgid "Learn more"
+msgstr "Узнать больше"
+
+msgid "Activate License"
+msgstr "Активировать лицензию"
+
+msgid "Change License"
+msgstr "Изменить лицензию"
+
+msgid "Opt In"
+msgstr "Присоединиться"
+
+msgid "Opt Out"
+msgstr "Отказаться от использования"
+
+msgid "Please follow these steps to complete the upgrade"
+msgstr "Пожалуйста, пройдите эти шаги для того, чтобы произвести апгрейд"
+
+msgid "Download the latest %s version"
+msgstr "Скачайте последнюю версию %s"
+
+msgid "Upload and activate the downloaded version"
+msgstr "Загрузите и активируйте скачанную версию"
+
+msgid "How to upload and activate?"
+msgstr "Как загрузить и активировать?"
+
+msgid " The paid version of %1$s is already installed. Please navigate to the %2$s to activate it and start benefiting from the %3$s features."
+msgstr " Платная версия %1$s уже установлена. Перейдите на %2$s, чтобы активировать её и пользоваться функциями %3$s."
+
+msgid "Themes page"
+msgstr "страницу тем"
+
+msgid "Plugins page"
+msgstr "страницу плагинов"
+
+msgid " The paid version of %1$s is already installed. Please activate it to start benefiting from the %2$s features. %3$s"
+msgstr " Платная версия %1$s уже установлена. Активируйте её, чтобы пользоваться функциями %2$s. %3$s"
+
+msgid "Activate %s features"
+msgstr "Активировать функции %s"
+
+msgid "Your plan was successfully upgraded."
+msgstr "Ваш тарифный план был успешно изменен."
+
+msgid "Your plan was successfully activated."
+msgstr "Ваш тариф успешно активирован."
+
+msgid "%sClick here%s to choose the sites where you'd like to activate the license on."
+msgstr "%sНажмите здесь%s, чтобы выбрать сайты, на которых нужно активировать лицензию."
+
+msgid "Auto installation only works for opted-in users."
+msgstr "Авто установка работает только для зарегистрированных пользователей."
+
+msgid "Invalid module ID."
+msgstr "Неверный ID модуля"
+
+msgid "Premium add-on version already installed."
+msgstr "Премиум версия плагина была установлена"
+
+msgid "Premium version already active."
+msgstr "Премиум версия уже активирована"
+
+msgid "You do not have a valid license to access the premium version."
+msgstr "У Вас нет необходимых лицензионных прав для пользования премиум версией"
+
+msgid "Plugin is a \"Serviceware\" which means it does not have a premium code version."
+msgstr "Плагин является 'Serviсeware'. Это означает, что он не имеет премиум версию кода."
+
+msgid "View paid features"
+msgstr "Просмотр платных возможностей"
+
+msgid "Thank you so much for using our products!"
+msgstr "Большое спасибо, что пользуетесь нашими продуктами!"
+
+msgid "You've already opted-in to our usage-tracking, which helps us keep improving them."
+msgstr "Вы уже согласились отправлять данные об использовании, и это помогает нам их улучшать."
+
+msgid "%s and its add-ons"
+msgstr "%s и его дополнения"
+
+msgid "Products"
+msgstr "Продукты"
+
+msgid "Thank you so much for using %s and its add-ons!"
+msgstr "Большое спасибо, что пользуетесь %s и его дополнениями!"
+
+msgid "Thank you so much for using %s!"
+msgstr "Большое спасибо, что пользуетесь %s!"
+
+msgid "You've already opted-in to our usage-tracking, which helps us keep improving the %s."
+msgstr "Вы уже согласились отправлять данные об использовании, и это помогает нам улучшать %s."
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "send me security & feature updates, educational content and offers."
+msgstr "присылайте мне обновления безопасности и новые функции, обучающие материалы и предложения."
+
+msgid "No"
+msgstr "Нет"
+
+msgid "do %sNOT%s send me security & feature updates, educational content and offers."
+msgstr "%sНЕ%s присылайте мне обновления безопасности и новые функции, обучающие материалы и предложения."
+
+msgid "Due to the new %sEU General Data Protection Regulation (GDPR)%s compliance requirements it is required that you provide your explicit consent, again, confirming that you are onboard :-)"
+msgstr "Из-за новых требований %sОбщего регламента ЕС по защите данных (GDPR)%s нужно ещё раз явно подтвердить ваше согласие :-)"
+
+msgid "Please let us know if you'd like us to contact you for security & feature updates, educational content, and occasional offers:"
+msgstr "Сообщите, можно ли писать вам об обновлениях безопасности и новых функциях, присылать обучающие материалы и иногда предложения:"
+
+msgid "License key is empty."
+msgstr "Ключ лицензии пустой."
+
+msgid "Renew license"
+msgstr "Продлить лицензию"
+
+msgid "Buy license"
+msgstr "Купить лицензию"
+
+msgid "There is a %s of %s available."
+msgstr "Доступна %s %s."
+
+msgid "new Beta version"
+msgstr "новая бета-версия"
+
+msgid "new version"
+msgstr "новая версия"
+
+msgid "Important Upgrade Notice:"
+msgstr "Важное сообщение об обновлении:"
+
+msgid "Installing plugin: %s"
+msgstr "Установка плагина: %s"
+
+msgid "Unable to connect to the filesystem. Please confirm your credentials."
+msgstr "Невозможно присоединиться к системе файлов. Пожалуйста, подтвердите свои данные."
+
+msgid "The remote plugin package does not contain a folder with the desired slug and renaming did not work."
+msgstr "Удаленный пакет плагинов не содержит папку с нужным описанием URL и смена имени не срабатывает."
+
+msgid "Purchase More"
+msgstr "Докупить"
+
+msgctxt "verb"
+msgid "Purchase"
+msgstr "Купить"
+
+msgid "Start my free %s"
+msgstr "Начать мой бесплатный %s"
+
+msgid "Install Free Version Now"
+msgstr "Установить бесплатную версию"
+
+msgid "Install Now"
+msgstr "Установить сейчас"
+
+msgid "Install Free Version Update Now"
+msgstr "Установить обновление бесплатной версии"
+
+msgid "Install Update Now"
+msgstr "Провести обновления сейчас"
+
+msgctxt "as download latest version"
+msgid "Download Latest Free Version"
+msgstr "Скачать последнюю бесплатную версию"
+
+msgctxt "as download latest version"
+msgid "Download Latest"
+msgstr "Скачать последнюю версию"
+
+msgid "Activate this add-on"
+msgstr "Активируйте этот функционал"
+
+msgid "Activate Free Version"
+msgstr "Активировать бесплатную версию?"
+
+msgid "Activate"
+msgstr "Активировать"
+
+msgctxt "Plugin installer section title"
+msgid "Description"
+msgstr "Описание"
+
+msgctxt "Plugin installer section title"
+msgid "Installation"
+msgstr "Установка"
+
+msgctxt "Plugin installer section title"
+msgid "FAQ"
+msgstr "Часто задаваемые вопросы"
+
+msgid "Screenshots"
+msgstr "Снимки экрана"
+
+msgctxt "Plugin installer section title"
+msgid "Changelog"
+msgstr "Журнал изменений"
+
+msgctxt "Plugin installer section title"
+msgid "Reviews"
+msgstr "Отзывы"
+
+msgctxt "Plugin installer section title"
+msgid "Other Notes"
+msgstr "Другие заметки"
+
+msgctxt "Plugin installer section title"
+msgid "Features & Pricing"
+msgstr "Функционал&тарифные планы"
+
+msgid "Plugin Install"
+msgstr "Установка плагина"
+
+msgctxt "e.g. Professional Plan"
+msgid "%s Plan"
+msgstr "%s план"
+
+msgctxt "e.g. the best product"
+msgid "Best"
+msgstr "Лучший"
+
+msgctxt "as every month"
+msgid "Monthly"
+msgstr "Помесячно"
+
+msgctxt "as once a year"
+msgid "Annual"
+msgstr "Ежегодно"
+
+msgid "Lifetime"
+msgstr "На бессрочный период"
+
+msgctxt "e.g. billed monthly"
+msgid "Billed %s"
+msgstr "Оплачивать %s"
+
+msgctxt "as once a year"
+msgid "Annually"
+msgstr "Один раз  в год"
+
+msgctxt "as once a year"
+msgid "Once"
+msgstr "Один раз"
+
+msgid "Single Site License"
+msgstr "Лицензия на один сайт"
+
+msgid "Unlimited Licenses"
+msgstr "Неограниченная лицензия"
+
+msgid "Up to %s Sites"
+msgstr "до %s сайтов"
+
+msgctxt "as monthly period"
+msgid "mo"
+msgstr "на один месяц"
+
+msgctxt "as annual period"
+msgid "year"
+msgstr "на один год"
+
+msgctxt "noun"
+msgid "Price"
+msgstr "Стоимость"
+
+msgid "Save %s"
+msgstr "Экономия %s"
+
+msgid "No commitment for %s - cancel anytime"
+msgstr "Без обязательств платить %s - аннулируй пользование в любое время"
+
+msgid "After your free %s, pay as little as %s"
+msgstr "После окончания Вашего бесплатного %s, платите всего лиш %s"
+
+msgid "Details"
+msgstr "Детальней"
+
+msgctxt "product version"
+msgid "Version"
+msgstr "Версия"
+
+msgctxt "as the plugin author"
+msgid "Author"
+msgstr "Автор"
+
+msgid "Last Updated"
+msgstr "Последнее обновление"
+
+msgctxt "x-ago"
+msgid "%s ago"
+msgstr "%s тому назад"
+
+msgid "Requires WordPress Version"
+msgstr "Необходима версия WordPress"
+
+msgid "%s or higher"
+msgstr "%s или выше"
+
+msgid "Compatible up to"
+msgstr "Совместима с"
+
+msgid "Requires PHP Version"
+msgstr "Требуемая версия PHP"
+
+msgid "Downloaded"
+msgstr "Загружен"
+
+msgid "%s time"
+msgstr "%s время"
+
+msgid "%s times"
+msgstr "%s раз"
+
+msgid "WordPress.org Plugin Page"
+msgstr "Страница плагинов WordPress.org"
+
+msgid "Plugin Homepage"
+msgstr "Главная страница плагина"
+
+msgid "Donate to this plugin"
+msgstr "Инвестировать в разработку плагина"
+
+msgid "Average Rating"
+msgstr "Средний рейтинг"
+
+msgid "based on %s"
+msgstr "Основан на %s"
+
+msgid "%s rating"
+msgstr "%s оценка"
+
+msgid "%s ratings"
+msgstr "%s оценки"
+
+msgid "%s star"
+msgstr "%s звезда"
+
+msgid "%s stars"
+msgstr "%s звездочки"
+
+msgid "Click to see reviews that provided a rating of %s"
+msgstr "Нажмите, чтобы  посмотреть отзывы, которые сформировали рейтинг %s"
+
+msgid "Contributors"
+msgstr "Контрибьюторы"
+
+msgid "This plugin requires a newer version of PHP."
+msgstr "Этому плагину нужна более новая версия PHP."
+
+msgid "<a href=\"%s\" target=\"_blank\">Click here to learn more about updating PHP</a>."
+msgstr "<a href=\"%s\" target=\"_blank\">Нажмите здесь, чтобы узнать, как обновить PHP</a>."
+
+msgid "Warning"
+msgstr "Предупреждение"
+
+msgid "This plugin has not been marked as compatible with your version of WordPress."
+msgstr "Этот плагин не отмечен как совместимый з Вашей версией WordPress"
+
+msgid "This plugin has not been tested with your current version of WordPress."
+msgstr "Этот плагин не был тестирован с Вашей текущей версией WordPress."
+
+msgid "Paid add-on must be deployed to Freemius."
+msgstr "Платный функционал должен быть заявлен в Freemius"
+
+msgid "Add-on must be deployed to WordPress.org or Freemius."
+msgstr "Функционал должен быть заявлен на WordPress.org или Freemius"
+
+msgid "Latest Version Installed"
+msgstr "Последняя версия установлена"
+
+msgid "Latest Free Version Installed"
+msgstr "Установлена последняя бесплатная версия"
+
+msgid "Newer Version (%s) Installed"
+msgstr "Более новая версия %s установлена"
+
+msgid "Newer Free Version (%s) Installed"
+msgstr "Установлена более новая бесплатная версия (%s)"
+
+msgid "Downgrading your plan"
+msgstr "Переход на более дешёвый тариф"
+
+msgid "Cancelling the subscription"
+msgstr "Отмена подписки"
+
+msgid "%1$s will immediately stop all future recurring payments and your %2$s plan license will expire in %3$s."
+msgstr "%1$s сразу остановит все будущие регулярные платежи, а лицензия тарифа %2$s закончится через %3$s."
+
+msgid "Please note that we will not be able to grandfather outdated pricing for renewals/new subscriptions after a cancellation. If you choose to renew the subscription manually in the future, after a price increase, which typically occurs once a year, you will be charged the updated price."
+msgstr "Обратите внимание: после отмены мы не сможем сохранить для вас старую цену на продление или новую подписку. Если позже вы продлите подписку вручную после повышения цен (обычно раз в год), с вас спишут новую цену."
+
+msgid "Cancelling the trial will immediately block access to all premium features. Are you sure?"
+msgstr "Отказ от пользования тестовым периодом автоматически блокирует доступ ко всем премиум возможностям. Вы уверены, что хотите отказаться?"
+
+msgid "You can still enjoy all %s features but you will not have access to %s security & feature updates, nor support."
+msgstr "Всеми функциями %s можно пользоваться и дальше, но обновлений безопасности и новых функций %s, а также поддержки не будет."
+
+msgid "Once your license expires you can still use the Free version but you will NOT have access to the %s features."
+msgstr "По окончанию срока действия Вашей лицензии, Вы сможете пользоваться бесплатной версией, но у Вас не будет доступа к возможностям %s."
+
+msgid "Activate %s Plan"
+msgstr "Активируйте план %s"
+
+msgid "Auto renews in %s"
+msgstr "Автоматическое продление  в %s"
+
+msgid "Expires in %s"
+msgstr "Окончание срока пользования через %s"
+
+msgctxt "as synchronize license"
+msgid "Sync License"
+msgstr "Синхронизация лицензии"
+
+msgid "Cancel Trial"
+msgstr "Отменить тестовый период"
+
+msgid "Change Plan"
+msgstr "Изменить план"
+
+msgctxt "verb"
+msgid "Upgrade"
+msgstr "Сделать апгрейд"
+
+msgctxt "verb"
+msgid "Downgrade"
+msgstr "Понизить план"
+
+msgid "Free"
+msgstr "Бесплатная"
+
+msgctxt "as product pricing plan"
+msgid "Plan"
+msgstr "Тарифный план"
+
+msgid "Bundle Plan"
+msgstr "Тариф-пакет"
+
+msgid "Free Trial"
+msgstr "Бесплатный период пользования"
+
+msgid "Account Details"
+msgstr "Детали"
+
+msgid "Stop Debug"
+msgstr "Остановить отладку"
+
+msgid "Start Debug"
+msgstr "Начать отладку"
+
+msgid "Billing & Invoices"
+msgstr "Оплаты и счета"
+
+msgid "Deactivate License"
+msgstr "Деактивировать лицензию"
+
+msgid "Are you sure you want to proceed?"
+msgstr "Вы уверены, что хотите продолжить?"
+
+msgid "Cancel Subscription"
+msgstr "Отменить подписку"
+
+msgctxt "as synchronize"
+msgid "Sync"
+msgstr "Синхронизировать"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Email"
+msgstr "Электронный адрес"
+
+msgid "User ID"
+msgstr "User ID"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Site ID"
+msgstr "Site ID"
+
+msgid "No ID"
+msgstr "No ID"
+
+msgid "Public Key"
+msgstr "Public Key"
+
+msgid "Secret Key"
+msgstr "Secret Key"
+
+msgctxt "as secret encryption key missing"
+msgid "No Secret"
+msgstr "Нет секрета"
+
+msgid "License Key"
+msgstr "Лицензионный ключ"
+
+msgid "Trial"
+msgstr "Тестовый период"
+
+msgid "Join the Beta program"
+msgstr "Присоединиться к бета-программе"
+
+msgid "not verified"
+msgstr "не подтвержден"
+
+msgid "Free version"
+msgstr "Бесплатная версия"
+
+msgid "Premium version"
+msgstr "Премиум версия"
+
+msgid "Expired"
+msgstr "Срок действия закончился"
+
+msgid "Verify Email"
+msgstr "Подтвердите электронный адрес"
+
+msgid "Change User"
+msgstr "Сменить пользователя"
+
+msgid "What is your %s?"
+msgstr "Какой Ваш %s?"
+
+msgctxt "verb"
+msgid "Edit"
+msgstr "Редактировать"
+
+msgctxt "verb"
+msgid "Show"
+msgstr "Показать"
+
+msgid "Download %s Version"
+msgstr "Скачайте версию %s"
+
+msgid "Download Paid Version"
+msgstr "Скачать платную версию"
+
+msgid "Sites"
+msgstr "Сайтов"
+
+msgid "Search by address"
+msgstr "Поиск по адресу"
+
+msgid "Address"
+msgstr "Адрес"
+
+msgid "License"
+msgstr "Лицензия"
+
+msgid "Plan"
+msgstr "Тарифный план"
+
+msgctxt "as software license"
+msgid "License"
+msgstr "Лицензия"
+
+msgctxt "verb"
+msgid "Hide"
+msgstr "Спрятать"
+
+msgid "Processing"
+msgstr "Обработка данных"
+
+msgid "Get updates for bleeding edge Beta versions of %s."
+msgstr "Получать обновления самых новых бета-версий %s."
+
+msgid "Cancelling %s"
+msgstr "Отмена: %s"
+
+msgid "trial"
+msgstr "пробный период"
+
+msgid "Cancelling %s..."
+msgstr "Отмена: %s..."
+
+msgid "subscription"
+msgstr "подписка"
+
+msgid "Deactivating your license will block all premium features, but will enable activating the license on another site. Are you sure you want to proceed?"
+msgstr "Деактивация лицензии отключит все премиум-функции, но позволит активировать лицензию на другом сайте. Продолжить?"
+
+msgid "Disabling white-label mode"
+msgstr "Отключение режима white-label"
+
+msgid "Enabling white-label mode"
+msgstr "Включение режима white-label"
+
+msgid "View details"
+msgstr "Смотреть детальней"
+
+msgid "Add Ons for %s"
+msgstr "Функционал для %s"
+
+msgid "We couldn't load the add-ons list. It's probably an issue on our side, please try to come back in few minutes."
+msgstr "Не удалось загрузить список дополнений. Вероятно, проблема на нашей стороне, попробуйте ещё раз через несколько минут."
+
+msgctxt "active add-on"
+msgid "Active"
+msgstr "Активно"
+
+msgctxt "installed add-on"
+msgid "Installed"
+msgstr "Установлено"
+
+msgctxt "as close a window"
+msgid "Dismiss"
+msgstr "Закрыть"
+
+msgid "%s sec"
+msgstr "%s секунд"
+
+msgid "Automatic Installation"
+msgstr "Автоматическая установка"
+
+msgid "An automated download and installation of %s (paid version) from %s will start in %s. If you would like to do it manually - click the cancellation button now."
+msgstr "Автоматическое скачивание и установка %s ( платной версии) %s начнется через %s. Если Вы хотите все сделать в ручном режиме, нажмите на кнопку \"Отменить\" сейчас."
+
+msgid "The installation process has started and may take a few minutes to complete. Please wait until it is done - do not refresh this page."
+msgstr "Процесс установки уже начат и может занять несколько минут. Пожалуйста, подождите окончания процесса и не обновляйте эту страницу."
+
+msgid "Cancel Installation"
+msgstr "Отменить установку"
+
+msgctxt "greeting"
+msgid "Hey %s,"
+msgstr "Здравствуйте %s"
+
+msgid "Thank you for updating to %1$s v%2$s!"
+msgstr "Спасибо, что обновились до %1$s v%2$s!"
+
+msgid "Never miss an important update"
+msgstr "Не пропускайте важные обновления"
+
+msgid "Allow & Continue"
+msgstr "Разрешить и продолжить"
+
+msgid "We have introduced this opt-in so you never miss an important update and help us make the %s more compatible with your site and better at doing what you need it to."
+msgstr "Мы добавили этот запрос, чтобы вы не пропускали важные обновления и чтобы помочь нам сделать %s совместимее с вашим сайтом и лучше в том, что вам нужно."
+
+msgid "Opt in to get email notifications for security & feature updates, educational content, and occasional offers, and to share some basic WordPress environment info."
+msgstr "Подключитесь, чтобы получать письма об обновлениях безопасности и новых функциях, обучающие материалы и иногда предложения, и передавать базовые данные о среде WordPress."
+
+msgid "If you skip this, that's okay! %1$s will still work just fine."
+msgstr "Если пропустите этот шаг, ничего страшного! %1$s будет работать как прежде."
+
+msgid "Opt in to get email notifications for security & feature updates, educational content, and occasional offers, and to share some basic WordPress environment info. This will help us make the %s more compatible with your site and better at doing what you need it to."
+msgstr "Подключитесь, чтобы получать письма об обновлениях безопасности и новых функциях, обучающие материалы и иногда предложения, и передавать базовые данные о среде WordPress. Это поможет нам сделать %s совместимее с вашим сайтом и лучше в том, что вам нужно."
+
+msgid "Welcome to %s! To get started, please enter your license key:"
+msgstr "Добро пожаловать в %s! Чтобы начать, введите ключ лицензии:"
+
+msgid "Re-send activation email"
+msgstr "Отправить письмо активации еще раз"
+
+msgid "Thanks %s!"
+msgstr "Спасибо %s"
+
+msgid "You should receive a confirmation email for %s to your mailbox at %s. Please make sure you click the button in that email to %s."
+msgstr "На вашу почту %s должно прийти письмо с подтверждением для %s. Нажмите кнопку в этом письме, чтобы %s."
+
+msgid "We're excited to introduce the Freemius network-level integration."
+msgstr "Рады представить интеграцию Freemius на уровне сети."
+
+msgid "During the update process we detected %s site(s) in the network that are still pending your attention."
+msgstr "Во время обновления мы нашли в сети сайты (%s), которые ещё требуют вашего внимания."
+
+msgid "During the update process we detected %d site(s) that are still pending license activation."
+msgstr "Во время обновления мы нашли сайты (%d), на которых ещё нужно активировать лицензию."
+
+msgid "If you'd like to use the %s on those sites, please enter your license key below and click the activation button."
+msgstr "Если хотите пользоваться %s на этих сайтах, введите ключ лицензии ниже и нажмите кнопку активации."
+
+msgid "%s's paid features"
+msgstr "платные функции %s"
+
+msgid "Alternatively, you can skip it for now and activate the license later, in your %s's network-level Account page."
+msgstr "Или можете пропустить этот шаг и активировать лицензию позже на странице «Учётная запись» %s на уровне сети."
+
+msgid "License key"
+msgstr "Лицензионный ключ"
+
+msgid "Can't find your license key?"
+msgstr "Не можете найти лицензионный ключ?"
+
+msgid "A user has not yet been associated with the license, which is necessary to prevent unauthorized activation. To assign the license to your user, you agree to share your WordPress user's full name and email address."
+msgstr "Лицензия ещё не привязана к пользователю, а это нужно, чтобы предотвратить несанкционированную активацию. Чтобы привязать лицензию к своему пользователю, вы соглашаетесь передать полное имя и email вашего пользователя WordPress."
+
+msgctxt "verb"
+msgid "Skip"
+msgstr "Пропустить"
+
+msgid "Delegate to Site Admins"
+msgstr "Поручить администраторам сайтов"
+
+msgid "If you click it, this decision will be delegated to the sites administrators."
+msgstr "Если нажмёте, это решение примут администраторы сайтов."
+
+msgid "License issues?"
+msgstr "Проблемы с лицензией?"
+
+msgid "This will allow %s to"
+msgstr "Это позволит %s"
+
+msgid "For delivery of security & feature updates, and license management, %s needs to"
+msgstr "Чтобы присылать обновления безопасности и новые функции и управлять лицензией, %s нужно"
+
+msgid "Have a license key?"
+msgstr "У Вас есть лицензионный ключ?"
+
+msgid "Don't have a license key?"
+msgstr "У Вас нет лицензионного ключа?"
+
+msgid "Freemius is our licensing and software updates engine"
+msgstr "Freemius — наш сервис лицензий и обновлений программ"
+
+msgid "Privacy Policy"
+msgstr "Политика Конфиденциальности"
+
+msgid "Terms of Service"
+msgstr "Пользовательское соглашение"
+
+msgid "License Agreement"
+msgstr "Лицензионное соглашение"
+
+msgctxt "as in the process of sending an email"
+msgid "Sending email"
+msgstr "Электронное письмо отправляется Вам на почту"
+
+msgctxt "as activating plugin"
+msgid "Activating"
+msgstr "Активация"
+
+msgid "Contact"
+msgstr "Свяжитесь с нами"
+
+msgctxt "as turned off"
+msgid "Off"
+msgstr "Выключить"
+
+msgctxt "as turned on"
+msgid "On"
+msgstr "Включить"
+
+msgid "Freemius Debug"
+msgstr "Исправление ошибок  Freemius"
+
+msgid "SDK"
+msgstr "SDK"
+
+msgctxt "as code debugging"
+msgid "Debugging"
+msgstr "Устранение ошибок"
+
+msgctxt "timer for auto-disabling debug"
+msgid "Auto off in:"
+msgstr "Выключится через:"
+
+msgid "Actions"
+msgstr "Действия"
+
+msgid "Are you sure you want to delete all Freemius data?"
+msgstr "Вы уверенны, что хотите удалить все данные Freemius?"
+
+msgid "Delete All Accounts"
+msgstr "Удалить все аккаунты"
+
+msgid "Clear API Cache"
+msgstr "Очистить кэш API"
+
+msgid "Clear Updates Transients"
+msgstr "Очистить транзиенты обновлений"
+
+msgid "Reset Deactivation Snoozing"
+msgstr "Сбросить откладывание деактивации"
+
+msgid "Sync Data From Server"
+msgstr "Синхронизация данных с сервера"
+
+msgid "Migrate Options to Network"
+msgstr "Перенести настройки в сеть"
+
+msgid "Load DB Option"
+msgstr "Загрузить опцию базы данных"
+
+msgid "Set DB Option"
+msgstr "Установить опцию базы данных"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Value"
+msgstr "Значение"
+
+msgctxt "as software development kit versions"
+msgid "SDK Versions"
+msgstr "Версии SDK"
+
+msgid "SDK Path"
+msgstr "путь SDK"
+
+msgid "Module Path"
+msgstr "Путь модуля"
+
+msgid "Is Active"
+msgstr "активный"
+
+msgid "Plugins"
+msgstr "Плагины"
+
+msgid "Themes"
+msgstr "Шаблоны"
+
+msgid "Slug"
+msgstr "Описательная часть URL"
+
+msgid "Title"
+msgstr "Название"
+
+msgctxt "as application program interface"
+msgid "API"
+msgstr "API"
+
+msgid "Freemius State"
+msgstr "Cостояние Freemius"
+
+msgid "Network Blog"
+msgstr "Блог сети"
+
+msgid "Network User"
+msgstr "Пользователь сети"
+
+msgctxt "as connection was successful"
+msgid "Connected"
+msgstr "Соединено"
+
+msgctxt "as connection blocked"
+msgid "Blocked"
+msgstr "Заблокировано"
+
+msgctxt "API connectivity state is unknown"
+msgid "No requests yet"
+msgstr "Запросов ещё не было"
+
+msgid "Simulate Trial Promotion"
+msgstr "Имитировать предложение пробного периода"
+
+msgid "Simulate Network Upgrade"
+msgstr "Имитировать обновление сети"
+
+msgid "%s Installs"
+msgstr "%s установок"
+
+msgctxt "like websites"
+msgid "Sites"
+msgstr "Сайтов"
+
+msgid "Blog ID"
+msgstr "ID блога"
+
+msgid "License ID"
+msgstr "ID лицензии"
+
+msgctxt "verb"
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Add Ons of module %s"
+msgstr "Функционал модуля %s"
+
+msgid "Users"
+msgstr "Пользователи"
+
+msgid "Verified"
+msgstr "Подтвержден"
+
+msgid "%s Licenses"
+msgstr "%s лицензий"
+
+msgid "Plugin ID"
+msgstr "ID плагина"
+
+msgid "Plan ID"
+msgstr "ID тарифного плана"
+
+msgid "Quota"
+msgstr "Выделенный объем памяти"
+
+msgid "Activated"
+msgstr "Активирован"
+
+msgid "Blocking"
+msgstr "Блокирование"
+
+msgid "Type"
+msgstr "Тип"
+
+msgctxt "as expiration date"
+msgid "Expiration"
+msgstr "Срок пользования"
+
+msgid "Debug Log"
+msgstr "Журнал устранения ошибок"
+
+msgid "All Types"
+msgstr "Все типы"
+
+msgid "All Requests"
+msgstr "Все запросы"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Function"
+msgstr "Функция"
+
+msgid "Process ID"
+msgstr "ID процесса"
+
+msgid "Logger"
+msgstr "Программа сохранения изменений"
+
+msgid "Message"
+msgstr "Сообщение"
+
+msgid "Filter"
+msgstr "Фильтр"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "Timestamp"
+msgstr "Маркер времени"
+
+msgid "Secure HTTPS %s page, running from an external domain"
+msgstr "Безопасная страница HTTPS %s воспроизводится с внешнего ресурса"
+
+msgid "Support"
+msgstr "Поддержка"
+
+msgctxt "milliseconds"
+msgid "ms"
+msgstr "мс"
+
+msgid "Freemius API"
+msgstr "Freemius API"
+
+msgid "Requests"
+msgstr "Запросы"
+
+msgid "Invalid clone resolution action."
+msgstr "Неверное действие для решения ситуации с копией сайта."
+
+msgid "products"
+msgstr "продукты"
+
+msgid "The products below have been placed into safe mode because we noticed that %2$s is an exact copy of %3$s:%1$s"
+msgstr "Продукты ниже переведены в безопасный режим, потому что мы заметили, что %2$s является точной копией %3$s:%1$s"
+
+msgid "The products below have been placed into safe mode because we noticed that %2$s is an exact copy of these sites:%3$s%1$s"
+msgstr "Продукты ниже переведены в безопасный режим, потому что мы заметили, что %2$s является точной копией этих сайтов:%3$s%1$s"
+
+msgid "%1$s has been placed into safe mode because we noticed that %2$s is an exact copy of %3$s."
+msgstr "%1$s переведён в безопасный режим, потому что мы заметили, что %2$s является точной копией %3$s."
+
+msgid "the above-mentioned sites"
+msgstr "упомянутых выше сайтов"
+
+msgid "Is %2$s a duplicate of %4$s?"
+msgstr "%2$s — это копия %4$s?"
+
+msgid "Yes, %2$s is a duplicate of %4$s for the purpose of testing, staging, or development."
+msgstr "Да, %2$s — копия %4$s для тестирования, staging или разработки."
+
+msgid "Long-Term Duplicate"
+msgstr "Долгосрочная копия"
+
+msgid "Duplicate Website"
+msgstr "Копия сайта"
+
+msgid "Is %2$s the new home of %4$s?"
+msgstr "%2$s — это новый дом %4$s?"
+
+msgid "Yes, %%2$s is replacing %%4$s. I would like to migrate my %s from %%4$s to %%2$s."
+msgstr "Да, %%2$s заменяет %%4$s. Я хочу перенести %s с %%4$s на %%2$s."
+
+msgid "license"
+msgstr "лицензию"
+
+msgid "data"
+msgstr "данные"
+
+msgid "Migrate License"
+msgstr "Перенести лицензию"
+
+msgid "Migrate"
+msgstr "Перенести"
+
+msgid "Is %2$s a new website?"
+msgstr "%2$s — это новый сайт?"
+
+msgid "Yes, %2$s is a new and different website that is separate from %4$s."
+msgstr "Да, %2$s — новый отдельный сайт, не связанный с %4$s."
+
+msgid "It requires license activation."
+msgstr "Нужно активировать лицензию."
+
+msgid "New Website"
+msgstr "Новый сайт"
+
+msgctxt "Clone resolution admin notice products list label"
+msgid "Products"
+msgstr "Продукты"
+
+msgid "You marked this website, %s, as a temporary duplicate of %s."
+msgstr "Вы отметили этот сайт, %s, как временную копию %s."
+
+msgid "You marked this website, %s, as a temporary duplicate of these sites"
+msgstr "Вы отметили этот сайт, %s, как временную копию этих сайтов"
+
+msgid "%s automatic security & feature updates and paid functionality will keep working without interruptions until %s (or when your license expires, whatever comes first)."
+msgstr "Автоматические обновления безопасности, новые функции и платные возможности %s будут работать без перерывов до %s (или до окончания лицензии, если это случится раньше)."
+
+msgctxt "\"The <product_label>\", e.g.: \"The plugin\""
+msgid "The %s's"
+msgstr "%s"
+
+msgid "The following products'"
+msgstr "перечисленных ниже продуктов"
+
+msgid "If this is a long term duplicate, to keep automatic updates and paid functionality after %s, please %s."
+msgstr "Если это долгосрочная копия, то чтобы сохранить автоматические обновления и платные функции после %s, %s."
+
+msgid "activate a license here"
+msgstr "активируйте лицензию здесь"
+
+msgid "View Basic Website Info"
+msgstr "Посмотреть базовые данные сайта"
+
+msgid "Homepage URL & title, WP & PHP versions, and site language"
+msgstr "URL и название главной страницы, версии WordPress и PHP, язык сайта"
+
+msgid "To provide additional functionality that's relevant to your website, avoid WordPress or PHP version incompatibilities that can break your website, and recognize which languages & regions the %s should be translated and tailored to."
+msgstr "Чтобы давать дополнительные функции, полезные для вашего сайта, избегать несовместимости с версиями WordPress и PHP, которая может сломать сайт, и понимать, на какие языки и для каких регионов стоит переводить и адаптировать %s."
+
+msgid "View Basic %s Info"
+msgstr "Посмотреть базовые данные %s"
+
+msgid "Current %s & SDK versions, and if active or uninstalled"
+msgstr "Текущие версии %s и SDK, а также активен ли он или удалён"
+
+msgid "View License Essentials"
+msgstr "Посмотреть основные данные лицензии"
+
+msgid "To let you manage & control where the license is activated and ensure %s security & feature updates are only delivered to websites you authorize."
+msgstr "Чтобы вы могли управлять тем, где активирована лицензия, и чтобы обновления безопасности и новых функций %s приходили только на разрешённые вами сайты."
+
+msgid "View %s State"
+msgstr "Посмотреть состояние %s"
+
+msgid "Is active, deactivated, or uninstalled"
+msgstr "Активен, деактивирован или удалён"
+
+msgid "So you can reuse the license when the %s is no longer active."
+msgstr "Чтобы вы могли снова использовать лицензию, когда %s больше не активен."
+
+msgid "View Diagnostic Info"
+msgstr "Посмотреть диагностические данные"
+
+msgid "optional"
+msgstr "необязательно"
+
+msgid "WordPress & PHP versions, site language & title"
+msgstr "Версии WordPress и PHP, язык и название сайта"
+
+msgid "To avoid breaking your website due to WordPress or PHP version incompatibilities, and recognize which languages & regions the %s should be translated and tailored to."
+msgstr "Чтобы не сломать сайт из-за несовместимости с версиями WordPress или PHP и понимать, на какие языки и для каких регионов стоит переводить и адаптировать %s."
+
+msgid "View Plugins & Themes List"
+msgstr "Посмотреть список плагинов и тем"
+
+msgid "Names, slugs, versions, and if active or not"
+msgstr "Названия, slug, версии и активны ли они"
+
+msgid "To ensure compatibility and avoid conflicts with your installed plugins and themes."
+msgstr "Чтобы обеспечить совместимость и избежать конфликтов с установленными плагинами и темами."
+
+msgid "View Basic Profile Info"
+msgstr "Посмотреть базовые данные профиля"
+
+msgid "Your WordPress user's: first & last name, and email address"
+msgstr "Данные вашего пользователя WordPress: имя, фамилия и email"
+
+msgid "Never miss important updates, get security warnings before they become public knowledge, and receive notifications about special offers and awesome new features."
+msgstr "Не пропускайте важные обновления, узнавайте об угрозах безопасности раньше, чем о них станет известно всем, и получайте уведомления о специальных предложениях и новых функциях."
+
+msgid "Newsletter"
+msgstr "Рассылка"
+
+msgid "Updates, announcements, marketing, no spam"
+msgstr "Новости, объявления, маркетинг, без спама"
+
+msgctxt "verb"
+msgid "Update"
+msgstr "Обновить"
+
+msgid "Billing"
+msgstr "Система оплаты"
+
+msgid "Business name"
+msgstr "Название бизнеса"
+
+msgid "Tax / VAT ID"
+msgstr "ID налога/НДС"
+
+msgid "Address Line %d"
+msgstr "Поле для адреса  %d"
+
+msgid "City"
+msgstr "Город"
+
+msgid "Town"
+msgstr "Населенный пункт"
+
+msgid "ZIP / Postal Code"
+msgstr "Индекс"
+
+msgid "Country"
+msgstr "Страна"
+
+msgid "Select Country"
+msgstr "Выбрать страну"
+
+msgid "State"
+msgstr "Штат"
+
+msgid "Province"
+msgstr "Провинция"
+
+msgid "Payments"
+msgstr "Платежи"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Amount"
+msgstr "Количество"
+
+msgid "Invoice"
+msgstr "Счет"
+
+msgid "Checkout"
+msgstr "Оплата"
+
+msgid "PCI compliant"
+msgstr "Жалоба PCI"
+
+msgid "Processing, please wait and do not close or refresh this window..."
+msgstr "Обработка. Подождите и не закрывайте и не обновляйте это окно..."
+
+msgid "Redirecting, please <a href=\"%1$s\">click here</a> if you're stuck..."
+msgstr "Перенаправление. Если ничего не происходит, <a href=\"%1$s\">нажмите здесь</a>..."
+
+msgctxt "verb"
+msgid "Opt Out"
+msgstr "Отписаться"
+
+msgctxt "verb"
+msgid "Opt In"
+msgstr "Присоединится"
+
+msgid "API"
+msgstr "API"
+
+msgid "Method"
+msgstr "Метод"
+
+msgid "Code"
+msgstr "Код"
+
+msgid "Length"
+msgstr "Длинна"
+
+msgctxt "as file/folder path"
+msgid "Path"
+msgstr "Путь"
+
+msgid "Body"
+msgstr "Основная часть"
+
+msgid "Result"
+msgstr "Результат"
+
+msgid "Start"
+msgstr "Начало"
+
+msgid "End"
+msgstr "Конец"
+
+msgid "Log"
+msgstr "Журнал изменений"
+
+msgid "In %s"
+msgstr "В %s"
+
+msgid "%s ago"
+msgstr "%s тому назад"
+
+msgctxt "seconds"
+msgid "sec"
+msgstr "сек"
+
+msgid "Plugins & Themes Sync"
+msgstr "Синхронизация плагинов и шаблонов"
+
+msgid "Total"
+msgstr "Итого"
+
+msgid "Last"
+msgstr "Последний"
+
+msgid "Scheduled Crons"
+msgstr "Спланированные задачи"
+
+msgid "Module"
+msgstr "Модуль"
+
+msgid "Module Type"
+msgstr "Тип модуля"
+
+msgid "Cron Type"
+msgstr "Тип задачи"
+
+msgid "Next"
+msgstr "Следующий"
+
+msgid "Non-expiring"
+msgstr "Бессрочный"
+
+msgid "Apply to become an affiliate"
+msgstr "Подать заявку на партнерство"
+
+msgid "Due to violation of our affiliation terms, we decided to temporarily block your affiliation account. If you have any questions, please contact support."
+msgstr "Из-за нарушения условий партнерства мы вынуждены временно заблокировать Ваш аккаунт. Если у Вас возникли вопросы, пожалуйста, обратитесь в службу поддержки."
+
+msgid "Thank you for applying for our affiliate program, unfortunately, we've decided at this point to reject your application. Please try again in 30 days."
+msgstr "Спасибо за подачу заявки на партнерство. К сожалению, мы приняли решение отказать Вам в этой возможности. Пожалуйста, повторите попытку через 30 дней."
+
+msgid "Your affiliation account was temporarily suspended."
+msgstr "Ваш партнерский аккаунт временно недоступен."
+
+msgid "Thank you for applying for our affiliate program, we'll review your details during the next 14 days and will get back to you with further information."
+msgstr "Спасибо за подачу заявки на партнерство. Мы рассмотрим Ваши данные на протяжении следующих 14 дней и свяжемся с Вами."
+
+msgid "Your affiliate application for %s has been accepted! Log in to your affiliate area at: %s."
+msgstr "Ваша заявка на партнерство с %s принята! Войдите в Ваш кабинет партнера на %s"
+
+msgid "Like the %s? Become our ambassador and earn cash ;-)"
+msgstr "Вам нравится %s? Стань нашим партнером и зарабатывай ;-)"
+
+msgid "Refer new customers to our %s and earn %s commission on each successful sale you refer!"
+msgstr "Порекомендуй %s новым пользователям  и зарабатывай %s c каждой успешной продажи."
+
+msgid "Program Summary"
+msgstr "Краткое описание программы"
+
+msgid "%s commission when a customer purchases a new license."
+msgstr "%s вознаграждения, если клиент купит новую лицензию."
+
+msgid "Get commission for automated subscription renewals."
+msgstr "Получай вознаграждение за автоматические продления пользования."
+
+msgid "%s tracking cookie after the first visit to maximize earnings potential."
+msgstr "%s данные cookies предоставляются после первого посещения, чтобы максимально увеличить вероятность заработка."
+
+msgid "Unlimited commissions."
+msgstr "Неограниченное  вознаграждение"
+
+msgid "%s minimum payout amount."
+msgstr "%s минимальная сумма выплаты"
+
+msgid "Payouts are in USD and processed monthly via PayPal."
+msgstr "Выплаты производятся в долларах США через PayPal."
+
+msgid "As we reserve 30 days for potential refunds, we only pay commissions that are older than 30 days."
+msgstr "Мы выделяем 30 дней для поступления возвратов и поэтому вознаграждения выплачиваются за покупки, которые были совершены более чем 30 дней назад."
+
+msgid "Affiliate"
+msgstr "Партнер"
+
+msgid "Email address"
+msgstr "Электронный адрес"
+
+msgid "Full name"
+msgstr "Полное имя"
+
+msgid "PayPal account email address"
+msgstr "Электронный адрес аккаунта PayPal"
+
+msgid "Where are you going to promote the %s?"
+msgstr "Где Вы намерены продвигать %s?"
+
+msgid "Enter the domain of your website or other websites from where you plan to promote the %s."
+msgstr "Введите домен Вашего сайта или других сайтов на которых Вы намерены продвигать %s."
+
+msgid "Add another domain"
+msgstr "Добавьте другое доменное имя"
+
+msgid "Extra Domains"
+msgstr "Дополнительные доменные имена"
+
+msgid "Extra domains where you will be marketing the product from."
+msgstr "Дополнительные доменные имена, где Вы будете продвигать продукт."
+
+msgid "Promotion methods"
+msgstr "Методы продвижения"
+
+msgid "Social media (Facebook, Twitter, etc.)"
+msgstr "Социальные сети ( Facebook, Twitter, etc.)"
+
+msgid "Mobile apps"
+msgstr "Мобильные приложения"
+
+msgid "Website, email, and social media statistics (optional)"
+msgstr "Вебсайт, электронный адрес и статистика социальных сетей (не обязательно)"
+
+msgid "Please feel free to provide any relevant website or social media statistics, e.g. monthly unique site visits, number of email subscribers, followers, etc. (we will keep this information confidential)."
+msgstr "Пожалуйста, предоставьте соответственную статистику вебсайта или страницы социальных сетей, например, количество уникальных посетителей, количество подписчиков, читателей, т. д. ( эта информация останется конфиденциальной)."
+
+msgid "How will you promote us?"
+msgstr "Как Вы намерены продвигать нас?"
+
+msgid "Please provide details on how you intend to promote %s (please be as specific as possible)."
+msgstr "Пожалуйста, предоставьте максимально детальную информацию о том, как Вы планируете продвигать %s."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Become an affiliate"
+msgstr "Стать партнером"
+
+msgid "Please enter the license key to enable the debug mode:"
+msgstr "Введите ключ лицензии, чтобы включить режим отладки:"
+
+msgid "To enter the debug mode, please enter the secret key of the license owner (UserID = %d), which you can find in your \"My Profile\" section of your User Dashboard:"
+msgstr "Чтобы включить режим отладки, введите секретный ключ владельца лицензии (UserID = %d). Его можно найти в разделе «Мой профиль» кабинета пользователя:"
+
+msgid "Submit"
+msgstr "Отправить"
+
+msgid "User key"
+msgstr "Ключ пользователя"
+
+msgid "Email address update"
+msgstr "Смена email"
+
+msgctxt "close window"
+msgid "Dismiss"
+msgstr "Закрыть"
+
+msgid "Enter the new email address"
+msgstr "Введите новый email"
+
+msgid "Are both %s and %s your email addresses?"
+msgstr "И %s, и %s — это ваши адреса?"
+
+msgid "Yes - both addresses are mine"
+msgstr "Да, оба адреса мои"
+
+msgid "%s is my client's email address"
+msgstr "%s — это адрес моего клиента"
+
+msgid "%s is my email address"
+msgstr "%s — это мой адрес"
+
+msgid "Would you like to merge %s into %s?"
+msgstr "Объединить %s с %s?"
+
+msgid "Yes - move all my data and assets from %s to %s"
+msgstr "Да, перенести все мои данные и ресурсы с %s на %s"
+
+msgid "No - only move this site's data to %s"
+msgstr "Нет, перенести на %s только данные этого сайта"
+
+msgid "Update"
+msgstr "Обновить"
+
+msgid "Please enter the license key that you received in the email right after the purchase:"
+msgstr "Пожалуйста введите лицензионный ключ, который Вы получили на электронный адрес сразу после покупки."
+
+msgid "Update License"
+msgstr "Обновить лицензию"
+
+msgid "The %1$s will be periodically sending essential license data to %2$s to check for security and feature updates, and verify the validity of your license."
+msgstr "%1$s будет периодически отправлять %2$s основные данные лицензии, чтобы проверять обновления безопасности и новые функции и действительность лицензии."
+
+msgid "Agree & Activate License"
+msgstr "Согласиться и активировать лицензию"
+
+msgid "Associate with the license owner's account."
+msgstr "Привязать к учётной записи владельца лицензии."
+
+msgid "Keep automatic updates"
+msgstr "Оставить автоматические обновления"
+
+msgid "Communication"
+msgstr "Коммуникация"
+
+msgid "Stay Connected"
+msgstr "Оставаться на связи"
+
+msgid "Diagnostic Info"
+msgstr "Диагностические данные"
+
+msgid "Keep Sharing"
+msgstr "Продолжить отправку"
+
+msgid "Extensions"
+msgstr "Расширения"
+
+msgid "There is a new version of %s available."
+msgstr "Доступна новая версия %s."
+
+msgid " %s to access version %s security & feature updates, and support."
+msgstr " %s, чтобы получать обновления безопасности и новые функции версии %s, а также поддержку."
+
+msgid "New Version Available"
+msgstr "Доступна новая версия"
+
+msgctxt "close a window"
+msgid "Dismiss"
+msgstr "Закрыть"
+
+msgid "Send License Key"
+msgstr "Отправить лицензионный ключ"
+
+msgid "Enter the email address you've used during the purchase and we will resend you the license key."
+msgstr "Введите email, который вы указали при покупке, и мы ещё раз отправим вам ключ лицензии."
+
+msgid "Enter the email address you've used for the upgrade below and we will resend you the license key."
+msgstr "Введите ниже адрес своей электронной почты, которую Вы использовали для обновлений и мы Вам отправим повторно Ваш лицензионный ключ."
+
+msgid "Deactivating or uninstalling the %s will automatically disable the license, which you'll be able to use on another site."
+msgstr "При деактивации или удалении %s лицензия будет автоматически отключена, и её можно будет использовать на другом сайте."
+
+msgid "Uninstalling the %s will automatically disable the license, which you'll be able to use on another site."
+msgstr "При удалении %s лицензия будет автоматически отключена, и её можно будет использовать на другом сайте."
+
+msgid "In case you are NOT planning on using this %s on this site (or any other site) - would you like to cancel the %s as well?"
+msgstr "Если вы НЕ планируете пользоваться %s на этом (или любом другом) сайте, отменить также %s?"
+
+msgid "Cancel %s - I no longer need any security & feature updates, nor support for %s because I'm not planning to use the %s on this, or any other site."
+msgstr "Отменить %s: мне больше не нужны обновления безопасности, новые функции и поддержка %s, потому что я не планирую пользоваться %s ни на этом, ни на другом сайте."
+
+msgid "Don't cancel %s - I'm still interested in getting security & feature updates, as well as be able to contact support."
+msgstr "Не отменять %s: я хочу и дальше получать обновления безопасности, новые функции и иметь возможность обращаться в поддержку."
+
+msgid "Once your license expires you will no longer be able to use the %s, unless you activate it again with a valid premium license."
+msgstr "Когда лицензия закончится, пользоваться %s будет нельзя, пока вы снова не активируете его действующей премиум-лицензией."
+
+msgid "Cancel %s?"
+msgstr "Отменить %s?"
+
+msgid "Proceed"
+msgstr "Продолжить"
+
+msgid "Cancel %s & Proceed"
+msgstr "Отменить %s и продолжить"
+
+msgid "You are 1-click away from starting your %1$s-day free trial of the %2$s plan."
+msgstr "Вы уже на расстоянии одного клика от начала Вашего бесплатного %1$s - дневного тестового периода по тарифному плану %2$s."
+
+msgid "For compliance with the WordPress.org guidelines, before we start the trial we ask that you opt in with your user and non-sensitive site information, allowing the %s to periodically send data to %s to check for version updates and to validate your trial."
+msgstr "В соответствии с руководством WordPress.org, перед началом тестового периода мы просим, чтобы Вы присоединились к нашему сообществу предоставив информацию о Вашем сайте и также Ваши личные данные, тем самым разрешив %s периодически отправлять сообщения  на %s для уведомлений об обновлениях  и подтверждения Вашего тестового периода."
+
+msgid "By changing the user, you agree to transfer the account ownership to:"
+msgstr "Меняя пользователя, вы соглашаетесь передать права на учётную запись:"
+
+msgid "I Agree - Change User"
+msgstr "Согласен, сменить пользователя"
+
+msgid "Enter email address"
+msgstr "Введите email"
+
+msgid "Saved"
+msgstr "Сохранено"
+
+msgid "Premium"
+msgstr "Премиум"
+
+msgid "Beta"
+msgstr "Бета"
+
+msgid "Activate license on all pending sites."
+msgstr "Активировать лицензию на всех ожидающих сайтах."
+
+msgid "Apply on all pending sites."
+msgstr "Применить ко всем ожидающим сайтам."
+
+msgid "Activate license on all sites in the network."
+msgstr "Активировать лицензию на всех сайтах сети."
+
+msgid "Apply on all sites in the network."
+msgstr "Применить ко всем сайтам сети."
+
+msgid "allow"
+msgstr "разрешить"
+
+msgid "delegate"
+msgstr "поручить"
+
+msgid "skip"
+msgstr "пропустить"
+
+msgid "Click to view full-size screenshot %d"
+msgstr "Кликните, чтобы посмотреть снимок  %d на широком экране."
+
+msgid "Unlimited Updates"
+msgstr "Неограниченные обновления"
+
+msgid "Localhost"
+msgstr "Локальный хостинг"
+
+msgctxt "as 5 licenses left"
+msgid "%s left"
+msgstr "Осталось %s"
+
+msgid "Last license"
+msgstr "Последняя лицензия"
+
+msgid "No expiration"
+msgstr "Бессрочный период пользования"
+
+msgid "Cancelled"
+msgstr "Аннулирована"
+
+msgid "Disconnecting the website will permanently remove %s from your User Dashboard's account."
+msgstr "После отключения сайта %s будет навсегда удалён из учётной записи в кабинете пользователя."
+
+msgid "By disconnecting the website, previously shared diagnostic data about %1$s will be deleted and no longer visible to %2$s."
+msgstr "После отключения сайта ранее переданные диагностические данные о %1$s будут удалены, и %2$s больше не будет их видеть."
+
+msgid "If you wish to cancel your %1$s plan's subscription instead, please navigate to the %2$s and cancel it there."
+msgstr "Если вместо этого вы хотите отменить подписку тарифа %1$s, перейдите в %2$s и отмените её там."
+
+msgid "Are you sure you would like to proceed with the disconnection?"
+msgstr "Вы уверены, что хотите отключить сайт?"
+
+msgid "Owner Name"
+msgstr "Имя владельца"
+
+msgid "Owner Email"
+msgstr "Email владельца"
+
+msgid "Owner ID"
+msgstr "ID владельца"
+
+msgid "Subscription"
+msgstr "Подписка"
+
+msgid "Sorry for the inconvenience and we are here to help if you give us a chance."
+msgstr "Извините за неудобство. Мы будем рады помочь, если Вы нам предоставите эту возможность."
+
+msgid "Contact Support"
+msgstr "Связаться со службой поддержки"
+
+msgid "Anonymous feedback"
+msgstr "Анонимный отзыв"
+
+msgid "hour"
+msgstr "час"
+
+msgid "hours"
+msgstr "часов"
+
+msgid "days"
+msgstr "дней"
+
+msgid "Deactivate"
+msgstr "Деактивировать"
+
+msgid "Activate %s"
+msgstr "Активировать %s"
+
+msgid "Submit & %s"
+msgstr "Отправить&%s"
+
+msgid "Quick Feedback"
+msgstr "Короткий отзыв"
+
+msgid "If you have a moment, please let us know why you are %s"
+msgstr "Если у Вас есть время, пожалуйста, сообщите причину почему Вы %s"
+
+msgid "deactivating"
+msgstr "Деактивация"
+
+msgid "switching"
+msgstr "Переключение"
+
+msgid "Kindly tell us the reason so we can improve."
+msgstr "Пожалуйста, укажите причину, чтобы мы могли исправиться."
+
+msgid "Snooze & %s"
+msgstr "Отложить и %s"
+
+msgid "Yes - %s"
+msgstr "Да - %s"
+
+msgid "Skip & %s"
+msgstr "Пропустить & %s"
+
+msgid "Click here to use the plugin anonymously"
+msgstr "Нажмите здесь, чтобы пользоваться плагином анонимно."
+
+msgid "You might have missed it, but you don't have to share any data and can just %s the opt-in."
+msgstr "Возможно,  Вы не обратили внимание, но Вы не обязаны делиться никакими данными и можете просто %s кнопку \"Присоединиться\"."
+
+msgid "Activating"
+msgstr "Активация"
+
+msgid "Activating license"
+msgstr "Активация лицензии"
+
+msgid "Annual"
+msgstr "Ежегодно"
+
+msgid "Approve & Start Trial"
+msgstr "Согласиться и начать пробный период"
+
+msgid "By clicking \"Opt Out\", %s will no longer be able to view your name and email."
+msgstr "Если нажмёте «Отключиться», %s больше не будет видеть ваше имя и email."
+
+msgid "By clicking \"Opt Out\", diagnostic data will no longer be sent to %s."
+msgstr "Если нажмёте «Отключиться», диагностические данные больше не будут отправляться в %s."
+
+msgid "By opting out from sharing this information with the updates server, you’ll have to check for new %1$s releases and manually download & install them. Not just a hassle, but missing an update can put your site at risk and cause undue compatibility issues, so we highly recommend keeping these essential permissions on."
+msgstr "Если запретить передавать эти данные серверу обновлений, новые выпуски %1$s придётся проверять, скачивать и устанавливать вручную. Это не только неудобно: пропущенное обновление может угрожать безопасности сайта и вызвать проблемы совместимости, поэтому советуем оставить эти разрешения включёнными."
+
+msgid "Changing user, please wait"
+msgstr "Смена пользователя, подождите"
+
+msgid "Choose up to %s site(s) to activate the license on."
+msgstr "Выберите до %s сайтов, на которых активировать лицензию."
+
+msgid "Continue"
+msgstr "Продолжить"
+
+msgid "Deactivate the free version"
+msgstr "Деактивировать бесплатную версию"
+
+msgid "Deactivating"
+msgstr "Деактивация"
+
+msgid "Delegate to Site Admins & Continue"
+msgstr "Поручить администраторам сайтов и продолжить"
+
+msgid "Delegating, please wait"
+msgstr "Передаём решение, подождите"
+
+msgid "Disconnect"
+msgstr "Отключить"
+
+msgid "Domain is required."
+msgstr "Нужно указать домен."
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Downgrading"
+msgstr "Переход на более дешёвый тариф"
+
+msgid "Email address is required."
+msgstr "Нужно указать email."
+
+msgid "For automatic delivery of security & feature updates, and license management & protection, %s needs to:"
+msgstr "Чтобы автоматически присылать обновления безопасности и новые функции, управлять лицензией и защищать её, %s нужно:"
+
+msgid "For ongoing compatibility with your website, you can optionally allow %s to:"
+msgstr "Для постоянной совместимости с вашим сайтом вы можете по желанию разрешить %s:"
+
+msgid "Invalid domain"
+msgstr "Неверный домен"
+
+msgid "Join the Beta Program"
+msgstr "Присоединиться к бета-программе"
+
+msgid "Monthly"
+msgstr "Ежемесячно"
+
+msgid "Once you are done, deactivate the %s and activate it again."
+msgstr "После этого деактивируйте %s и активируйте снова."
+
+msgid "Opting in"
+msgstr "Подключение"
+
+msgid "Opting out"
+msgstr "Отключение"
+
+msgid "Optional"
+msgstr "Необязательно"
+
+msgid "PayPal email address is required."
+msgstr "Нужно указать email PayPal."
+
+msgid "Please wait"
+msgstr "Подождите"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "Required"
+msgstr "Обязательно"
+
+msgid "Sending license key"
+msgstr "Отправка ключа лицензии"
+
+msgid "Sharing diagnostic data helps to provide additional functionality that's relevant to your website, avoid WordPress or PHP version incompatibilities that can break the website, and recognize which languages & regions the %s should be translated and tailored to."
+msgstr "Диагностические данные помогают давать дополнительные функции, полезные для вашего сайта, избегать несовместимости с версиями WordPress и PHP, которая может сломать сайт, и понимать, на какие языки и для каких регионов стоит переводить и адаптировать %s."
+
+msgid "Sharing your name and email allows us to keep you in the loop about new features and important updates, warn you about security issues before they become public knowledge, and send you special offers."
+msgstr "Ваше имя и email позволяют нам сообщать вам о новых функциях и важных обновлениях, предупреждать об угрозах безопасности раньше, чем о них станет известно всем, и присылать специальные предложения."
+
+msgid "Skipping, please wait"
+msgstr "Пропускаем, подождите"
+
+msgid "Snooze this panel during troubleshooting"
+msgstr "Отложить эту панель на время поиска проблемы"
+
+msgid "Snooze this panel for"
+msgstr "Отложить эту панель на"
+
+msgid "Starting trial"
+msgstr "Начало пробного периода"
+
+msgid "Submitting"
+msgstr "Отправка"
+
+msgid "Thanks, please wait"
+msgstr "Спасибо, подождите"
+
+msgid "To ensure that security & feature updates are automatically delivered directly to your WordPress Admin Dashboard while protecting your license from unauthorized abuse, %2$s needs to view the website’s homepage URL, %1$s version, SDK version, and whether the %1$s is active."
+msgstr "Чтобы обновления безопасности и новые функции автоматически приходили в вашу админку WordPress, а лицензия была защищена от злоупотреблений, %2$s нужно видеть URL главной страницы сайта, версию %1$s, версию SDK и активен ли %1$s."
+
+msgid "Unexpected error, try again in 5 minutes. If the error persists, please contact support."
+msgstr "Неожиданная ошибка, попробуйте ещё раз через 5 минут. Если ошибка повторится, обратитесь в поддержку."
+
+msgid "We use PHP cURL library for the API calls, which is a very common library and usually installed and activated out of the box. Unfortunately, cURL is not activated (or disabled) on your server."
+msgstr "Для запросов к API мы используем библиотеку PHP cURL. Она очень распространена и обычно установлена и включена по умолчанию, но на вашем сервере cURL не активирован (или отключён)."
+

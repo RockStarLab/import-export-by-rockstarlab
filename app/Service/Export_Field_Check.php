@@ -42,6 +42,21 @@ class Export_Field_Check {
 		if ( is_wp_error( $schema ) || ! is_array( $schema['export'] ?? null ) ) {
 			return [];
 		}
+		return self::unknown_in_schema( $schema, $fields );
+	}
+
+	/**
+	 * Unknown field names, by a get-content-schema result the caller already has (for example
+	 * from the workflow service directly, when abilities are turned off).
+	 *
+	 * @param array $schema get-content-schema result.
+	 * @param array $fields Requested fields.
+	 * @return string[] Unknown names; empty when all are known or the schema lists no fields.
+	 */
+	public static function unknown_in_schema( array $schema, array $fields ) {
+		if ( ! is_array( $schema['export'] ?? null ) ) {
+			return [];
+		}
 		$export = $schema['export'];
 		$known  = array_merge( (array) ( $export['fields'] ?? [] ), (array) ( $export['default_fields'] ?? [] ), (array) ( $export['custom_meta']['fields'] ?? [] ) );
 		foreach ( (array) ( $export['taxonomies'] ?? [] ) as $taxonomy ) {
@@ -60,7 +75,15 @@ class Export_Field_Check {
 		foreach ( $fields as $field ) {
 			$field = (string) $field;
 			// Columns of field plugins (metabox_<field>) are checked by their provider.
-			if ( ! in_array( $field, $known, true ) && ! preg_match( '/^(meta_|taxonomy_|_|acf_|attribute)/', $field ) && null === Field_Providers::resolve_column( $field, 'post' ) ) {
+			if ( in_array( $field, $known, true ) || preg_match( '/^(meta_|taxonomy_|_|acf_|attribute)/', $field ) ) {
+				continue;
+			}
+			$resolved = Field_Providers::resolve_column( $field, 'post' );
+			$prefix   = null === $resolved ? '' : $resolved[0]->column_prefix();
+			// A field plugin that lists its fields for this content type has only those
+			// (Events Manager: a location has no event start).
+			$listed = '' !== $prefix && preg_grep( '/^' . preg_quote( $prefix, '/' ) . '/', $known );
+			if ( null === $resolved || $listed || ! $resolved[0]->knows_column( $resolved[1] ) ) {
 				$unknown[] = $field;
 			}
 		}

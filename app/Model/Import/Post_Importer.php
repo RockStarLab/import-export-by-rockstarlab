@@ -767,12 +767,37 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			'inactive'    => 'draft',
 			'archived'    => 'draft',
 			'unpublished' => 'draft',
+			'hidden'      => 'draft',
 			'scheduled'   => 'future',
+			'live'        => 'publish',
+			'pending review' => 'pending',
+			'in review'   => 'pending',
+			// Other CMS and spreadsheets in Russian and Ukrainian.
+			'опубликовано' => 'publish',
+			'опубликован' => 'publish',
+			'опубликована' => 'publish',
+			'опубліковано' => 'publish',
+			'опублікований' => 'publish',
+			'черновик'    => 'draft',
+			'чернетка'    => 'draft',
+			'на модерации' => 'pending',
+			'на модерації' => 'pending',
 		];
+		$status = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( (string) $value ), 'UTF-8' ) : $status;
 		if ( isset( $aliases[ $status ] ) ) {
 			return $aliases[ $status ];
 		}
-		return '' !== $status && in_array( $status, get_post_stati(), true ) && 'auto-draft' !== $status ? $status : null;
+		if ( '' !== $status && in_array( $status, get_post_stati(), true ) && 'auto-draft' !== $status ) {
+			return $status;
+		}
+		// The status name as WordPress shows it in this site's language (Draft, Pending, Private).
+		foreach ( get_post_stati( [ 'show_in_admin_status_list' => true ], 'objects' ) as $name => $object ) {
+			$label = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $object->label, 'UTF-8' ) : strtolower( (string) $object->label );
+			if ( '' !== $status && $label === $status && 'auto-draft' !== $name ) {
+				return $name;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -874,7 +899,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		// A dry run writes nothing, so it needs no lock against a parallel retry of the same row.
 		$source_lock_acquired = $this->dry_run || $this->acquire_source_import_lock( $source_id );
 		if ( ! $source_lock_acquired && $source_id > 0 ) {
-			$locked_existing = $this->wait_for_existing_post_by_source_id( $source_id );
+			$locked_existing = $this->wait_for_existing_post_by_source_id( $source_id, $item );
 			if ( $locked_existing ) {
 				$this->record_source_id_map( $source_id, $locked_existing->ID );
 				return 'updated';
@@ -1055,12 +1080,13 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	/**
 	 * Wait briefly for a concurrent request to finish creating a source-mapped post.
 	 *
-	 * @param int $source_id Source-site post ID.
+	 * @param int   $source_id Source-site post ID.
+	 * @param array $item      Import row (the source-site rules of find_existing_post_by_source_id()).
 	 * @return \WP_Post|null Existing post.
 	 */
-	private function wait_for_existing_post_by_source_id( $source_id ) {
+	private function wait_for_existing_post_by_source_id( $source_id, array $item = array() ) {
 		for ( $attempt = 0; $attempt < 20; $attempt++ ) {
-			$existing = $this->find_existing_post_by_source_id( $source_id );
+			$existing = $this->find_existing_post_by_source_id( $source_id, $item );
 			if ( $existing ) {
 				return $existing;
 			}
@@ -1181,6 +1207,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			$args = [
 				'name'           => $item['post_name'],
 				'post_type'      => $this->get_option( 'post_type', 'post' ),
+				'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 				'post_status'    => 'any',
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
@@ -1274,6 +1301,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			$args = [
 				'name'           => $item['post_name'],
 				'post_type'      => $this->get_option( 'post_type', 'post' ),
+				'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 				'post_status'    => 'any',
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
@@ -1429,6 +1457,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$args = [
 			'name'                   => (string) $item['post_name'],
 			'post_type'              => $this->get_option( 'post_type', $item['post_type'] ?? 'post' ),
+			'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 			'post_status'            => 'any',
 			'posts_per_page'         => 2,
 			'fields'                 => 'ids',
@@ -1460,7 +1489,21 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	/**
 	 * Find an already imported post by source-site ID.
 	 *
-	 * @param int $source_id Source-site post ID.
+	 * Source IDs of two sites overlap: post 3 of one site is not post 3 of another, and a file from
+	 * another tool (WP All Export and the like) carries the IDs of its own site. A post found by
+	 * the source ID counts only when:
+	 * - the row and the post name the same source site (the WordPress export header, or the host of
+	 *   the permalink column that our exports write; Import_Service sets _rsl_ie_source_site);
+	 * - otherwise (a row or a post without a site: files without a permalink, imports made before the
+	 *   site was recorded) when the post has the slug or title of the row, or both are drafts without
+	 *   a slug (see same_unnamed_draft());
+	 * - or, as before, the first such post for rows we trust: Content Migration packages (our own
+	 *   output; only posts an earlier migration created or posts without an import origin) and rows
+	 *   with neither a key value nor a title or slug.
+	 * A site-less file with the same ID and another title falls through to the key (T-131).
+	 *
+	 * @param int   $source_id Source-site post ID.
+	 * @param array $item      Import row.
 	 * @return \WP_Post|null Existing post.
 	 */
 	private function find_existing_post_by_source_id( $source_id, array $item = array() ) {
@@ -1468,16 +1511,17 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		if ( $source_id <= 0 ) {
 			return null;
 		}
-		// A WordPress export names the site it came from. Source IDs of two sites overlap (post 3 of
-		// a Squarespace export is not post 3 of an earlier CSV or another blog): a match counts when
-		// the post came from the same site, or, for posts imported before the site was recorded,
-		// when it has the same slug or title.
-		$site = isset( $item['_rsl_ie_source_site'] ) ? (string) $item['_rsl_ie_source_site'] : '';
+		$site    = isset( $item['_rsl_ie_source_site'] ) ? (string) $item['_rsl_ie_source_site'] : '';
+		$own     = ! empty( $item['_rsl_ie_own_package'] );
+		// A row without a key value relies on the source ID only when it names nothing else: a foreign row
+		// with a title (and an empty slug under the Slug key) goes to the key and creates a new post.
+		$trusted = $own || ( $this->match_value_empty( $item ) && ! self::row_has_name( $item ) );
 
-		$args  = [
+		$args     = [
 			'post_type'              => $this->get_option( 'post_type', 'post' ),
+			'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 			'post_status'            => 'any',
-			'posts_per_page'         => '' === $site ? 1 : 20,
+			'posts_per_page'         => 20,
 			'fields'                 => 'ids',
 			'orderby'                => 'ID',
 			'order'                  => 'ASC',
@@ -1487,25 +1531,127 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			'meta_key'               => self::SOURCE_ID_META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- required for source-ID lookup.
 			'meta_value'             => $source_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- required for source-ID lookup.
 		];
-		$posts = get_posts( $args );
+		$posts    = get_posts( $args );
+		$fallback = null;
 		foreach ( $posts as $post_id ) {
-			if ( '' === $site ) {
-				return get_post( (int) $post_id );
-			}
 			$post_site = (string) get_post_meta( (int) $post_id, self::SOURCE_SITE_META_KEY, true );
-			if ( $post_site === $site ) {
-				return get_post( (int) $post_id );
+			if ( '' !== $site && '' !== $post_site ) {
+				if ( self::same_source_site( $site, $post_site ) ) {
+					return get_post( (int) $post_id );
+				}
+				continue;
 			}
 			$post = get_post( (int) $post_id );
-			if ( '' === $post_site && $post && (
-				( ! empty( $item['post_name'] ) && (string) $item['post_name'] === $post->post_name )
+			if ( ! $post ) {
+				continue;
+			}
+			if ( ( ! empty( $item['post_name'] ) && (string) $item['post_name'] === $post->post_name )
 				|| ( ! empty( $item['post_title'] ) && (string) $item['post_title'] === $post->post_title )
-			) ) {
+				|| self::same_unnamed_draft( $item, $post ) ) {
 				return $post;
+			}
+			if ( $trusted && ! $fallback && ( ! $own || 'file' !== self::import_origin_kind( (int) $post->ID ) ) ) {
+				// A migration row takes a post an earlier migration created (or one without an import origin,
+				// imported before origins were recorded), never one a file import created with another name.
+				$fallback = $post;
 			}
 		}
 
-		return null;
+		return $fallback;
+	}
+
+	/**
+	 * A draft has no slug until it is published, so after its title changes on the source a draft row
+	 * has no name left to match: a draft row without a slug matches a draft imported without one.
+	 *
+	 * @param array    $item Import row.
+	 * @param \WP_Post $post Post found by the source ID.
+	 * @return bool
+	 */
+	private static function same_unnamed_draft( array $item, $post ) {
+		$unpublished = [ 'draft', 'pending' ];
+		$row_status  = isset( $item['post_status'] ) && is_scalar( $item['post_status'] ) ? strtolower( trim( (string) $item['post_status'] ) ) : '';
+		return in_array( $row_status, $unpublished, true )
+			&& ( ! isset( $item['post_name'] ) || '' === trim( (string) $item['post_name'] ) )
+			&& '' === (string) $post->post_name
+			&& in_array( $post->post_status, $unpublished, true );
+	}
+
+	/**
+	 * Whether the row carries a title or slug of its own.
+	 *
+	 * @param array $item Import row.
+	 * @return bool
+	 */
+	private static function row_has_name( array $item ) {
+		foreach ( [ 'post_title', 'post_name' ] as $field ) {
+			if ( isset( $item[ $field ] ) && is_scalar( $item[ $field ] ) && '' !== trim( (string) $item[ $field ] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Which import created the post: 'migration' (a Content Migration step), 'file' (another import
+	 * job) or '' (no recorded origin).
+	 *
+	 * @param int $post_id Post ID.
+	 * @return string
+	 */
+	private static function import_origin_kind( $post_id ) {
+		$origin = absint( get_post_meta( $post_id, \RockStarLab\ImportExport\Helper\Import_Origin::META_KEY, true ) );
+		if ( $origin < 1 ) {
+			return '';
+		}
+		$job    = rsl_ie()->Model->job->find( $origin );
+		$params = $job ? json_decode( (string) $job->parameters, true ) : null;
+		if ( ! is_array( $params ) ) {
+			return '';
+		}
+		return empty( $params['migration_parent_id'] ) ? 'file' : 'migration';
+	}
+
+	/**
+	 * Whether the row has no value in the "Check for Existing Items by Field" column, so only the
+	 * source ID can find its post.
+	 *
+	 * @param array $item Import row.
+	 * @return bool
+	 */
+	private function match_value_empty( array $item ) {
+		$check = (string) $this->get_option( 'duplicate_check', 'post_title' );
+		$check = 'title' === $check ? 'post_title' : ( 'slug' === $check ? 'post_name' : $check );
+		if ( in_array( $check, [ 'ID', 'post_title', 'post_name' ], true ) ) {
+			return ! isset( $item[ $check ] ) || ! is_scalar( $item[ $check ] ) || '' === trim( (string) $item[ $check ] );
+		}
+		$meta_key = $this->match_meta_key( $check );
+		if ( '' === $meta_key ) {
+			return false;
+		}
+		$value = $item[ $check ] ?? ( is_array( $item['post_meta'] ?? null ) ? ( $item['post_meta'][ $meta_key ] ?? null ) : null );
+		return ! is_scalar( $value ) || '' === trim( (string) $value );
+	}
+
+	/**
+	 * Whether two recorded source sites are the same site: host (without "www.") and, when both
+	 * name one, the path of a site in a subdirectory ("example.com/blog").
+	 *
+	 * @param string $a Site of the row.
+	 * @param string $b Site stored on the post.
+	 * @return bool
+	 */
+	public static function same_source_site( $a, $b ) {
+		$split = static function ( $site ) {
+			$site = strtolower( trim( (string) $site ) );
+			$cut  = strpos( $site, '/' );
+			$host = false === $cut ? $site : substr( $site, 0, $cut );
+			$path = false === $cut ? '' : trim( substr( $site, $cut ), '/' );
+			return [ (string) preg_replace( '/^www\./', '', $host ), $path ];
+		};
+		list( $host_a, $path_a ) = $split( $a );
+		list( $host_b, $path_b ) = $split( $b );
+		return '' !== $host_a && $host_a === $host_b && ( $path_a === $path_b || '' === $path_a || '' === $path_b );
 	}
 
 
@@ -1564,6 +1710,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				$done                    = get_posts(
 					[
 						'post_type'      => 'any',
+						'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 						'post_status'    => 'any',
 						'posts_per_page' => 1,
 						'fields'         => 'ids',
@@ -3547,6 +3694,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			[
 				'name'             => sanitize_title( $token ),
 				'post_type'        => $types,
+				'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 				'post_status'      => 'any',
 				'numberposts'      => 1,
 				'fields'           => 'ids',
@@ -4018,6 +4166,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 							[
 								'name'           => $slug,
 								'post_type'      => 'any',
+								'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 								'post_status'    => 'any',
 								'posts_per_page' => 1,
 								'fields'         => 'ids',
@@ -4271,6 +4420,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			[
 				'name'                   => sanitize_title( $slug ),
 				'post_type'              => 'any',
+				'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 				'post_status'            => 'any',
 				'posts_per_page'         => 1,
 				'fields'                 => 'ids',
@@ -4469,6 +4619,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$attachments = get_posts(
 			[
 				'post_type'              => 'attachment',
+				'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 				'post_status'            => 'inherit',
 				'posts_per_page'         => 1,
 				'fields'                 => 'ids',

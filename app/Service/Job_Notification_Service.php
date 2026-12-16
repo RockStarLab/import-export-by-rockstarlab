@@ -9,6 +9,7 @@ namespace RockStarLab\ImportExport\Service;
 
 use RockStarLab\ImportExport\Abilities\Access_Policy;
 use RockStarLab\ImportExport\Abilities\Notification_Catalog;
+use RockStarLab\ImportExport\Helper\Safe_Remote;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -29,6 +30,23 @@ class Job_Notification_Service {
 	const HOURLY_LIMIT = 30;
 	const LOG_SIZE     = 30;
 	const TYPES        = [ 'import', 'export', 'sync', 'migration' ];
+
+	/**
+	 * Rules of a public site even on a local one (tests only); null reads the environment.
+	 *
+	 * @var bool|null
+	 */
+	private static $strict = null;
+
+	/**
+	 * Check and pin webhook addresses as on a public site (tests only). Not for production code.
+	 *
+	 * @internal
+	 * @param bool|null $strict true = public-site rules; null reads the environment.
+	 */
+	public static function testing( $strict = null ) {
+		self::$strict = null === $strict ? null : (bool) $strict;
+	}
 
 	/** Register hooks. */
 	public static function init() {
@@ -577,7 +595,8 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 				'X-RSL-Event'     => $job ? 'job.finished' : 'test',
 				'X-RSL-Timestamp' => $timestamp,
 				'X-RSL-Signature' => 'sha256=' . hash_hmac( 'sha256', $timestamp . '.' . $body, (string) $s['webhook']['secret'] ),
-			]
+			],
+			true
 		);
 		return $this->http_result( $response );
 	}
@@ -1051,9 +1070,11 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 	 * @param string $url     Target.
 	 * @param string $body    JSON.
 	 * @param array  $headers Extra headers.
+	 * @param bool   $pin     User-entered address (webhook): on a public site the host is checked
+	 *                        again now and the request is pinned to the checked IP (DNS rebinding).
 	 * @return array|\WP_Error
 	 */
-	private function post( $url, $body, array $headers ) {
+	private function post( $url, $body, array $headers, $pin = false ) {
 		$args = [
 			'timeout'     => 5,
 			'redirection' => 0,
@@ -1061,13 +1082,16 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			'body'        => $body,
 			'user-agent'  => 'Import Export by RockStarLab/' . ( defined( 'RSL_IE_VERSION' ) ? RSL_IE_VERSION : '' ) . '; ' . home_url( '/' ),
 		];
-		return self::local_dev() ? wp_remote_post( $url, $args ) : wp_safe_remote_post( $url, $args );
+		if ( ! self::strict() ) {
+			return wp_remote_post( $url, $args );
+		}
+		return $pin ? Safe_Remote::post( $url, $args ) : wp_safe_remote_post( $url, $args );
 	}
 
 	/**
 	 * Readable text for a stored delivery result code (codes stay English for the abilities).
 	 *
-	 * @param string $detail sent, wp_mail_failed, rate_limited, http_error or "HTTP <code>".
+	 * @param string $detail sent, wp_mail_failed, rate_limited, http_error, blocked, not_found, no_curl or "HTTP <code>".
 	 * @return string
 	 */
 	public static function detail_label( $detail ) {
@@ -1076,6 +1100,9 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			'wp_mail_failed' => __( 'not sent: the site mailer (wp_mail) failed', 'import-export-by-rockstarlab' ),
 			'rate_limited'   => __( 'not sent: more than 30 notifications in an hour', 'import-export-by-rockstarlab' ),
 			'http_error'     => __( 'no answer from the address', 'import-export-by-rockstarlab' ),
+			'blocked'        => __( 'not sent: the address now points to a private or local network', 'import-export-by-rockstarlab' ),
+			'not_found'      => __( 'not sent: the host of the address was not found', 'import-export-by-rockstarlab' ),
+			'no_curl'        => __( 'not sent: webhooks need the PHP extension cURL on this server', 'import-export-by-rockstarlab' ),
 		];
 		return $labels[ $detail ] ?? (string) $detail;
 	}
@@ -1087,6 +1114,20 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 	 * @return array
 	 */
 	private function http_result( $response ) {
+		$refused = [
+			'rsl_ie_remote_private'   => 'blocked',
+			'rsl_ie_remote_not_found' => 'not_found',
+			'rsl_ie_remote_no_curl'   => 'no_curl',
+			'rsl_ie_remote_pin'       => 'no_curl',
+		];
+		if ( is_wp_error( $response ) && isset( $refused[ $response->get_error_code() ] ) ) {
+			// Nothing was sent. A host that is not found may be a passing DNS failure: try again later.
+			return [
+				'ok'     => false,
+				'detail' => $refused[ $response->get_error_code() ],
+				'retry'  => 'not_found' === $refused[ $response->get_error_code() ],
+			];
+		}
 		if ( is_wp_error( $response ) ) {
 			return [
 				'ok'     => false,
@@ -1145,14 +1186,23 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 	 * @return string|\WP_Error
 	 */
 	public static function validate_webhook_url( $url ) {
-		$local = self::local_dev();
+		$local = ! self::strict();
 		$clean = esc_url_raw( $url, $local ? [ 'http', 'https' ] : [ 'https' ] );
 		$parts = wp_parse_url( $clean );
 		if ( '' === $clean || ! $parts || empty( $parts['host'] ) || ! empty( $parts['user'] ) || ! empty( $parts['pass'] ) || strlen( $clean ) > 2000 ) {
 			return new \WP_Error( 'rsl_ie_notification_webhook', __( 'Enter a webhook URL that starts with https://.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] );
 		}
-		if ( ! $local && ! wp_http_validate_url( $clean ) ) {
-			return new \WP_Error( 'rsl_ie_notification_webhook', __( 'This address points to a private or local network and cannot receive webhooks from this site.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] );
+		if ( ! $local ) {
+			// Our own check of every A and AAAA address of the host, whatever the core version or the
+			// filter http_request_host_is_external say; sending checks again and pins the address.
+			$host = Safe_Remote::check_host( $clean );
+			if ( is_wp_error( $host ) && 'rsl_ie_remote_not_found' === $host->get_error_code() ) {
+				/* translators: %s: host name. */
+				return new \WP_Error( 'rsl_ie_notification_webhook', sprintf( __( 'The host %s was not found. Check the webhook URL.', 'import-export-by-rockstarlab' ), $parts['host'] ), [ 'status' => 400 ] );
+			}
+			if ( is_wp_error( $host ) || ! wp_http_validate_url( $clean ) ) {
+				return new \WP_Error( 'rsl_ie_notification_webhook', __( 'This address points to a private or local network and cannot receive webhooks from this site.', 'import-export-by-rockstarlab' ), [ 'status' => 400 ] );
+			}
 		}
 		return $clean;
 	}
@@ -1164,6 +1214,15 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 	 */
 	private static function local_dev() {
 		return in_array( wp_get_environment_type(), [ 'local', 'development' ], true );
+	}
+
+	/**
+	 * Whether webhook addresses are checked and pinned (not a local or development site).
+	 *
+	 * @return bool
+	 */
+	private static function strict() {
+		return null === self::$strict ? ! self::local_dev() : self::$strict;
 	}
 
 	/**
