@@ -108,6 +108,9 @@ class Job_Controller extends Base_Controller {
 		if ( $job && 'search_replace' === $job->data_type ) {
 			$this->send_error( __( 'A search and replace cannot be repeated from Jobs Log. Run it again in Tools > Search & Replace, starting with a dry run.', 'import-export-by-rockstarlab' ), null, 400 );
 		}
+		if ( $job && 'site_settings' === $job->data_type ) {
+			$this->send_error( __( 'A site settings sync cannot be repeated from Jobs Log. Run it again in Content Sync > Site settings, starting with a preview.', 'import-export-by-rockstarlab' ), null, 400 );
+		}
 	}
 
 	/** Stop a managed job after validating the existing AJAX nonce. */
@@ -221,8 +224,9 @@ class Job_Controller extends Base_Controller {
 				$job->can_resume  = in_array( 'resume', $actions, true );
 				$job->can_delete  = in_array( 'delete', $actions, true );
 			}
-			if ( 'search_replace' === $job->data_type ) {
-				// History of a Search & Replace (Tools): a person runs it again from Tools, never from here.
+			if ( in_array( $job->data_type, [ 'search_replace', 'site_settings' ], true ) ) {
+				// History of a Search & Replace (Tools) or a site settings sync (Content Sync): a person
+				// runs it again there, after a dry run or preview, never from here.
 				$job->can_retry   = false;
 				$job->can_restart = false;
 				$job->can_resume  = false;

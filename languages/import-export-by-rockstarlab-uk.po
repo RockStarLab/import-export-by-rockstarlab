@@ -19964,3 +19964,257 @@ msgstr "Перед пошуком і заміною зроблено резер�
 #: src/js/modules/search-replace.js
 msgid "Cancelled. Nothing was replaced."
 msgstr "Скасовано. Нічого не замінено."
+
+#: Site_Settings_Sync_Service.php:591
+#, php-format
+msgid "%1$d added, %2$d already there, %3$d not added"
+msgstr "додано %1$d, вже були %2$d, не додано %3$d"
+
+#: Site_Settings_Sync_Service.php:385
+#, php-format
+msgid "Changed on %1$s after the last settings sync (%2$s)."
+msgstr "Змінено на %1$s після останньої синхронізації налаштувань (%2$s)."
+
+#: src/content-sync.js:445
+msgid "Changes (before → after)"
+msgstr "Зміни (було → стане)"
+
+#: src/content-sync.js:193
+msgid "Checking the settings on both sites…"
+msgstr "Перевіряю налаштування на обох сайтах…"
+
+#: Site_Settings_Sync_Service.php:95
+msgid "Choose push (send the settings of this site) or pull (get the settings of the other site)."
+msgstr "Виберіть push (надіслати налаштування цього сайту) або pull (отримати налаштування іншого сайту)."
+
+#: content_sync.php:211
+msgid "Copy widgets, Customizer settings, Additional CSS and other site settings between this site and the connected site. Each chosen section replaces the same section on the receiving site. Pages and menus are matched by slug, images are copied, the site address is replaced."
+msgstr "Копіювання віджетів, налаштувань Customizer, додаткового CSS та інших налаштувань сайту між цим і підключеним сайтом. Кожен вибраний розділ замінює такий самий розділ на сайті, що приймає. Сторінки й меню знаходяться за слагом, зображення копіюються, адреса сайту замінюється."
+
+#: content_sync.php:228
+msgid "Customizer settings, Additional CSS and menu locations belong to the theme: they are synced only when both sites use the same theme."
+msgstr "Налаштування Customizer, додатковий CSS і області меню належать темі: вони синхронізуються, лише якщо на обох сайтах та сама тема."
+
+#: content_sync.php:214
+msgid "Direction"
+msgstr "Напрямок"
+
+#: Site_Settings_Sync_Service.php:345
+#, php-format
+msgid "Image %1$s was not sent: %2$s"
+msgstr "Зображення %1$s не надіслано: %2$s"
+
+#: src/content-sync.js:404
+#, php-format
+msgid "Images: %1$d added, %2$d already there, %3$d not added."
+msgstr "Зображення: додано %1$d, вже були %2$d, не додано %3$d."
+
+#: src/content-sync.js:400
+#, php-format
+msgid "Images: %1$d will be added, %2$d already there, %3$d cannot be added."
+msgstr "Зображення: буде додано %1$d, вже є %2$d, не можна додати %3$d."
+
+#: src/content-sync.js:350
+msgid "No differences."
+msgstr "Відмінностей немає."
+
+#: src/content-sync.js:382
+msgid "Not replaced."
+msgstr "Не замінено."
+
+#: Site_Settings_Sync_Service.php:308
+#, php-format
+msgid "Not sent: the sites use different themes (%1$s → %2$s). Customizer settings, Additional CSS and menu locations belong to a theme. Activate the same theme on both sites to sync them."
+msgstr "Не надіслано: на сайтах різні теми (%1$s → %2$s). Налаштування Customizer, додатковий CSS і області меню належать темі. Увімкніть ту саму тему на обох сайтах, щоб синхронізувати їх."
+
+#: src/content-sync.js:465
+msgid "Not synced:"
+msgstr "Не синхронізовано:"
+
+#: src/content-sync.js:455
+msgid "Nothing to sync in the chosen sections."
+msgstr "У вибраних розділах нічого синхронізувати."
+
+#: src/content-sync.js:434
+#, php-format
+msgid "On %s now"
+msgstr "Зараз на %s"
+
+#: src/content-sync.js:501
+msgid "Open in Jobs Log"
+msgstr "Відкрити в журналі завдань"
+
+#: content_sync.php:235
+msgid "Preview changes"
+msgstr "Попередній перегляд змін"
+
+#: src/content-sync.js:241
+#, php-format
+msgid "Pull from %s"
+msgstr "Отримати з %s"
+
+#: content_sync.php:216
+msgid "Pull: get the settings of the connected site here"
+msgstr "Pull: отримати сюди налаштування підключеного сайту"
+
+#: src/content-sync.js:234
+#, php-format
+msgid "Push to %s"
+msgstr "Надіслати на %s"
+
+#: content_sync.php:215
+msgid "Push: send the settings of this site to the connected site"
+msgstr "Push: надіслати налаштування цього сайту на підключений сайт"
+
+#: Site_Settings_Sync_Service.php:766
+msgid "Reading: search engines will be asked not to index the receiving site (\"Discourage search engines\" is on in the settings that are sent). Untick Reading if the receiving site is a live site."
+msgstr "Читання: пошуковим системам буде запропоновано не індексувати сайт, що приймає (у налаштуваннях, що надсилаються, увімкнено «Попросити пошукові системи не індексувати сайт»). Зніміть «Читання», якщо сайт, що приймає, робочий."
+
+#: content_sync.php:236
+#: src/content-sync.js:137
+msgid "Replace settings"
+msgstr "Замінити налаштування"
+
+#: src/content-sync.js:175
+#, php-format
+msgid "Replace the sections shown in the preview on %s? This cannot be undone."
+msgstr "Замінити розділи з попереднього перегляду на %s? Це не можна скасувати."
+
+#: src/content-sync.js:477
+msgid "Replace these sections anyway"
+msgstr "Все одно замінити ці розділи"
+
+#: src/content-sync.js:378
+msgid "Replaced anyway."
+msgstr "Замінено все одно."
+
+#: src/content-sync.js:197
+msgid "Replacing the settings…"
+msgstr "Замінюю налаштування…"
+
+#: Site_Settings_Sync_Service.php:156
+#: Site_Settings_Sync_Service.php:158
+msgid "Site settings sync stopped unexpectedly. Check the sections on both sites before repeating."
+msgstr "Синхронізація налаштувань сайту несподівано зупинилася. Перед повтором перевірте розділи на обох сайтах."
+
+#: Site_Settings_Sync_Service.php:507
+#, php-format
+msgid "Site settings: pull from %s"
+msgstr "Налаштування сайту: отримання з %s"
+
+#: src/content-sync.js:679
+msgid "Site settings: push or pull widgets, Customizer and other settings"
+msgstr "Налаштування сайту: надіслати або отримати віджети, Customizer та інші налаштування"
+
+#: Site_Settings_Sync_Service.php:505
+#, php-format
+msgid "Site settings: push to %s"
+msgstr "Налаштування сайту: надсилання на %s"
+
+#: Site_Settings_Sync_Service.php:920
+msgid "Syncing site settings needs an administrator who can manage options and change the theme options (manage_options and edit_theme_options). On the receiving site, the user bound to the site key needs these rights. Nothing was changed."
+msgstr "Для синхронізації налаштувань сайту потрібен адміністратор, який може керувати налаштуваннями та змінювати налаштування теми (manage_options і edit_theme_options). На сайті, що приймає, ці права потрібні користувачу, до якого прив’язано ключ сайту. Нічого не змінено."
+
+#: Site_Settings_Sync_Service.php:480
+#, php-format
+msgid "The other site needs Import Export by RockStarLab %s or newer to sync site settings. Update the plugin there and try again. Nothing was changed."
+msgstr "Для синхронізації налаштувань сайту на іншому сайті потрібен Import Export by RockStarLab %s або новіший. Оновіть там плагін і повторіть. Нічого не змінено."
+
+#: src/content-sync.js:274
+msgid "The site settings could not be synced."
+msgstr "Не вдалося синхронізувати налаштування сайту."
+
+#: src/content-sync.js:416
+#, php-format
+msgid "These sections on %s will be replaced:"
+msgstr "Ці розділи на %s буде замінено:"
+
+#: Site_Settings_Sync_Service.php:938
+#, php-format
+msgid "Unknown section: %1$s. Sections: %2$s."
+msgstr "Невідомий розділ: %1$s. Розділи: %2$s."
+
+#: Site_Settings_Sync_Service.php:680
+msgid "Unknown site settings action."
+msgstr "Невідома дія з налаштуваннями сайту."
+
+#: Site_Settings_Sync_Service.php:582
+msgid "Warning"
+msgstr "Попередження"
+
+#: src/content-sync.js:482
+msgid "Without this, the sections changed after the last sync are skipped and the other sections are synced."
+msgstr "Без цієї позначки розділи, змінені після останньої синхронізації, пропускаються, а решта синхронізується."
+
+#: src/content-sync.js:319
+#, php-format
+msgid "and %d more"
+msgstr "і ще %d"
+
+#: Site_Settings_Service.php:1344
+msgid "the file is not an image of this site."
+msgstr "файл не є зображенням цього сайту."
+
+#: Site_Settings_Sync_Service.php:719
+msgid "the image was not sent."
+msgstr "зображення не було надіслано."
+
+#: Site_Settings_Sync_Service.php:345
+msgid "the other site did not accept it."
+msgstr "інший сайт його не прийняв."
+
+# T-122
+msgid "This site’s Content Sync key belongs to another administrator who has rights you do not have, while you have rights they do not have. To use the key yourself, regenerate it: it will then work with your rights, and sites connected with the old key must be updated."
+msgstr "Ключ Content Sync цього сайту належить іншому адміністратору: він має права, яких немає у вас, а у вас є права, яких немає в нього. Щоб користуватися ключем самому, перевипустіть його: він працюватиме з вашими правами, а на сайтах, підключених зі старим ключем, його треба оновити."
+
+msgid "The Content Sync key now works with your rights on this site, because another administrator with more rights had it before. Connected sites keep working; they can no longer do what only that administrator could do here."
+msgstr "Ключ Content Sync тепер працює на цьому сайті з вашими правами, бо раніше він був в адміністратора з більшими правами. Підключені сайти й далі працюють, але більше не можуть робити тут те, що міг лише той адміністратор."
+
+#, php-format
+msgid "Kept %1$d Customizer value of this site that looks like a secret (key, token, licence) and is never exported: %2$s."
+msgid_plural "Kept %1$d Customizer values of this site that look like secrets (keys, tokens, licences) and are never exported: %2$s."
+msgstr[0] "Збережено %1$d налаштування Customizer цього сайту, схоже на секрет (ключ, токен, ліцензія); воно ніколи не експортується: %2$s."
+msgstr[1] "Збережено %1$d налаштування Customizer цього сайту, схожі на секрети (ключі, токени, ліцензії); вони ніколи не експортуються: %2$s."
+msgstr[2] "Збережено %1$d налаштувань Customizer цього сайту, схожих на секрети (ключі, токени, ліцензії); вони ніколи не експортуються: %2$s."
+
+#, php-format
+msgid "%1$d Customizer setting of this site is not in the settings being applied and will be removed: %2$s."
+msgid_plural "%1$d Customizer settings of this site are not in the settings being applied and will be removed: %2$s."
+msgstr[0] "%1$d налаштування Customizer цього сайту немає в налаштуваннях, що застосовуються, його буде видалено: %2$s."
+msgstr[1] "%1$d налаштувань Customizer цього сайту немає в налаштуваннях, що застосовуються, їх буде видалено: %2$s."
+msgstr[2] "%1$d налаштувань Customizer цього сайту немає в налаштуваннях, що застосовуються, їх буде видалено: %2$s."
+
+#, php-format
+msgid "Kept widget settings of this site that look like secrets (keys, tokens, licences) and are never exported: %s."
+msgstr "Збережено налаштування віджетів цього сайту, схожі на секрети (ключі, токени, ліцензії); вони ніколи не експортуються: %s."
+
+msgid "you do not have the right to upload files on this site."
+msgstr "у вас немає права завантажувати файли на цей сайт."
+
+#: src/js/modules/content-sync.js
+msgid "Will be skipped: changed there after the last sync (tick \"Replace these sections anyway\" to replace it)"
+msgstr "Буде пропущено: змінено там після останньої синхронізації (щоб замінити, позначте «Replace these sections anyway»)"
+
+#: app/Controller/Job_Controller.php
+msgid "A site settings sync cannot be repeated from Jobs Log. Run it again in Content Sync > Site settings, starting with a preview."
+msgstr "Синхронізацію налаштувань сайту не можна повторити з журналу завдань. Запустіть її знову в Content Sync > Site settings, починаючи з попереднього перегляду."
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": the value is a template of variables only, which %2$s does not have. It was not written: %2$s builds its default value."
+msgstr "колонка «%1$s»: значення складається лише зі змінних, а в %2$s змінних немає. Його не записано: %2$s побудує значення за замовчуванням."
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": the site name at the edge of the title was removed: %2$s adds it to every title itself."
+msgstr "колонка «%1$s»: назву сайту на початку або в кінці заголовка прибрано: %2$s сам додає її до кожного заголовка."
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": %2$s has no variables, so these were replaced with their values at import time: %3$s."
+msgstr "колонка «%1$s»: у %2$s немає змінних, тому ці змінні замінено значеннями на момент імпорту: %3$s."
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": these variables have no value for %2$s and were removed: %3$s."
+msgstr "колонка «%1$s»: для цих змінних немає значення в %2$s, їх видалено: %3$s."
