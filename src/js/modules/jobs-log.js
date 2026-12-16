@@ -1546,6 +1546,10 @@ const JobsLogModule = {
 			page: __( 'Pages', 'import-export-by-rockstarlab' ),
 			media: __( 'Media', 'import-export-by-rockstarlab' ),
 			media_sync: __( 'Media Sync', 'import-export-by-rockstarlab' ),
+			site_settings: __(
+				'Site Settings',
+				'import-export-by-rockstarlab'
+			),
 			site_migration: __(
 				'Content Migration',
 				'import-export-by-rockstarlab'

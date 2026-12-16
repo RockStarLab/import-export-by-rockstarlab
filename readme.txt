@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.24
+Stable tag: 2.3.25
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,15 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.25 =
+* New: Content Sync > Site settings: push or pull widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings between connected sites, with a preview and protection of settings changed on the other site. Also in WP-CLI (wp rsl-ie site-settings-sync) and AI abilities. Both sites need 2.3.25 or newer.
+* Fix: Site settings file import now points the site logo at the imported image.
+* Fix (security): A Content Sync key opened by an administrator with fewer rights (for example a multisite subsite admin, or an admin without unfiltered_html) now works with that administrator's rights. If such an administrator opened your key before this update, regenerate the key.
+* Fix (security): Pushing or importing Customizer settings and widgets no longer removes this site's API keys, tokens and licences; the preview lists the settings that will be removed.
+* Fix: Product templates from WP All Import now map the product image, so imported products get their images.
+* Improved: Moving Yoast SEO, Rank Math, AIOSEO or SEOPress titles and descriptions to The SEO Framework no longer leaves variables such as %%title%% %%sep%% %%sitename%% on the page.
+* Fix: Canonical and image URLs of All in One SEO, SEOPress and The SEO Framework on a domain that has no DNS yet (a new site or a staging copy) are no longer refused.
+
 = 2.3.24 =
 * New: Site settings file: export and import widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings in one file, with a preview of what changes and a dry run. Also in WP-CLI and AI abilities.
 * New: Tools > Search & Replace: find and replace text in the database of the site (for example the old address after a domain or https move), always with a dry run first; serialized data and page builder JSON stay valid. Also wp rsl-ie search-replace.
@@ -334,11 +343,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: Security hardening of imports: protected plugin fields, safe media download, safer AI mapping.
 * Fix: Content Sync list of a connected site shows posts of a plugin type without an admin screen, such as Contact Form 7 forms.
 * Fix: wp rsl-ie export --type=woo_order --status=completed,processing filters orders by status.
-
-= 2.3.20 =
-* New: XLSX export makes web addresses (permalinks, image URLs) clickable links in Excel.
-* Fix: Product export now fills "Category Names" and "Tag Names" with product categories and tags; variation rows show their product's.
-* Fix: WP-CLI export passes field_functions and custom_fields given in --options.
-* Improved: WP-CLI import --dry-run lists the columns that match no field.
 
 Older versions: see changelog.txt in the plugin folder.

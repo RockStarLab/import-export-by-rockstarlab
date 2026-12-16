@@ -279,7 +279,7 @@ class Wpai_Template_Import {
 			$this->manual( __( 'Attachments', 'import-export-by-rockstarlab' ), (string) $options['attachments'], __( 'Attachments of WP All Import are not transferred.', 'import-export-by-rockstarlab' ) );
 		}
 
-		$this->images( $options );
+		$this->images( $options, $product );
 		$this->custom_fields( $options );
 		$this->taxonomies( $options, $product );
 		if ( $product ) {
@@ -506,8 +506,9 @@ class Wpai_Template_Import {
 	 * Featured image.
 	 *
 	 * @param array $options Options.
+	 * @param bool  $product Product template: the wizard has featured_image_url, not featured_image.
 	 */
-	private function images( array $options ) {
+	private function images( array $options, $product ) {
 		$mode = (string) ( $options['download_images'] ?? 'yes' );
 		$keys = [
 			'yes'     => 'download_featured_image',
@@ -525,7 +526,7 @@ class Wpai_Template_Import {
 			$this->manual( $label, $cell, __( 'Images by file name from the media library or the uploads folder: map a column with image URLs to "Featured image".', 'import-export-by-rockstarlab' ) );
 			return;
 		}
-		$this->field( $options, $key, 'featured_image', $label );
+		$this->field( $options, $key, $product ? 'featured_image_url' : 'featured_image', $label );
 		if ( null !== self::column( $cell ) ) {
 			$this->notes[] = __( 'Images: the first image URL of the cell becomes the featured image; more images in one cell (a gallery) are not set by this template.', 'import-export-by-rockstarlab' );
 		}

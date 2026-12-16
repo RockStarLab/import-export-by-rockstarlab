@@ -398,7 +398,7 @@ class Seo_Convert {
 					continue;
 				}
 				$notes           = [];
-				$item[ $target ] = self::convert_value( $from, $to, (string) $item[ $target ], $row, $source, $notes );
+				$item[ $target ] = self::convert_value( $from, $to, (string) $item[ $target ], $row, $source, $notes, self::row_context( $item ) );
 				foreach ( $notes as $note ) {
 					$item[ self::NOTES_KEY ][] = $note;
 				}
@@ -415,11 +415,12 @@ class Seo_Convert {
 	 * @param array  $to     Receiving plugin and field.
 	 * @param string $value  Cell.
 	 * @param array  $row    Source row (the other robots column of the source plugin is read here).
-	 * @param string $column Source column (for the warning).
-	 * @param array  $notes  Warnings, added to.
+	 * @param string $column  Source column (for the warning).
+	 * @param array  $notes   Warnings, added to.
+	 * @param array  $context Values of the row for The SEO Framework (row_context()).
 	 * @return string
 	 */
-	public static function convert_value( array $from, array $to, $value, array $row, $column, array &$notes ) {
+	public static function convert_value( array $from, array $to, $value, array $row, $column, array &$notes, array $context = [] ) {
 		if ( in_array( $from['field'], self::ROBOTS_FIELDS, true ) || in_array( $to['field'], self::ROBOTS_FIELDS, true ) ) {
 			$states = self::robots_states( $from, $value, $row );
 			if ( 'robots' === $to['field'] ) {
@@ -436,9 +437,198 @@ class Seo_Convert {
 			return $value;
 		}
 		if ( in_array( $to['field'], self::TEXT_FIELDS, true ) ) {
+			if ( 'tsf' === $to['plugin'] ) {
+				return self::tsf_text( $value, $from['plugin'], $to['field'], $column, $notes, $context );
+			}
 			return self::convert_variables( $value, $from['plugin'], $to['plugin'], $column, $notes );
 		}
 		return $value;
+	}
+
+	/**
+	 * Values of a prepared row that title variables stand for: post title, excerpt and date.
+	 *
+	 * @param array $item Prepared row.
+	 * @return array{title:?string,excerpt:?string,date:?string}
+	 */
+	private static function row_context( array $item ) {
+		$get = static function ( $key ) use ( $item ) {
+			return isset( $item[ $key ] ) && is_scalar( $item[ $key ] ) && '' !== trim( (string) $item[ $key ] ) ? wp_strip_all_tags( (string) $item[ $key ] ) : null;
+		};
+		return [
+			'title'   => $get( 'post_title' ),
+			'excerpt' => $get( 'post_excerpt' ),
+			'date'    => $get( 'post_date' ),
+		];
+	}
+
+	/**
+	 * Separator of The SEO Framework titles (its setting), as text.
+	 *
+	 * @return string
+	 */
+	public static function tsf_separator() {
+		$sep = '';
+		if ( class_exists( '\The_SEO_Framework\Meta\Title' ) && method_exists( '\The_SEO_Framework\Meta\Title', 'get_separator' ) ) {
+			$sep = (string) \The_SEO_Framework\Meta\Title::get_separator();
+		} elseif ( function_exists( 'the_seo_framework' ) && method_exists( the_seo_framework(), 'get_separator' ) ) {
+			$sep = (string) the_seo_framework()->get_separator();
+		}
+		$sep = trim( html_entity_decode( $sep, ENT_QUOTES, 'UTF-8' ) );
+		return '' !== $sep ? $sep : '-';
+	}
+
+	/**
+	 * A text with title variables for The SEO Framework, which has none. A text made only of
+	 * variables is not written (empty value: TSF builds its default title or description); in a
+	 * text with words of its own the variables get their values at import time: post title, site
+	 * name, tagline, TSF separator, excerpt, post date, current date. "Separator + site name" at
+	 * the end or start of a title is dropped: TSF adds the site name to a title itself. Any other
+	 * variable is removed. The Jobs Log gets one line per cell that changed.
+	 *
+	 * @param string $text    Text.
+	 * @param string $from    Source plugin.
+	 * @param string $field   Receiving field (title, description, og_title...).
+	 * @param string $column  Source column (for the log).
+	 * @param array  $notes   Log lines, added to.
+	 * @param array  $context Values of the row (row_context()).
+	 * @return string
+	 */
+	public static function tsf_text( $text, $from, $field, $column = '', array &$notes = [], array $context = [] ) {
+		$text    = (string) $text;
+		$pattern = self::variable_patterns()[ $from ] ?? '';
+		if ( '' === $text || '' === $pattern || ! preg_match( $pattern, $text ) ) {
+			return $text;
+		}
+		// The meaning of each variable (key of variables()), or null for one TSF cannot fill.
+		$table   = self::variables();
+		$meaning = static function ( $match ) use ( $table, $from ) {
+			$name = strtolower( $match[1] );
+			foreach ( $table as $key => $names ) {
+				if ( null !== $names[ $from ] && in_array( $name, $names[ $from ], true ) && strlen( $match[0] ) === strlen( self::write_variable( $from, $name ) ) ) {
+					return $key;
+				}
+			}
+			return null;
+		};
+
+		// Only variables, spaces and punctuation: let TSF build its own value.
+		$rest = (string) preg_replace( $pattern, '', $text );
+		if ( ! preg_match( '/[\p{L}\p{N}]/u', $rest ) ) {
+			$notes[] = sprintf(
+				/* translators: 1: column, 2: SEO plugin name. */
+				__( 'column "%1$s": the value is a template of variables only, which %2$s does not have. It was not written: %2$s builds its default value.', 'import-export-by-rockstarlab' ),
+				$column,
+				'The SEO Framework'
+			);
+			return '';
+		}
+
+		$sep = self::tsf_separator();
+		if ( 'title' === $field ) {
+			// "... %%sep%% %%sitename%%" or "%%sitename%% %%sep%% ...": TSF adds the site name itself.
+			$edge = static function ( $text, $tail ) use ( $pattern, $meaning ) {
+				$guard = 0;
+				while ( $guard++ < 4 ) {
+					if ( ! preg_match_all( $pattern, $text, $all, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+						return $text;
+					}
+					$m     = $tail ? end( $all ) : reset( $all );
+					$start = $m[0][1];
+					$end   = $start + strlen( $m[0][0] );
+					$gap   = $tail ? substr( $text, $end ) : substr( $text, 0, $start );
+					$key   = $meaning( [ $m[0][0], $m[1][0] ] );
+					if ( '' !== trim( $gap ) || ! in_array( $key, [ 'sitename', 'sep' ], true ) ) {
+						return $text;
+					}
+					$text = $tail ? rtrim( substr( $text, 0, $start ) ) : ltrim( substr( $text, $end ) );
+					if ( 'sep' === $key ) {
+						return $text;
+					}
+				}
+				return $text;
+			};
+			$before = $text;
+			$text   = $edge( $edge( $text, true ), false );
+			if ( $text !== $before ) {
+				$notes[] = sprintf(
+					/* translators: 1: column, 2: SEO plugin name. */
+					__( 'column "%1$s": the site name at the edge of the title was removed: %2$s adds it to every title itself.', 'import-export-by-rockstarlab' ),
+					$column,
+					'The SEO Framework'
+				);
+			}
+		}
+
+		$date_format = (string) get_option( 'date_format' );
+		$values      = [
+			'title'        => $context['title'] ?? null,
+			'sitename'     => wp_strip_all_tags( html_entity_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES, 'UTF-8' ) ),
+			'sitedesc'     => wp_strip_all_tags( html_entity_decode( (string) get_bloginfo( 'description' ), ENT_QUOTES, 'UTF-8' ) ),
+			'sep'          => $sep,
+			'excerpt'      => $context['excerpt'] ?? null,
+			'excerpt_only' => $context['excerpt'] ?? null,
+			'date'         => isset( $context['date'] ) && false !== strtotime( $context['date'] ) ? date_i18n( $date_format, strtotime( $context['date'] ) ) : null,
+			'currentyear'  => wp_date( 'Y' ),
+			'currentmonth' => wp_date( 'F' ),
+			'currentday'   => wp_date( 'j' ),
+			'currentdate'  => wp_date( $date_format ),
+		];
+		$filled  = [];
+		$removed = [];
+		$out     = preg_replace_callback(
+			$pattern,
+			static function ( $match ) use ( $meaning, $values, &$filled, &$removed ) {
+				$key = $meaning( $match );
+				if ( null !== $key && isset( $values[ $key ] ) && '' !== (string) $values[ $key ] ) {
+					$filled[] = trim( $match[0], '%#' );
+					return (string) $values[ $key ];
+				}
+				$removed[] = trim( $match[0], '%#' );
+				return '';
+			},
+			$text
+		);
+		$out = is_string( $out ) ? $out : $text;
+		// Tidy what removed variables left: double spaces, doubled or hanging separators.
+		$q   = preg_quote( $sep, '/' );
+		$out = (string) preg_replace( '/\s+/u', ' ', $out );
+		$out = (string) preg_replace( '/(' . $q . ')(\s*' . $q . ')+/u', '$1', $out );
+		$out = trim( (string) preg_replace( '/^\s*' . $q . '\s*|\s*' . $q . '\s*$/u', '', $out ) );
+
+		if ( $filled ) {
+			$notes[] = sprintf(
+				/* translators: 1: column, 2: SEO plugin name, 3: list of variable names. */
+				__( 'column "%1$s": %2$s has no variables, so these were replaced with their values at import time: %3$s.', 'import-export-by-rockstarlab' ),
+				$column,
+				'The SEO Framework',
+				implode( ', ', array_unique( $filled ) )
+			);
+		}
+		if ( $removed ) {
+			$notes[] = sprintf(
+				/* translators: 1: column, 2: SEO plugin name, 3: list of variable names. */
+				__( 'column "%1$s": these variables have no value for %2$s and were removed: %3$s.', 'import-export-by-rockstarlab' ),
+				$column,
+				'The SEO Framework',
+				implode( ', ', array_unique( $removed ) )
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Regular expression of the title variables of a plugin (match 1: the name).
+	 *
+	 * @return array<string,string>
+	 */
+	private static function variable_patterns() {
+		return [
+			'yoast'    => '/%%([a-z0-9_\-]+)%%/i',
+			'seopress' => '/%%([a-z0-9_\-]+)%%/i',
+			'rankmath' => '/%([a-z0-9_]+)(?:\([^)%]*\))?%/i',
+			'aioseo'   => '/#(' . implode( '|', array_map( 'preg_quote', self::sorted_aioseo_tags() ) ) . ')(?![a-z0-9_])(?:-[a-z0-9_\-]+)?/i',
+		];
 	}
 
 	/**
@@ -457,12 +647,7 @@ class Seo_Convert {
 		if ( '' === $text || 'tsf' === $from || $from === $to ) {
 			return $text;
 		}
-		$patterns = [
-			'yoast'    => '/%%([a-z0-9_\-]+)%%/i',
-			'seopress' => '/%%([a-z0-9_\-]+)%%/i',
-			'rankmath' => '/%([a-z0-9_]+)(?:\([^)%]*\))?%/i',
-			'aioseo'   => '/#(' . implode( '|', array_map( 'preg_quote', self::sorted_aioseo_tags() ) ) . ')(?![a-z0-9_])(?:-[a-z0-9_\-]+)?/i',
-		];
+		$patterns = self::variable_patterns();
 		if ( ! isset( $patterns[ $from ] ) ) {
 			return $text;
 		}

@@ -1,5 +1,14 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.25 =
+* New: Content Sync > Site settings: push or pull widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings between connected sites, with a preview and protection of settings changed on the other site. Also in WP-CLI (wp rsl-ie site-settings-sync) and AI abilities. Both sites need 2.3.25 or newer.
+* Fix: Site settings file import now points the site logo at the imported image.
+* Fix (security): A Content Sync key opened by an administrator with fewer rights (for example a multisite subsite admin, or an admin without unfiltered_html) now works with that administrator's rights. If such an administrator opened your key before this update, regenerate the key.
+* Fix (security): Pushing or importing Customizer settings and widgets no longer removes this site's API keys, tokens and licences; the preview lists the settings that will be removed.
+* Fix: Product templates from WP All Import now map the product image, so imported products get their images.
+* Improved: Moving Yoast SEO, Rank Math, AIOSEO or SEOPress titles and descriptions to The SEO Framework no longer leaves variables such as %%title%% %%sep%% %%sitename%% on the page.
+* Fix: Canonical and image URLs of All in One SEO, SEOPress and The SEO Framework on a domain that has no DNS yet (a new site or a staging copy) are no longer refused.
+
 = 2.3.24 =
 * New: Site settings file: export and import widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings in one file, with a preview of what changes and a dry run. Also in WP-CLI and AI abilities.
 * New: Tools > Search & Replace: find and replace text in the database of the site (for example the old address after a domain or https move), always with a dry run first; serialized data and page builder JSON stay valid. Also wp rsl-ie search-replace.
