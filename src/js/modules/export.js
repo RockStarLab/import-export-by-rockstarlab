@@ -662,7 +662,28 @@ const ExportModule = {
 
 			// Update input type based on condition
 			this.updateValueInputType( $row );
+			this.applyDateMode( $row );
 
+			if ( this.isFilterRowComplete( $row ) ) {
+				this.queueCountRefresh();
+			}
+		} );
+		// Relative dates (T-129): the words go into the value input, the server counts them at each run.
+		$wizard.on(
+			'change',
+			'.rsl-ie-date-mode, .rsl-ie-date-relative',
+			( e ) => {
+				const $row = jQuery( e.target ).closest( '.rsl-ie-filter-row' );
+				if ( jQuery( e.target ).is( '.rsl-ie-date-mode' ) ) {
+					$row.find( '.rsl-ie-filter-value' ).val( '' );
+				}
+				this.applyDateMode( $row );
+				this.queueCountRefresh();
+			}
+		);
+		$wizard.on( 'input change', '.rsl-ie-date-days', ( e ) => {
+			const $row = jQuery( e.target ).closest( '.rsl-ie-filter-row' );
+			this.applyDateMode( $row );
 			if ( this.isFilterRowComplete( $row ) ) {
 				this.queueCountRefresh();
 			}
@@ -1110,6 +1131,7 @@ const ExportModule = {
 			}
 
 			$count.text( response.count || 0 );
+			jQuery( '.rsl-ie-step-2 .rsl-ie-filter-error' ).hide().text( '' );
 			// If database table is selected, also update table row count in the info panel
 			if ( contentType === 'database_table' ) {
 				const $tableRowCount = jQuery( '.rsl-ie-table-row-count' );
@@ -1124,6 +1146,19 @@ const ExportModule = {
 				return;
 			}
 			$count.text( '-' );
+			// A date the server cannot read ("monday lst week") is shown under the filters.
+			// Utils.ajax() rejects with the server message as a string.
+			const filterError =
+				contentType !== 'form_entries'
+					? String(
+							( typeof error === 'string'
+								? error
+								: error && error.message ) || ''
+					  )
+					: '';
+			jQuery( '.rsl-ie-step-2 .rsl-ie-filter-error' )
+				.text( filterError )
+				.toggle( !! filterError );
 			if ( contentType === 'form_entries' ) {
 				jQuery( '.rsl-ie-form-entry-error' )
 					.text( ( error && error.message ) || '' )
@@ -1930,10 +1965,12 @@ const ExportModule = {
 			const fieldTypeForDate = $row
 				.find( '.rsl-ie-filter-field option:selected' )
 				.data( 'type' );
+			const isRelativeDate = this.isRelativeDateRow( $row );
 			if (
 				( fieldTypeForDate === 'date' ||
 					fieldTypeForDate === 'datetime' ) &&
-				value
+				value &&
+				! isRelativeDate
 			) {
 				const parsed = new Date( value );
 				if ( ! isNaN( parsed.getTime() ) ) {
@@ -1947,11 +1984,16 @@ const ExportModule = {
 				noValueConditions.includes( condition ) ||
 				( value && value.trim() !== '' )
 			) {
-				filters.push( {
+				const filter = {
 					field: field,
 					condition: condition,
 					value: value || '',
-				} );
+				};
+				// The job keeps the words; the server turns them into dates at every run.
+				if ( isRelativeDate ) {
+					filter.relative = true;
+				}
+				filters.push( filter );
 			}
 		} );
 
@@ -3560,6 +3602,7 @@ const ExportModule = {
 
 		// Update input type based on current condition
 		this.updateValueInputType( $row );
+		this.setupDateMode( $row, fieldType === 'date' );
 
 		// Trigger count refresh (without spinner)
 		this.queueCountRefresh();
@@ -7124,7 +7167,10 @@ const ExportModule = {
 		}
 
 		// Otherwise, set type based on field type
-		if ( fieldType === 'date' ) {
+		if ( fieldType === 'date' && this.isRelativeDateRow( $row ) ) {
+			$value.attr( 'type', 'text' );
+			$value.attr( 'placeholder', 'monday last week' );
+		} else if ( fieldType === 'date' ) {
 			$value.attr( 'type', 'date' );
 			$value.attr( 'placeholder', '' );
 		} else if ( fieldType === 'number' ) {
@@ -7139,6 +7185,106 @@ const ExportModule = {
 				'placeholder',
 				window.rslIeData.i18n.enterFilterValue
 			);
+		}
+	},
+
+	/**
+	 * Whether a date filter row uses a relative date (T-129).
+	 *
+	 * @param {jQuery} $row Filter row.
+	 * @return {boolean} Relative mode.
+	 */
+	isRelativeDateRow( $row ) {
+		const $wrap = $row.find( '.rsl-ie-date-mode-wrap' );
+		return (
+			$wrap.length > 0 &&
+			! $wrap.prop( 'hidden' ) &&
+			$wrap.find( '.rsl-ie-date-mode' ).val() === 'relative'
+		);
+	},
+
+	/**
+	 * Show the "Exact date / Relative date" choice for date fields only.
+	 *
+	 * @param {jQuery}  $row   Filter row.
+	 * @param {boolean} isDate Whether the chosen field is a date.
+	 */
+	setupDateMode( $row, isDate ) {
+		const $valueWrap = $row.find( '.rsl-ie-filter-value-wrap' );
+		let $wrap = $valueWrap.find( '.rsl-ie-date-mode-wrap' );
+		if ( ! $wrap.length && isDate ) {
+			// Some field types rebuild the value cell; take a fresh copy from the row template.
+			const template = document.getElementById(
+				'rsl-ie-filter-row-template'
+			);
+			const $value = $valueWrap.find( '.rsl-ie-filter-value' );
+			if ( ! template || ! $value.length ) {
+				return;
+			}
+			$wrap = jQuery(
+				template.content
+					.querySelector( '.rsl-ie-date-mode-wrap' )
+					.cloneNode( true )
+			);
+			$wrap.insertBefore( $value );
+			jQuery(
+				template.content
+					.querySelector( '.rsl-ie-date-relative-help' )
+					.cloneNode( true )
+			).insertAfter( $value );
+		}
+		if ( ! $wrap.length ) {
+			return;
+		}
+		$wrap.prop( 'hidden', ! isDate );
+		if ( ! isDate ) {
+			$wrap.find( '.rsl-ie-date-mode' ).val( 'exact' );
+		}
+		this.applyDateMode( $row );
+	},
+
+	/**
+	 * Put the chosen relative date into the value input, or go back to the date picker.
+	 *
+	 * @param {jQuery} $row Filter row.
+	 */
+	applyDateMode( $row ) {
+		const $wrap = $row.find( '.rsl-ie-date-mode-wrap' );
+		const $value = $row.find( '.rsl-ie-filter-value' );
+		const $preset = $wrap.find( '.rsl-ie-date-relative' );
+		const $days = $wrap.find( '.rsl-ie-date-days' );
+		const $help = $row.find( '.rsl-ie-date-relative-help' );
+		if ( ! $wrap.length || ! $value.is( 'input' ) ) {
+			return;
+		}
+		const relative = this.isRelativeDateRow( $row );
+		const condition = $row.find( '.rsl-ie-filter-condition' ).val();
+		const hasValue = ! [ 'is_empty', 'is_not_empty' ].includes( condition );
+		$preset.prop( 'hidden', ! relative );
+		// The hint (English words, date formats) is for the typed value only.
+		$help.prop( 'hidden', ! relative || $preset.val() !== 'custom' );
+		if ( ! relative ) {
+			$days.prop( 'hidden', true );
+			$value.show();
+			this.updateValueInputType( $row );
+			return;
+		}
+		const preset = $preset.val();
+		$days.prop( 'hidden', preset !== 'days_ago' );
+		this.updateValueInputType( $row );
+		if ( preset === 'custom' ) {
+			$value.toggle( hasValue );
+			return;
+		}
+		$value.hide();
+		if ( preset === 'days_ago' ) {
+			const days = Math.max(
+				1,
+				Math.min( 3650, parseInt( $days.val(), 10 ) || 1 )
+			);
+			$value.val( `today -${ days } days` );
+		} else {
+			$value.val( preset );
 		}
 	},
 

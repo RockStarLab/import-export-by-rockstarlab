@@ -3216,6 +3216,8 @@ class Content_Sync_Service {
 		}
 
 		Sync_Easy_Digital_Downloads::fix_received( array_values( $imported_remote_to_local ), (array) $image_map, (array) $remote_images );
+		Sync_Seriously_Simple_Podcasting::fix_received( array_values( $imported_remote_to_local ), (array) $image_map, (array) $remote_images );
+		Sync_Download_Monitor::fix_received( array_values( $imported_remote_to_local ), (array) $image_map, (array) $remote_images );
 		Sync_BbPress::fix_received( $imported_remote_to_local );
 
 		foreach ( array_unique( $product_post_ids ) as $product_post_id ) {
@@ -3727,6 +3729,7 @@ class Content_Sync_Service {
 			$matched_posts = get_posts(
 				array(
 					'post_type'              => $post_type,
+					'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 					'post_status'            => 'any',
 					'title'                  => sanitize_text_field( (string) $post_info['title'] ),
 					'posts_per_page'         => 1,
@@ -4129,6 +4132,7 @@ class Content_Sync_Service {
 		$posts = get_posts(
 			array(
 				'post_type'      => $post_type ? $post_type : 'any',
+				'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 				'post_status'    => 'any',
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
@@ -4298,6 +4302,7 @@ class Content_Sync_Service {
 				array(
 					'name'                   => $post_name,
 					'post_type'              => $post_type,
+					'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 					'post_status'            => 'any',
 					'posts_per_page'         => 2,
 					'fields'                 => 'ids',

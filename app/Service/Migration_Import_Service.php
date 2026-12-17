@@ -486,8 +486,12 @@ class Migration_Import_Service extends Migration_Service {
 			return $rows; }
 		if ( ! self::running( $params['migration_parent_id'] ) ) {
 			return File_Store::error( 'migration_parent_required', 409 ); }
-		$maps = $params['migration_seed_maps'] ?? array();
+		$maps = $params['migration_seed_maps'] ?? [];
+		// A package is our own output: its source IDs find the posts of earlier runs as before (T-131).
+		$own = \RockStarLab\ImportExport\Model\Import\Importer_Factory::get_importer( $request['import_type'] ) instanceof \RockStarLab\ImportExport\Model\Import\Post_Importer;
 		foreach ( $rows as &$row ) {
+			if ( $own ) {
+				$row['_rsl_ie_own_package'] = true; }
 			if ( isset( $row['post_author'] ) ) {
 				$row['post_author'] = $maps['users'][ absint( $row['post_author'] ) ] ?? get_current_user_id(); }
 			if ( 'comment' === $request['import_type'] ) {

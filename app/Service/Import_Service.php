@@ -1269,6 +1269,30 @@ class Import_Service {
 			$result['data'][] = $item; }
 	}
 
+	/**
+	 * Host of the site a file row comes from, read from its permalink column ("Permalink" in
+	 * WP All Export), or '' when the row has none.
+	 *
+	 * @param array $raw File row.
+	 * @return string
+	 */
+	public static function row_source_site( array $raw ) {
+		foreach ( $raw as $column => $value ) {
+			if ( ! is_string( $column ) || 'permalink' !== strtolower( trim( $column ) ) || ! is_scalar( $value ) ) {
+				continue;
+			}
+			$url = trim( (string) $value );
+			if ( ! preg_match( '~^https?://~i', $url ) ) {
+				continue;
+			}
+			$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+			if ( '' !== $host ) {
+				return $host;
+			}
+		}
+		return '';
+	}
+
 	/** Apply the existing importer and relationship policy to one raw row set. */
 	/**
 	 * The site a WordPress export (WXR) came from: the host of its wp:base_site_url.
@@ -1455,6 +1479,13 @@ class Import_Service {
 			$name = $source_value( $raw, $source_columns['post_name'] );
 			if ( null !== $name ) {
 				$prepared_row['_rsl_ie_source_post_name'] = $name;
+			}
+			// The site a row comes from, when the file names it: the permalink column of our exports
+			// (and of WP All Export). A source ID then finds only posts imported from the same site;
+			// a WordPress export below names its site in the header instead (T-131).
+			$row_site = self::row_source_site( $raw );
+			if ( '' !== $row_site ) {
+				$prepared_row['_rsl_ie_source_site'] = $row_site;
 			}
 			// A WordPress export mixes posts and media items: the importers skip the other kind.
 			if ( isset( $raw['wp:post_type'] ) && is_scalar( $raw['wp:post_type'] ) && '' !== trim( (string) $raw['wp:post_type'] ) ) {

@@ -9,6 +9,7 @@ namespace RockStarLab\ImportExport\Service;
 
 use RockStarLab\ImportExport\Abilities\Access_Policy;
 use RockStarLab\ImportExport\Abilities\Execution_Context;
+use RockStarLab\ImportExport\Helper\Relative_Date;
 use RockStarLab\ImportExport\Model\Export\Exporter_Factory;
 use RockStarLab\ImportExport\Model\Format\Format_Factory;
 
@@ -30,8 +31,12 @@ class Export_Service {
 		if ( is_wp_error( $request ) ) {
 			return $request;
 		}
-		$count = Exporter_Factory::get_count( $request['export_type'], $request['options'] );
-		return is_wp_error( $count ) ? $count : array( 'count' => (int) $count );
+		$options = Relative_Date::resolve_filters( $request['options'] );
+		if ( is_wp_error( $options ) ) {
+			return $options;
+		}
+		$count = Exporter_Factory::get_count( $request['export_type'], $options );
+		return is_wp_error( $count ) ? $count : [ 'count' => (int) $count ];
 	}
 
 	/**
@@ -49,10 +54,14 @@ class Export_Service {
 		if ( is_wp_error( $exporter ) ) {
 			return $exporter;
 		}
+		$options = Relative_Date::resolve_filters( $request['options'] );
+		if ( is_wp_error( $options ) ) {
+			return $options;
+		}
 		$result = $exporter->export(
 			array_merge(
-				$request['options'],
-				array(
+				$options,
+				[
 					'limit'  => 10,
 					'offset' => 0,
 				)
@@ -198,9 +207,15 @@ class Export_Service {
 		if ( is_wp_error( $exporter ) ) {
 			return $exporter;
 		}
+		// The job keeps "monday last week"; each run (and each schedule occurrence) counts from the time
+		// its job was created, so every batch of one run gets the same dates even past midnight.
+		$resolved = Relative_Date::resolve_filters( $request['options'], self::job_time( $job ) );
+		if ( is_wp_error( $resolved ) ) {
+			return $resolved;
+		}
 		$options = array_merge(
-			$request['options'],
-			array(
+			$resolved,
+			[
 				'limit'  => $request['options']['items_per_iteration'],
 				'offset' => $offset,
 			)
@@ -259,8 +274,10 @@ class Export_Service {
 			if ( is_wp_error( $request ) ) {
 				return $request;
 			}
-			// CSV and JSON are written row by row from the spool; XML and spreadsheets still need every row at once.
-			$all_data = in_array( $request['format'], array( 'csv', 'json' ), true ) && $bytes > 0 ? $this->spool_rows( $job_id, $bytes ) : $this->read_spool( $job_id, $bytes );
+			// CSV, JSON and XML with a custom structure (PRO) are written row by row from the spool;
+			// plain XML and spreadsheets still need every row at once.
+			$streamed = in_array( $request['format'], [ 'csv', 'json' ], true ) || ( 'xml' === $request['format'] && ( ! empty( $request['options']['xml_structure'] ) || ! empty( $request['options']['xml_structure_name'] ) ) );
+			$all_data = $streamed && $bytes > 0 ? $this->spool_rows( $job_id, $bytes ) : $this->read_spool( $job_id, $bytes );
 			if ( is_wp_error( $all_data ) ) {
 				return $all_data;
 			}
@@ -743,6 +760,21 @@ class Export_Service {
 			$rows[ $i ] = $renamed;
 		}
 		return $rows;
+	}
+
+	/**
+	 * When the job was created, in the site time zone (created_at is local time).
+	 *
+	 * @param object $job Job record.
+	 * @return \DateTimeImmutable|null
+	 */
+	private static function job_time( $job ) {
+		$created = isset( $job->created_at ) ? (string) $job->created_at : '';
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $created ) ) {
+			return null;
+		}
+		$time = \DateTimeImmutable::createFromFormat( 'Y-m-d H:i:s', $created, wp_timezone() );
+		return $time ? $time : null;
 	}
 
 	private function snapshot( $job ) {
