@@ -1,5 +1,17 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.28 =
+* New: Content Sync carries Formidable Forms forms with the pages that show them: fields, repeaters and actions. Entries are not sent.
+* New: Content Sync carries Ultimate Member forms and member directories with the pages that show them.
+* New: Content Sync carries Mailchimp for WP and HappyForms forms with the pages that show them.
+* New: Content Sync carries Visualizer charts, WP Table Builder tables and HurryTimer countdowns with the pages that show them.
+* New: Content Sync carries Ninja Tables tables with their columns, settings and rows.
+* New: Content Sync carries Advanced Ads ads shown on a page, with their images and options.
+* New: Content Sync carries Smart Slider 3 sliders with the pages that show them; a later sync updates the same slider.
+* New: Content Sync carries WP Go Maps maps with their markers and shapes.
+* Fix: Content Sync sends GreenShift block images and points them at the local copies.
+* Fix: Site Reviews categories set by Content Sync are counted in summaries and filters after the first push.
+
 = 2.3.27 =
 * New: Content Sync carries MetaSlider slideshows with the pages that show them: slides, captions, order, settings and images.
 * New: Content Sync carries Gravity Forms forms with the pages that show them (fields, confirmations, notifications). Entries are not sent.

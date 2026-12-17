@@ -93,6 +93,11 @@ class App {
 		\RockStarLab\ImportExport\Service\Sync_Gravity_Forms::register();
 		// Ninja Forms forms travel with the pages that show them.
 		\RockStarLab\ImportExport\Service\Sync_Ninja_Forms::register();
+		\RockStarLab\ImportExport\Service\Sync_Formidable_Forms::register();
+		\RockStarLab\ImportExport\Service\Sync_Ultimate_Member::register();
+		\RockStarLab\ImportExport\Service\Sync_Shortcode_Posts::register();
+		\RockStarLab\ImportExport\Service\Sync_Smart_Slider::register();
+		\RockStarLab\ImportExport\Service\Sync_WP_Go_Maps::register();
 		// Envira Gallery galleries travel with the posts that show them.
 		\RockStarLab\ImportExport\Service\Sync_Envira_Gallery::register();
 		\RockStarLab\ImportExport\Service\Events_Calendar_Fields::register();

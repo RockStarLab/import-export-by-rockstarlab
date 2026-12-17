@@ -390,9 +390,10 @@ class Content_Sync_Replacer {
 	}
 
 	/**
-	 * Attribute keys that hold a Media Library attachment ID in third-party blocks.
+	 * Attribute keys that hold a Media Library attachment ID in third-party blocks
+	 * (GreenShift writes it in lowercase: "mediaid").
 	 */
-	const MEDIA_ID_ATTR = '/^(?:[a-zA-Z0-9]*(?:Media|Image)|image\\d*|media)Id(?:Tablet|Mobile)?$/';
+	const MEDIA_ID_ATTR = '/^(?:[a-zA-Z0-9]*(?:Media|Image)|image\\d*|media)Id(?:Tablet|Mobile)?$/i';
 
 	/**
 	 * Point image ID attributes of third-party blocks (imageId, blockBackgroundMediaId, ...) at the local copies.
