@@ -143,10 +143,33 @@ class Sync_Site_Reviews {
 		$data['terms']          = 1;
 		$data['terms_exist']    = 1;
 		$manager->createFromPost( (int) $post_id, $data );
-		$review = glsr_get_review( $post_id );
+		$review = $manager->get( (int) $post_id, true );
 		if ( $review && $review->isValid() ) {
 			// A new row gets its assigned categories and posts the same way an edit does.
 			$manager->update( (int) $post_id, array( 'assigned_terms' => $term_ids, 'assigned_posts' => $post_ids ) );
+			self::assign_terms( $manager, (int) $post_id, $term_ids );
+		}
+	}
+
+	/**
+	 * Content Sync sets the categories on the post before the rating row exists, so Site Reviews
+	 * had no row to link them to, and setting the same terms again is no change for its hook.
+	 * Link them to the new row directly (Site Reviews inserts with IGNORE, so this is idempotent).
+	 *
+	 * @param object $manager  Site Reviews ReviewManager.
+	 * @param int    $post_id  Local review.
+	 * @param int[]  $term_ids Category term IDs.
+	 */
+	private static function assign_terms( $manager, $post_id, array $term_ids ) {
+		if ( empty( $term_ids ) || ! method_exists( $manager, 'assignTerm' ) ) {
+			return;
+		}
+		$review = $manager->get( $post_id, true );
+		if ( ! $review || ! $review->isValid() ) {
+			return;
+		}
+		foreach ( $term_ids as $term_id ) {
+			$manager->assignTerm( $review, (int) $term_id );
 		}
 	}
 }

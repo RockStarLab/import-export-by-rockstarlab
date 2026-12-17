@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.27
+Stable tag: 2.3.28
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,18 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.28 =
+* New: Content Sync carries Formidable Forms forms with the pages that show them: fields, repeaters and actions. Entries are not sent.
+* New: Content Sync carries Ultimate Member forms and member directories with the pages that show them.
+* New: Content Sync carries Mailchimp for WP and HappyForms forms with the pages that show them.
+* New: Content Sync carries Visualizer charts, WP Table Builder tables and HurryTimer countdowns with the pages that show them.
+* New: Content Sync carries Ninja Tables tables with their columns, settings and rows.
+* New: Content Sync carries Advanced Ads ads shown on a page, with their images and options.
+* New: Content Sync carries Smart Slider 3 sliders with the pages that show them; a later sync updates the same slider.
+* New: Content Sync carries WP Go Maps maps with their markers and shapes.
+* Fix: Content Sync sends GreenShift block images and points them at the local copies.
+* Fix: Site Reviews categories set by Content Sync are counted in summaries and filters after the first push.
+
 = 2.3.27 =
 * New: Content Sync carries MetaSlider slideshows with the pages that show them: slides, captions, order, settings and images.
 * New: Content Sync carries Gravity Forms forms with the pages that show them (fields, confirmations, notifications). Entries are not sent.
@@ -347,23 +359,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix (security): An SVG linked from imported content is uploaded only after it is cleaned.
 * Fix (security): An ACF user field no longer creates users for an importer who cannot create users.
 * Fix (security): A nested multisite media path no longer writes into another subsite's folder.
-
-= 2.3.23 =
-* New: Content Sync warns before overwriting a post that was changed on the other site since the last sync, per connected site; you choose to skip it or push anyway. Update Import Export PRO to 2.1.77 at the same time.
-* New: SEO fields of All in One SEO, SEOPress and The SEO Framework in import, export and Content Sync; template variables such as %%post_title%% are kept.
-* New: Move SEO titles, descriptions and other SEO data between Yoast, Rank Math, All in One SEO, SEOPress and The SEO Framework through export and import.
-* New: Import WP All Import templates as mapping templates; what cannot be converted is listed for manual mapping.
-* New: Notifications can attach the exported file to the email of a finished export, zipped (files over 10 MB are linked instead).
-* New: Triggers can be extended by add-ons (used by PRO for order status changes); exports can be sent to a URL with PRO.
-* Improved: Import step 2 suggests the PRO converter for exports from more platforms (BigCommerce, PrestaShop).
-* Improved: Google Merchant feed import maps g:product_type to product categories and leaves the numeric google_product_category unmapped.
-* Improved: wp rsl-ie export and AI exports accept the spreadsheet columns category_names, tag_names, permalink, word_count and others, as the admin export does.
-* Improved: JSON export of WooCommerce products writes variations, attributes and categories as nested JSON, and the file imports back.
-* Improved: wp rsl-ie import --dry-run runs the full dry run for PRO products and users.
-* Fix: One file column mapped to two fields fills both fields.
-* Fix: A featured_image_id column sets the featured image when the ID is an image of the site.
-* Fix: Content Sync keeps page builder layouts stored as PHP objects in post meta.
-* Fix: Mapping templates saved through AI agents and WP-CLI no longer return an error.
-* Fix (security): SEO values received by Content Sync are cleaned like a file import.
 
 Older versions: see changelog.txt in the plugin folder.
