@@ -211,7 +211,7 @@ class Content_Sync_Service {
 					\RockStarLab\ImportExport\Helper\Sync_Conflict::receiving( $was_receiving );
 				}
 			}
-			if ( is_wp_error( $result ) && $this->job_id && 'rsl_ie_sync_failed' !== $result->get_error_code() ) {
+			if ( is_wp_error( $result ) && $this->job_id && ! in_array( $result->get_error_code(), [ 'rsl_ie_sync_failed', 'rsl_ie_post_type_unregistered' ], true ) ) {
 				$this->fail_content_sync_job( $this->job_id, $result->get_error_message() );
 			}
 			if ( ! is_wp_error( $result ) && ! empty( $this->sync_result['failed'] ) ) {
@@ -1890,6 +1890,16 @@ class Content_Sync_Service {
 		}
 		if ( 200 !== $status_code ) {
 			$error_data = json_decode( $body, true );
+			if ( is_array( $error_data ) && 'rsl_ie_post_type_unregistered' === ( $error_data['code'] ?? '' ) ) {
+				// Text written here from this site's own selection (the peer's text is not shown).
+				$unregistered = sprintf(
+					/* translators: %s: post type slug. */
+					__( 'The other site does not have the post type "%s". Register it there the same way as on this site (the same plugin or theme, or the same Custom Post Type UI settings), then push again. Nothing was changed there.', 'import-export-by-rockstarlab' ),
+					sanitize_key( (string) ( $input['post_type'] ?? '' ) )
+				);
+				$this->fail_content_sync_job( $job_id, $unregistered, true );
+				return new \WP_Error( 'rsl_ie_post_type_unregistered', $unregistered, [ 'status' => 409, 'job_id' => $job_id, 'nothing_sent' => true ] );
+			}
 			// translators: %d is a dynamic value.
 			$error_msg = is_array( $error_data ) && 'rsl_ie_license_inactive' === ( $error_data['code'] ?? '' ) ? $this->get_remote_error_message( $error_data, $status_code ) : ( isset( $error_data['message'] ) ? $error_data['message'] : sprintf( __( 'Push failed with status code: %d', 'import-export-by-rockstarlab' ), $status_code ) );
 			$this->fail_content_sync_job( $job_id, $error_msg );
@@ -2764,7 +2774,10 @@ class Content_Sync_Service {
 		}
 		$pattern_map = Sync_Synced_Patterns::import( $synced_patterns );
 		$block_terms = Sync_Synced_Patterns::import_terms( $data['data']['block_terms'] ?? null );
+		Sync_Synced_Patterns::apply_terms_to_patterns( $pattern_map, $block_terms );
 		Sync_WP_Recipe_Maker::set_image_map( $image_map );
+		Sync_MetaSlider::set_image_map( $image_map );
+		Sync_Envira_Gallery::set_image_map( $image_map );
 		if ( $pattern_map || $block_terms ) {
 			foreach ( $posts_data as &$pattern_post ) {
 				if ( is_array( $pattern_post ) && isset( $pattern_post['post_content'] ) ) {
@@ -2913,6 +2926,7 @@ class Content_Sync_Service {
 
 				// Clear ALL existing term assignments for every taxonomy the source
 				// sent (including empty ones) so stale local terms are removed.
+				\RockStarLab\ImportExport\Helper\Term_Payload::remember_attributes( (array) $post_data['terms'] );
 				foreach ( array_keys( $post_data['terms'] ) as $taxonomy_to_clear ) {
 					$this->ensure_woocommerce_attribute_taxonomy( $taxonomy_to_clear );
 					if ( taxonomy_exists( $taxonomy_to_clear ) ) {
@@ -3074,6 +3088,7 @@ class Content_Sync_Service {
 				// Also update wp:image block ID.
 				$updated_content = str_replace( '"id":' . (int) $old_id, '"id":' . (int) $new_id, $updated_content );
 			}
+			$updated_content = \RockStarLab\ImportExport\Helper\Content_Sync_Replacer::remap_block_media_ids( $updated_content, $image_map );
 
 			if ( $updated_content !== $post_data['post_content'] ) {
 
@@ -3202,6 +3217,12 @@ class Content_Sync_Service {
 		Sync_Easy_Digital_Downloads::fix_received( array_values( $imported_remote_to_local ), (array) $image_map, (array) $remote_images );
 		Sync_Seriously_Simple_Podcasting::fix_received( array_values( $imported_remote_to_local ), (array) $image_map, (array) $remote_images );
 		Sync_Download_Monitor::fix_received( array_values( $imported_remote_to_local ), (array) $image_map, (array) $remote_images );
+		Sync_Meta_Box::fix_received( array_values( $imported_remote_to_local ), (array) $image_map );
+		Sync_Pods::fix_received( (array) $imported_remote_to_local, (array) $image_map );
+		Sync_Popup_Maker::fix_received( (array) $imported_remote_to_local );
+		Sync_FooGallery::fix_received( (array) $imported_remote_to_local, (array) $image_map );
+		Sync_Modula::fix_received( (array) $imported_remote_to_local, (array) $image_map );
+		Sync_Block_Post_Refs::fix_received( (array) $imported_remote_to_local );
 		Sync_BbPress::fix_received( $imported_remote_to_local );
 
 		foreach ( array_unique( $product_post_ids ) as $product_post_id ) {

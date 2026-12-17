@@ -1002,7 +1002,8 @@ class Media_Library_Sync_Service {
 		}
 		if ( $original && 'image/svg+xml' === $mime ) {
 			$slug = (string) get_post_field( 'post_name', $id );
-			$transfer = self::$active_svg_transfers[ $id ] ?? ( 0 === strpos( $slug, 'rsl-ie-file_' ) ? substr( $slug, 7 ) : '' );
+			$done     = (string) get_post_meta( $id, '_rsl_ie_chunk_sideload_complete', true );
+			$transfer = self::$active_svg_transfers[ $id ] ?? ( 0 === strpos( $slug, 'rsl-ie-file_' ) ? substr( $slug, 7 ) : $done );
 			$record = File_Store::valid_id( $transfer ) ? get_option( 'rsl_ie_media_chunk_' . $transfer ) : null;
 			if ( is_array( $record ) && (int) $record['owner'] === get_current_user_id() && (int) $record['blog'] === get_current_blog_id() ) {
 				$dir = File_Store::directory( $transfer );
@@ -1113,8 +1114,8 @@ class Media_Library_Sync_Service {
 	 */
 	private function recover_staged_attachment( $transfer_id, array $item, array $verified_file ) {
 		global $wpdb;
-		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM %i WHERE post_type = 'attachment' AND post_name = %s ORDER BY ID LIMIT 1", $wpdb->posts, 'rsl-ie-' . $transfer_id ) );
-		if ( $wpdb->last_error ) {
+		$id = self::transfer_attachment_id( $transfer_id );
+		if ( null === $id ) {
 			return $this->error( 'staged_attachment_incomplete', 409 );
 		}
 		if ( ! $id ) {
@@ -1210,8 +1211,57 @@ class Media_Library_Sync_Service {
 				return $path; }
 			Media_Hash::store_attachment_hash( $id, md5_file( $path ), $path );
 			update_post_meta( $id, '_rsl_ie_chunk_sideload_complete', $transfer_id );
+			self::name_after_file( $id, $item );
 		}
 		return $id;
+	}
+
+	/**
+	 * Attachment made for a resumable transfer: found by its temporary slug while the import runs,
+	 * by the completion meta once it got its real slug. Null on a database error.
+	 *
+	 * @param string $transfer_id Private transfer identifier.
+	 * @return int|null
+	 */
+	public static function transfer_attachment_id( $transfer_id ) {
+		global $wpdb;
+		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM %i WHERE post_type = 'attachment' AND post_name = %s ORDER BY ID LIMIT 1", $wpdb->posts, 'rsl-ie-' . $transfer_id ) );
+		if ( $wpdb->last_error ) {
+			return null;
+		}
+		if ( ! $id ) {
+			$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT p.ID FROM %i p INNER JOIN %i m ON m.post_id = p.ID WHERE p.post_type = 'attachment' AND m.meta_key = '_rsl_ie_chunk_sideload_complete' AND m.meta_value = %s ORDER BY p.ID LIMIT 1", $wpdb->posts, $wpdb->postmeta, (string) $transfer_id ) );
+			if ( $wpdb->last_error ) {
+				return null;
+			}
+		}
+		return $id;
+	}
+
+	/**
+	 * Give a finished transfer attachment the slug WordPress would give an upload (from its title
+	 * or file name) in place of the temporary "rsl-ie-<transfer>" slug, so its attachment page has
+	 * a readable address.
+	 *
+	 * @param int   $id   Attachment ID.
+	 * @param array $item Validated attachment metadata.
+	 * @return void
+	 */
+	private static function name_after_file( $id, array $item ) {
+		global $wpdb;
+		$slug = (string) get_post_field( 'post_name', $id );
+		if ( 0 !== strpos( $slug, 'rsl-ie-' ) ) {
+			return;
+		}
+		$base = sanitize_title( (string) ( $item['title'] ?? '' ) );
+		if ( '' === $base ) {
+			$base = sanitize_title( pathinfo( (string) ( $item['file_name'] ?? '' ), PATHINFO_FILENAME ) );
+		}
+		if ( '' === $base ) {
+			return;
+		}
+		$wpdb->update( $wpdb->posts, [ 'post_name' => wp_unique_post_slug( $base, (int) $id, 'inherit', 'attachment', 0 ) ], [ 'ID' => (int) $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Slug only; wp_update_post would re-run attachment hooks.
+		clean_post_cache( (int) $id );
 	}
 
 	/**
@@ -1287,7 +1337,9 @@ class Media_Library_Sync_Service {
 		// WordPress image processing may scale or rotate the sideloaded file. Index the resulting bytes.
 		Media_Hash::store_attachment_hash( $id, md5_file( $path ), $path );
 		if ( $transfer_id && ! $this->pending_image_sizes( $id ) ) {
-			update_post_meta( $id, '_rsl_ie_chunk_sideload_complete', $transfer_id ); }
+			update_post_meta( $id, '_rsl_ie_chunk_sideload_complete', $transfer_id );
+			self::name_after_file( $id, $item );
+		}
 		return (int) $id;
 	}
 

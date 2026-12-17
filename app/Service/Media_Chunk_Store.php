@@ -589,8 +589,8 @@ class Media_Chunk_Store {
 		if ( ! is_file( $journal ) ) {
 			return true; }
 		global $wpdb;
-		$attachment = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM %i WHERE post_type='attachment' AND post_name=%s LIMIT 1", $wpdb->posts, 'rsl-ie-' . $id ) );
-		if ( $wpdb->last_error ) {
+		$attachment = Media_Library_Sync_Service::transfer_attachment_id( $id );
+		if ( null === $attachment ) {
 			return File_Store::error( 'file_write', 500 ); }
 		// Once inserted, the attachment owns its original and generated files.
 		if ( $attachment ) {

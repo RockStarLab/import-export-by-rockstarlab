@@ -161,28 +161,36 @@ class Import_Header_Aliases {
 	 * too ("address", "city") goes to the event field only when that field exists on the import
 	 * screen, that is when events of Events Manager are imported.
 	 *
+	 * The columns of a The Events Calendar export (_EventStartDate, _EventVenueID, event_venue_city,
+	 * event_organizer_email...; our own export and the meta keys other tools write) and of the
+	 * TEC import CSV ("Event Venue Name") fill the same Events Manager fields, so a TEC export
+	 * moves to Events Manager without a manual mapping. The cost has no plain EM field (tickets are JSON).
+	 *
 	 * @return array<string, string[]>
 	 */
 	public static function events_manager_headers() {
 		return [
-			'events_manager_start'              => [ 'start', 'start date', 'start time', 'start date and time', 'start datetime', 'starts', 'event start', 'event start date', 'date start', 'begin', 'from', '_event_start_local', 'event_start', 'начало', 'дата начала', 'дата и время начала', 'початок', 'дата початку', 'дата і час початку' ],
-			'events_manager_end'                => [ 'end', 'end date', 'end time', 'end date and time', 'end datetime', 'ends', 'event end', 'event end date', 'date end', 'finish', 'until', '_event_end_local', 'event_end', 'конец', 'окончание', 'дата окончания', 'дата конца', 'дата и время окончания', 'кінець', 'дата закінчення', 'дата кінця', 'дата і час закінчення' ],
-			'events_manager_all_day'            => [ 'all day', 'all-day', 'all day event', 'весь день', 'цілий день' ],
-			'events_manager_timezone'           => [ 'timezone', 'time zone', 'event timezone', 'часовой пояс', 'часовий пояс' ],
-			'events_manager_location'           => [ 'location', 'location name', 'venue', 'venue name', 'place', 'место', 'место проведения', 'площадка', 'місце', 'місце проведення', 'майданчик' ],
-			'events_manager_location_address'   => [ 'address', 'location address', 'venue address', 'street', 'адрес', 'адреса' ],
-			'events_manager_location_town'      => [ 'city', 'town', 'location city', 'venue city', 'город', 'місто' ],
-			'events_manager_location_state'     => [ 'state', 'province', 'location state', 'venue state' ],
-			'events_manager_location_postcode'  => [ 'zip', 'zip code', 'postcode', 'postal code', 'индекс', 'індекс' ],
+			'events_manager_start'              => [ 'start', 'start date', 'start time', 'start date and time', 'start datetime', 'starts', 'event start', 'event start date', 'date start', 'begin', 'from', '_event_start_local', 'event_start', 'начало', 'дата начала', 'дата и время начала', 'початок', 'дата початку', 'дата і час початку', '_EventStartDate' ],
+			'events_manager_end'                => [ 'end', 'end date', 'end time', 'end date and time', 'end datetime', 'ends', 'event end', 'event end date', 'date end', 'finish', 'until', '_event_end_local', 'event_end', 'конец', 'окончание', 'дата окончания', 'дата конца', 'дата и время окончания', 'кінець', 'дата закінчення', 'дата кінця', 'дата і час закінчення', '_EventEndDate' ],
+			'events_manager_all_day'            => [ 'all day', 'all-day', 'all day event', 'весь день', 'цілий день', '_EventAllDay' ],
+			'events_manager_timezone'           => [ 'timezone', 'time zone', 'event timezone', 'часовой пояс', 'часовий пояс', '_EventTimezone' ],
+			'events_manager_location'           => [ 'location', 'location name', 'venue', 'venue name', 'place', 'место', 'место проведения', 'площадка', 'місце', 'місце проведення', 'майданчик', '_EventVenueID', 'event venue name' ],
+			'events_manager_location_address'   => [ 'address', 'location address', 'venue address', 'street', 'адрес', 'адреса', 'event_venue_address', '_VenueAddress', 'event venue address' ],
+			'events_manager_location_town'      => [ 'city', 'town', 'location city', 'venue city', 'город', 'місто', 'event_venue_city', '_VenueCity', 'event venue city' ],
+			'events_manager_location_state'     => [ 'state', 'province', 'location state', 'venue state', 'event_venue_state', '_VenueStateProvince', '_VenueState', '_VenueProvince', 'event venue state/province' ],
+			'events_manager_location_postcode'  => [ 'zip', 'zip code', 'postcode', 'postal code', 'индекс', 'індекс', 'event_venue_zip', '_VenueZip', 'event venue zip' ],
 			'events_manager_location_region'    => [ 'region', 'регион', 'регіон' ],
-			'events_manager_location_country'   => [ 'country', 'location country', 'venue country', 'страна', 'країна' ],
+			'events_manager_location_country'   => [ 'country', 'location country', 'venue country', 'страна', 'країна', 'event_venue_country', '_VenueCountry', 'event venue country' ],
 			'events_manager_location_latitude'  => [ 'lat', 'latitude', 'широта' ],
 			'events_manager_location_longitude' => [ 'lng', 'lon', 'long', 'longitude', 'долгота', 'довгота' ],
-			'events_manager_url'                => [ 'event url', 'event link', 'online link', 'ссылка', 'посилання' ],
+			'events_manager_url'                => [ 'event url', 'event link', 'online link', 'ссылка', 'посилання', '_EventURL', 'event website' ],
 			'events_manager_categories'         => [ 'event categories', 'event category', 'категория', 'категории', 'категорія', 'категорії' ],
 			'events_manager_tags'               => [ 'event tags', 'метки', 'теги', 'мітки' ],
-			'events_manager_organizers'         => [ 'organizer', 'organizers', 'organiser', 'организатор', 'організатор' ],
+			'events_manager_organizers'         => [ 'organizer', 'organizers', 'organiser', 'организатор', 'організатор', '_EventOrganizerID', 'event organizer name' ],
 			'events_manager_tickets'            => [ 'tickets', 'билеты', 'квитки' ],
+			'events_manager_organizer_email'    => [ 'event_organizer_email', '_OrganizerEmail', 'event organizer email' ],
+			'events_manager_organizer_phone'    => [ 'event_organizer_phone', '_OrganizerPhone', 'event organizer phone' ],
+			'events_manager_organizer_website'  => [ 'event_organizer_website', '_OrganizerWebsite', 'event organizer website' ],
 		];
 	}
 

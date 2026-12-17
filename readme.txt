@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.26
+Stable tag: 2.3.27
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,30 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.27 =
+* New: Content Sync carries MetaSlider slideshows with the pages that show them: slides, captions, order, settings and images.
+* New: Content Sync carries Gravity Forms forms with the pages that show them (fields, confirmations, notifications). Entries are not sent.
+* New: Content Sync carries Ninja Forms forms with the pages that show them (fields, settings, actions). Submissions are not sent.
+* New: Content Sync carries Envira Gallery galleries with their images, titles, alt text, captions and links.
+* Fix: Content Sync now carries WPForms, Fluent Forms, Forminator and Everest Forms forms with the page that shows them and points the shortcode and block at the local copy. Entries are not sent.
+* Fix: Content Sync now carries Easy Accordion groups, Modula galleries and FooGallery images, and points pages at the local copies.
+* Fix: Content Sync of Site Reviews reviews now keeps the rating, author, categories and assigned pages.
+* Fix: Content Sync of Popup Maker popups points display conditions, triggers and cookies at the pages and popups on the other site.
+* Fix: Content Sync of Meta Box fields keeps all values of multi-value fields and sends the images and files of media fields.
+* Fix: Content Sync of Pods relationship, file and multi-value list fields keeps every value and points it at the local posts and files.
+* Fix: Content Sync sends Media Library files whose URLs a plugin keeps in post meta (for example Team Members photos).
+* Fix: Content Sync points post and term IDs in Navigation, Page List and WooCommerce product blocks at the copies on the other site.
+* Fix: links inside a synced navigation menu point at the local posts, categories and tags.
+* Fix: Content Sync sends and remaps images that blocks keep in their own attributes (Stackable, Otter, Ultimate Blocks and similar).
+* Fix: Content Sync sends video posters and the files of [video] and [audio] shortcodes.
+* Fix: Content Sync sends image IDs kept in term meta (PublishPress Authors avatars and similar) and points them at the local copies.
+* Fix: a product push that creates a global attribute keeps its label, type (color and image swatches) and order, and sends the swatch images.
+* Fix: images copied by Content Sync or Media Library Sync get a readable slug instead of a temporary one.
+* Fix: WPCode snippets pushed with Content Sync run on the other site right away.
+* Fix: a push of a custom post type that the other site does not have now says which post type to register there.
+* Fix: Auto Map, WP-CLI and AI agents map The Events Calendar export columns to Events Manager dates, location and organizers.
+* Fix: Content Sync of Meta Box media fields and Content Migration import no longer fail on WordPress 6.2-6.4 with PHP 7.4-8.0.
+
 = 2.3.26 =
 * New: Events Manager events and locations: export and import with their dates, time zone, location, categories, tags, ticket types and event link, saved through Events Manager so events show in its lists and calendar (custom post type import and export need PRO).
 * New: Content Sync push and pull carry Events Manager events with their dates, location and ticket types; a site without Events Manager refuses with a clear message (syncing the event post type needs PRO).
@@ -341,8 +365,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: Content Sync keeps page builder layouts stored as PHP objects in post meta.
 * Fix: Mapping templates saved through AI agents and WP-CLI no longer return an error.
 * Fix (security): SEO values received by Content Sync are cleaned like a file import.
-
-= 2.3.22 =
-* Fix: wp rsl-ie import and the AI import tools map a column named like an ACF field (for example ws_seats) to that field, as Auto Map does in the admin.
 
 Older versions: see changelog.txt in the plugin folder.

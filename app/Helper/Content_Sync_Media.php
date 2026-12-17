@@ -50,6 +50,26 @@ class Content_Sync_Media {
 			}
 		}
 
+		// 3d. Slide images of the MetaSlider slideshows the content shows (the slideshows travel with the post).
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_MetaSlider::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_MetaSlider::image_ids( $post->post_content ) as $slide_image_id ) {
+				$data = self::prepare_image_data( $slide_image_id, 'metaslider_slide' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
+		// 3e. Images of the Envira galleries the content shows (the galleries travel with the post).
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Envira_Gallery::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_Envira_Gallery::image_ids( $post->post_content ) as $envira_image_id ) {
+				$data = self::prepare_image_data( $envira_image_id, 'envira_gallery' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
 		// 3c. Images of the WP Recipe Maker recipes the content shows (the recipes travel with the post).
 		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::class ) ) {
 			foreach ( \RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::image_ids( $post->post_content ) as $recipe_image_id ) {
@@ -113,6 +133,55 @@ class Content_Sync_Media {
 		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Download_Monitor::class ) ) {
 			foreach ( \RockStarLab\ImportExport\Service\Sync_Download_Monitor::file_ids( $post_id ) as $file_id ) {
 				$data = self::prepare_image_data( $file_id, 'dlm_file' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
+		// 12. Media Library files that plugins keep as URLs in post meta (team photos, audio, PDFs):
+		// without them the URL would point at a file the other site does not have.
+		foreach ( self::get_meta_url_attachment_ids( $post_id ) as $meta_file_id ) {
+			$data = self::prepare_image_data( $meta_file_id, 'meta_url' );
+			if ( $data ) {
+				$images[] = $data;
+			}
+		}
+
+		// 13. Images and files in Meta Box media fields (image_advanced, file_advanced, single_image, ...).
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Meta_Box::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_Meta_Box::file_ids( $post_id ) as $mb_file_id ) {
+				$data = self::prepare_image_data( $mb_file_id, 'meta_box' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
+		// 14. Images and files in Pods file fields.
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Pods::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_Pods::file_ids( $post_id ) as $pods_file_id ) {
+				$data = self::prepare_image_data( $pods_file_id, 'pods' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
+		// 16. Images of a Modula gallery.
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_Modula::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_Modula::file_ids( $post_id ) as $modula_file_id ) {
+				$data = self::prepare_image_data( $modula_file_id, 'modula' );
+				if ( $data ) {
+					$images[] = $data;
+				}
+			}
+		}
+
+		// 15. Images of a FooGallery gallery.
+		if ( class_exists( \RockStarLab\ImportExport\Service\Sync_FooGallery::class ) ) {
+			foreach ( \RockStarLab\ImportExport\Service\Sync_FooGallery::file_ids( $post_id ) as $foogallery_file_id ) {
+				$data = self::prepare_image_data( $foogallery_file_id, 'foogallery' );
 				if ( $data ) {
 					$images[] = $data;
 				}
@@ -313,6 +382,32 @@ class Content_Sync_Media {
 				}
 			}
 
+			// Image IDs that block plugins keep under their own keys (Stackable imageId,
+			// blockBackgroundMediaId, ...): a background image has no <img> tag to find it by.
+			if ( ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) && 0 !== strpos( (string) $block['blockName'], 'core/' ) ) {
+				foreach ( $block['attrs'] as $key => $value ) {
+					if ( is_string( $key ) && 'mediaId' !== $key && preg_match( Content_Sync_Replacer::MEDIA_ID_ATTR, $key )
+						&& ( is_int( $value ) || ( is_string( $value ) && ctype_digit( $value ) ) ) && (int) $value > 0
+						&& 'attachment' === get_post_type( (int) $value ) ) {
+						$image_data = self::prepare_image_data( (int) $value, 'block_attr' );
+						if ( $image_data ) {
+							$images[] = $image_data;
+						}
+					}
+				}
+			}
+
+			// Images that block plugins keep as nested {id, url} objects (Ultimate Blocks slider "pics",
+			// image comparison "beforeImage"): a dynamic block has no <img> tag to find them by.
+			if ( ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) && 0 !== strpos( (string) $block['blockName'], 'core/' ) ) {
+				foreach ( self::nested_attr_media_ids( $block['attrs'] ) as $nested_id ) {
+					$image_data = self::prepare_image_data( $nested_id, 'block_attr' );
+					if ( $image_data ) {
+						$images[] = $image_data;
+					}
+				}
+			}
+
 			// Recursively check inner blocks
 			if ( ! empty( $block['innerBlocks'] ) ) {
 				$inner_images = self::extract_images_from_blocks( $block['innerBlocks'] );
@@ -321,6 +416,34 @@ class Content_Sync_Media {
 		}
 
 		return $images;
+	}
+
+	/**
+	 * Attachment IDs of nested {id, url} pairs in block attributes (not the top level, which has its own keys).
+	 * The URL must be an uploads address and the ID an attachment, so block instance IDs are left out.
+	 *
+	 * @param array $attrs Block attributes.
+	 * @param int   $depth Nesting level.
+	 * @return int[]
+	 */
+	private static function nested_attr_media_ids( array $attrs, $depth = 0 ) {
+		$ids = array();
+		if ( $depth > 6 ) {
+			return $ids;
+		}
+		foreach ( $attrs as $value ) {
+			if ( ! is_array( $value ) ) {
+				continue;
+			}
+			$id = $value['id'] ?? ( $value['ID'] ?? null );
+			if ( ( is_int( $id ) || ( is_string( $id ) && ctype_digit( $id ) ) ) && (int) $id > 0
+				&& is_string( $value['url'] ?? null ) && self::is_wordpress_uploads_url( $value['url'] )
+				&& 'attachment' === get_post_type( (int) $id ) ) {
+				$ids[] = (int) $id;
+			}
+			$ids = array_merge( $ids, self::nested_attr_media_ids( $value, $depth + 1 ) );
+		}
+		return array_values( array_unique( $ids ) );
 	}
 
 	/**
@@ -393,6 +516,26 @@ class Content_Sync_Media {
 			}
 		}
 
+		// The poster image of a video player, and files named by [video] / [audio] shortcodes.
+		if ( preg_match_all( '/<video\b[^>]*\bposter=["\']([^"\']+)["\']/i', $content, $poster_matches ) ) {
+			foreach ( $poster_matches[1] as $link ) {
+				if ( self::is_wordpress_uploads_url( $link ) ) {
+					$urls[] = $link;
+				}
+			}
+		}
+		if ( preg_match_all( '/\[(?:video|audio)\b[^\]]*\]/i', $content, $sc_matches ) ) {
+			foreach ( $sc_matches[0] as $tag ) {
+				if ( preg_match_all( '/\b(?:src|poster|mp4|m4v|webm|ogv|wmv|flv|mov|mp3|m4a|ogg|oga|wav|wma|flac)=["\']([^"\']+)["\']/i', $tag, $attr_matches ) ) {
+					foreach ( $attr_matches[1] as $link ) {
+						if ( self::is_wordpress_uploads_url( $link ) ) {
+							$urls[] = $link;
+						}
+					}
+				}
+			}
+		}
+
 		$urls = array_values( array_unique( array_filter( array_map( 'esc_url_raw', $urls ) ) ) );
 		foreach ( $urls as $url ) {
 			if ( '' === $url ) {
@@ -431,6 +574,58 @@ class Content_Sync_Media {
 		}
 
 		return $attachment_id;
+	}
+
+	/** Most uploads URLs read from the meta of one post. */
+	const META_URL_LIMIT = 30;
+
+	/**
+	 * Attachments of this site whose URLs are stored in the meta of a post, in plain or
+	 * serialized values. Meta that the other collectors read (Elementor, attachment data) and
+	 * internal meta are skipped; at most META_URL_LIMIT URLs are looked up.
+	 *
+	 * @param int $post_id Post.
+	 * @return int[]
+	 */
+	public static function get_meta_url_attachment_ids( $post_id ) {
+		$urls = array();
+		foreach ( (array) get_post_meta( (int) $post_id ) as $key => $values ) {
+			$key = (string) $key;
+			if ( 0 === strpos( $key, '_wp_' ) || 0 === strpos( $key, '_elementor' ) || 0 === strpos( $key, '_oembed' ) || 0 === strpos( $key, '_rsl_ie' ) || 0 === strpos( $key, '_transient' ) ) {
+				continue;
+			}
+			$stack = array( maybe_unserialize( is_array( $values ) ? ( $values[0] ?? '' ) : $values ) );
+			while ( $stack && count( $urls ) < self::META_URL_LIMIT ) {
+				$value = array_pop( $stack );
+				if ( is_array( $value ) || is_object( $value ) ) {
+					foreach ( (array) $value as $item ) {
+						$stack[] = $item;
+					}
+					continue;
+				}
+				if ( ! is_string( $value ) || false === strpos( $value, '/wp-content/uploads/' ) || strlen( $value ) > 100000 ) {
+					continue;
+				}
+				if ( preg_match_all( '#https?://[^\s"\'<>()\[\]]+#i', $value, $found ) ) {
+					foreach ( $found[0] as $url ) {
+						if ( self::is_wordpress_uploads_url( $url ) ) {
+							$urls[ $url ] = true;
+						}
+					}
+				}
+			}
+			if ( count( $urls ) >= self::META_URL_LIMIT ) {
+				break;
+			}
+		}
+		$ids = array();
+		foreach ( array_slice( array_keys( $urls ), 0, self::META_URL_LIMIT ) as $url ) {
+			$id = (int) self::attachment_url_to_original_postid( $url );
+			if ( $id > 0 && 'attachment' === get_post_type( $id ) ) {
+				$ids[] = $id;
+			}
+		}
+		return array_values( array_unique( $ids ) );
 	}
 
 	/**
