@@ -327,6 +327,16 @@ class Abilities_Controller {
 				}
 			);
 		}
+		$site_settings_sync = new \RockStarLab\ImportExport\Service\Site_Settings_Sync_Service();
+		foreach ( \RockStarLab\ImportExport\Abilities\Site_Settings_Sync_Catalog::definitions() as $name => $definition ) {
+			Ability_Registry::register_workflow(
+				'rsl-ie/' . $name,
+				$definition,
+				static function ( $input = [] ) use ( $site_settings_sync, $name ) {
+					return $site_settings_sync->execute( $name, (array) $input );
+				}
+			);
+		}
 	}
 
 	/**

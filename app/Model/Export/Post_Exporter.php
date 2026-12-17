@@ -24,6 +24,12 @@ class Post_Exporter extends Abstract_Exporter {
 		if ( empty( $item['ID'] ) ) {
 			return $item; // Term data was already prepared before column selection.
 		}
+		// A variation row (one row per variation) has no terms of its own: it carries its parent's.
+		$source_id    = (int) $item['ID'];
+		$is_variation = 'product_variation' === get_post_type( $source_id );
+		if ( $is_variation ) {
+			$source_id = (int) wp_get_post_parent_id( $source_id );
+		}
 		foreach ( $fields as $field ) {
 			$taxonomy = '';
 			if ( 'categories' === $field ) {
@@ -35,8 +41,11 @@ class Post_Exporter extends Abstract_Exporter {
 			} elseif ( taxonomy_exists( (string) $field ) ) {
 				$taxonomy = (string) $field;
 			}
+			if ( $is_variation && 'product_type' === $taxonomy ) {
+				continue; // Stays "variation": the importer tells variation rows by it.
+			}
 			if ( '' !== $taxonomy && taxonomy_exists( $taxonomy ) && array_key_exists( $field, $item ) ) {
-				$item[ $field ] = $this->get_portable_terms_json( (int) ( $item['ID'] ?? 0 ), $taxonomy );
+				$item[ $field ] = $this->get_portable_terms_json( $source_id, $taxonomy );
 			}
 		}
 		return $item;
@@ -933,6 +942,7 @@ class Post_Exporter extends Abstract_Exporter {
 				'product_type'       => 'variation',
 				'_product_type'      => 'variation',
 				'parent_sku'         => $parent->get_sku( 'edit' ),
+				'post_parent'        => $parent->get_id(),
 				'variations'         => '',
 				'featured_image_id'  => $image_id ? $image_id : ( $parent_item['featured_image_id'] ?? '' ),
 				'featured_image_url' => $image_id ? (string) wp_get_attachment_url( $image_id ) : ( $parent_item['featured_image_url'] ?? '' ),

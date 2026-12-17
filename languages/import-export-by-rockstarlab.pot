@@ -18295,3 +18295,239 @@ msgstr ""
 #: src/js/modules/search-replace.js
 msgid "Cancelled. Nothing was replaced."
 msgstr ""
+
+#: Site_Settings_Sync_Service.php:591
+#, php-format
+msgid "%1$d added, %2$d already there, %3$d not added"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:385
+#, php-format
+msgid "Changed on %1$s after the last settings sync (%2$s)."
+msgstr ""
+
+#: src/content-sync.js:445
+msgid "Changes (before → after)"
+msgstr ""
+
+#: src/content-sync.js:193
+msgid "Checking the settings on both sites…"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:95
+msgid "Choose push (send the settings of this site) or pull (get the settings of the other site)."
+msgstr ""
+
+#: content_sync.php:211
+msgid "Copy widgets, Customizer settings, Additional CSS and other site settings between this site and the connected site. Each chosen section replaces the same section on the receiving site. Pages and menus are matched by slug, images are copied, the site address is replaced."
+msgstr ""
+
+#: content_sync.php:228
+msgid "Customizer settings, Additional CSS and menu locations belong to the theme: they are synced only when both sites use the same theme."
+msgstr ""
+
+#: content_sync.php:214
+msgid "Direction"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:345
+#, php-format
+msgid "Image %1$s was not sent: %2$s"
+msgstr ""
+
+#: src/content-sync.js:404
+#, php-format
+msgid "Images: %1$d added, %2$d already there, %3$d not added."
+msgstr ""
+
+#: src/content-sync.js:400
+#, php-format
+msgid "Images: %1$d will be added, %2$d already there, %3$d cannot be added."
+msgstr ""
+
+#: src/content-sync.js:350
+msgid "No differences."
+msgstr ""
+
+#: src/content-sync.js:382
+msgid "Not replaced."
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:308
+#, php-format
+msgid "Not sent: the sites use different themes (%1$s → %2$s). Customizer settings, Additional CSS and menu locations belong to a theme. Activate the same theme on both sites to sync them."
+msgstr ""
+
+#: src/content-sync.js:465
+msgid "Not synced:"
+msgstr ""
+
+#: src/content-sync.js:455
+msgid "Nothing to sync in the chosen sections."
+msgstr ""
+
+#: src/content-sync.js:434
+#, php-format
+msgid "On %s now"
+msgstr ""
+
+#: src/content-sync.js:501
+msgid "Open in Jobs Log"
+msgstr ""
+
+#: content_sync.php:235
+msgid "Preview changes"
+msgstr ""
+
+#: src/content-sync.js:241
+#, php-format
+msgid "Pull from %s"
+msgstr ""
+
+#: content_sync.php:216
+msgid "Pull: get the settings of the connected site here"
+msgstr ""
+
+#: src/content-sync.js:234
+#, php-format
+msgid "Push to %s"
+msgstr ""
+
+#: content_sync.php:215
+msgid "Push: send the settings of this site to the connected site"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:766
+msgid "Reading: search engines will be asked not to index the receiving site (\"Discourage search engines\" is on in the settings that are sent). Untick Reading if the receiving site is a live site."
+msgstr ""
+
+#: content_sync.php:236
+#: src/content-sync.js:137
+msgid "Replace settings"
+msgstr ""
+
+#: src/content-sync.js:175
+#, php-format
+msgid "Replace the sections shown in the preview on %s? This cannot be undone."
+msgstr ""
+
+#: src/content-sync.js:477
+msgid "Replace these sections anyway"
+msgstr ""
+
+#: src/content-sync.js:378
+msgid "Replaced anyway."
+msgstr ""
+
+#: src/content-sync.js:197
+msgid "Replacing the settings…"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:156
+#: Site_Settings_Sync_Service.php:158
+msgid "Site settings sync stopped unexpectedly. Check the sections on both sites before repeating."
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:507
+#, php-format
+msgid "Site settings: pull from %s"
+msgstr ""
+
+#: src/content-sync.js:679
+msgid "Site settings: push or pull widgets, Customizer and other settings"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:505
+#, php-format
+msgid "Site settings: push to %s"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:920
+msgid "Syncing site settings needs an administrator who can manage options and change the theme options (manage_options and edit_theme_options). On the receiving site, the user bound to the site key needs these rights. Nothing was changed."
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:480
+#, php-format
+msgid "The other site needs Import Export by RockStarLab %s or newer to sync site settings. Update the plugin there and try again. Nothing was changed."
+msgstr ""
+
+#: src/content-sync.js:274
+msgid "The site settings could not be synced."
+msgstr ""
+
+#: src/content-sync.js:416
+#, php-format
+msgid "These sections on %s will be replaced:"
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:938
+#, php-format
+msgid "Unknown section: %1$s. Sections: %2$s."
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:680
+msgid "Unknown site settings action."
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:582
+msgid "Warning"
+msgstr ""
+
+#: src/content-sync.js:482
+msgid "Without this, the sections changed after the last sync are skipped and the other sections are synced."
+msgstr ""
+
+#: src/content-sync.js:319
+#, php-format
+msgid "and %d more"
+msgstr ""
+
+#: Site_Settings_Service.php:1344
+msgid "the file is not an image of this site."
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:719
+msgid "the image was not sent."
+msgstr ""
+
+#: Site_Settings_Sync_Service.php:345
+msgid "the other site did not accept it."
+msgstr ""
+
+#: src/js/modules/content-sync.js
+msgid "Will be skipped: changed there after the last sync (tick \"Replace these sections anyway\" to replace it)"
+msgstr ""
+
+#: app/Controller/Job_Controller.php
+msgid "A site settings sync cannot be repeated from Jobs Log. Run it again in Content Sync > Site settings, starting with a preview."
+msgstr ""
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": the value is a template of variables only, which %2$s does not have. It was not written: %2$s builds its default value."
+msgstr ""
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": the site name at the edge of the title was removed: %2$s adds it to every title itself."
+msgstr ""
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": %2$s has no variables, so these were replaced with their values at import time: %3$s."
+msgstr ""
+
+#: app/Helper/Seo_Convert.php
+#, php-format
+msgid "column \"%1$s\": these variables have no value for %2$s and were removed: %3$s."
+msgstr ""
+
+#: app/Controller/Init.php:281
+msgid "Like the plugin? Become our ambassador and earn cash ;-)"
+msgstr ""
+
+#. translators: %1$s: not used (the product type), %2$s: commission, for example 20%.
+#: app/Controller/Init.php:283
+#, php-format
+msgid "Refer new customers to our plugin and earn %2$s commission on each successful sale you refer!"
+msgstr ""

@@ -71,6 +71,7 @@ class Settings_Catalog {
 				'owner_active' => $b,
 				'site_url'     => $s,
 				'site_name'    => $s,
+				'notice'       => $s,
 			],
 			[ 'configured', 'bound', 'owner_active', 'site_url', 'site_name' ]
 		);
@@ -79,6 +80,7 @@ class Settings_Catalog {
 				'site_key'  => $s,
 				'site_url'  => $s,
 				'site_name' => $s,
+				'notice'    => $s,
 			],
 			[ 'site_key', 'site_url', 'site_name' ]
 		);
@@ -128,8 +130,8 @@ class Settings_Catalog {
 				'With api_key, test an unsaved OpenAI credential using the models endpoint. Without api_key, test the existing plugin AI resolver, which may incur provider usage. Does not save a key. Provider errors are redacted.',
 			],
 			'site-key-status'       => [ Schema_Registry::empty_input(), $status, true, false, 'Read incoming Content Sync key and owner status without creating, revealing or rebinding the key.' ],
-			'site-key-create'       => [ Schema_Registry::empty_input(), $status, false, false, 'Create an incoming Content Sync key only if absent, and bind an unbound key to the current administrator. Existing bindings are preserved. Use site-key-reveal to obtain the secret.' ],
-			'site-key-reveal'       => [ Schema_Registry::empty_input(), $secret, false, false, 'Explicit secret read: return the existing incoming Content Sync bearer key. Does not create a missing key. An unbound legacy key is bound to the current administrator. Keep the result out of logs and public messages.' ],
+			'site-key-create'       => [ Schema_Registry::empty_input(), $status, false, false, 'Create an incoming Content Sync key only if absent, and bind an unbound key to the current administrator. An existing binding is kept, unless its owner has rights the current administrator lacks: then it moves to the current administrator (notice says so), or, when each has rights the other lacks, the call fails with rsl_ie_sync_key_bound_elsewhere (403). Use site-key-reveal to obtain the secret.' ],
+			'site-key-reveal'       => [ Schema_Registry::empty_input(), $secret, false, false, 'Explicit secret read: return the existing incoming Content Sync bearer key. Does not create a missing key. An unbound legacy key is bound to the current administrator; a binding whose owner has rights the reader lacks moves to the reader, or fails with rsl_ie_sync_key_bound_elsewhere when each has rights the other lacks. Keep the result out of logs and public messages.' ],
 			'site-key-rotate'       => [ Schema_Registry::empty_input(), $secret, false, true, 'Replace the incoming Content Sync key and bind it to the current administrator. All peers using the old key must be updated. Returns the new secret; do not blindly retry or publish the result.' ],
 			'connection-key-rotate' => [
 				Workflow_Schemas::object( [ 'site_id' => Workflow_Schemas::integer( 1 ) ], [ 'site_id' ] ),

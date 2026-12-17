@@ -119,6 +119,11 @@ class Content_Sync_API_Controller {
 					'methods'  => 'POST',
 					'callback' => array( $this, 'check_conflicts' ),
 				),
+				// Site settings push/pull (T-067).
+				'/site-settings'      => array(
+					'methods'  => 'POST',
+					'callback' => array( $this, 'site_settings' ),
+				),
 			);
 
 			foreach ( $routes as $route => $config ) {
@@ -173,6 +178,28 @@ class Content_Sync_API_Controller {
 					// Lets the connecting site notice it reached itself through another address.
 					'site_identity'  => \RockStarLab\ImportExport\Helper\Sync_Origin::site_identity(),
 				),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Site settings sync endpoint (T-067): send this site's settings (pull of the other site), or
+	 * preview / apply settings it sends (push). Runs as the administrator bound to the site key.
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public function site_settings( $request ) {
+		$params = $request->get_json_params();
+		$result = ( new \RockStarLab\ImportExport\Service\Site_Settings_Sync_Service() )->handle_peer( is_array( $params ) ? $params : array() );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return new \WP_REST_Response(
+			array(
+				'success' => true,
+				'data'    => $result,
 			),
 			200
 		);
@@ -807,6 +834,8 @@ class Content_Sync_API_Controller {
 		}
 
 		\RockStarLab\ImportExport\Service\Sync_Easy_Digital_Downloads::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
+		\RockStarLab\ImportExport\Service\Sync_Seriously_Simple_Podcasting::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
+		\RockStarLab\ImportExport\Service\Sync_Download_Monitor::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
 		\RockStarLab\ImportExport\Service\Sync_BbPress::fix_received( (array) $source_to_local_map );
 
 		foreach ( array_unique( $product_post_ids ) as $product_post_id ) {
@@ -1269,6 +1298,7 @@ class Content_Sync_API_Controller {
 		$posts = get_posts(
 			array(
 				'post_type'      => ( $post_type && 'any' !== $post_type ? $post_type : \RockStarLab\ImportExport\Abilities\Sync_Peer_Policy::browsable_types() ),
+				'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 				'post_status'    => 'any',
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
@@ -1456,6 +1486,7 @@ class Content_Sync_API_Controller {
 				array(
 					'name'                   => $post_name,
 					'post_type'              => $post_type,
+					'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 					'post_status'            => 'any',
 					'posts_per_page'         => 2,
 					'fields'                 => 'ids',
@@ -3055,6 +3086,7 @@ class Content_Sync_API_Controller {
 			$matched_posts = get_posts(
 				array(
 					'post_type'              => $post_type,
+					'tribe_suppress_query_filters' => true, // The Events Calendar ignores meta_query/name lookups otherwise.
 					'post_status'            => 'any',
 					'title'                  => sanitize_text_field( (string) $post_info['title'] ),
 					'posts_per_page'         => 1,

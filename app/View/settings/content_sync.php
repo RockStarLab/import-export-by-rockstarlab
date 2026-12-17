@@ -196,3 +196,44 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	</div>
 </div>
+
+<!-- Site settings push/pull (T-067) -->
+<div id="rsl-ie-site-settings-sync-modal" class="rsl-ie-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="rsl-ie-ss-sync-title">
+	<div class="rsl-ie-modal-content">
+		<div class="rsl-ie-modal-header">
+			<h2 id="rsl-ie-ss-sync-title"><?php esc_html_e( 'Site settings', 'import-export-by-rockstarlab' ); ?>: <span class="rsl-ie-ss-sync-site"></span></h2>
+			<button type="button" class="rsl-ie-modal-close" aria-label="<?php esc_attr_e( 'Close', 'import-export-by-rockstarlab' ); ?>">
+				<span class="dashicons dashicons-no"></span>
+			</button>
+		</div>
+		<div class="rsl-ie-modal-body">
+			<p class="description">
+				<?php esc_html_e( 'Copy widgets, Customizer settings, Additional CSS and other site settings between this site and the connected site. Each chosen section replaces the same section on the receiving site. Pages and menus are matched by slug, images are copied, the site address is replaced.', 'import-export-by-rockstarlab' ); ?>
+			</p>
+			<fieldset class="rsl-ie-ss-sync-direction">
+				<legend><strong><?php esc_html_e( 'Direction', 'import-export-by-rockstarlab' ); ?></strong></legend>
+				<label><input type="radio" name="rsl_ie_ss_direction" value="push" checked /> <?php esc_html_e( 'Push: send the settings of this site to the connected site', 'import-export-by-rockstarlab' ); ?></label><br />
+				<label><input type="radio" name="rsl_ie_ss_direction" value="pull" /> <?php esc_html_e( 'Pull: get the settings of the connected site here', 'import-export-by-rockstarlab' ); ?></label>
+			</fieldset>
+			<fieldset class="rsl-ie-ss-sync-sections">
+				<legend><strong><?php esc_html_e( 'Sections', 'import-export-by-rockstarlab' ); ?></strong></legend>
+				<?php
+				$rsl_ie_ss_labels = \RockStarLab\ImportExport\Service\Site_Settings_Service::labels();
+				// Reading (search engine visibility), site title and permalinks usually differ between staging and live: off by default.
+				$rsl_ie_ss_off = array( 'site_identity', 'reading', 'permalinks' );
+				foreach ( \RockStarLab\ImportExport\Service\Site_Settings_Service::screen_order() as $rsl_ie_ss_key ) :
+					?>
+					<label class="rsl-ie-ss-sync-section"><input type="checkbox" name="rsl_ie_ss_sections[]" value="<?php echo esc_attr( $rsl_ie_ss_key ); ?>" <?php checked( ! in_array( $rsl_ie_ss_key, $rsl_ie_ss_off, true ) ); ?> /> <?php echo esc_html( $rsl_ie_ss_labels[ $rsl_ie_ss_key ] ); ?></label><br />
+				<?php endforeach; ?>
+				<p class="description"><?php esc_html_e( 'Customizer settings, Additional CSS and menu locations belong to the theme: they are synced only when both sites use the same theme.', 'import-export-by-rockstarlab' ); ?></p>
+			</fieldset>
+			<div class="rsl-ie-ss-sync-notice" style="display: none;" aria-live="polite"></div>
+			<div class="rsl-ie-ss-sync-preview" style="display: none;"></div>
+		</div>
+		<div class="rsl-ie-modal-footer">
+			<button type="button" class="button button-secondary rsl-ie-modal-close"><?php esc_html_e( 'Close', 'import-export-by-rockstarlab' ); ?></button>
+			<button type="button" class="button button-secondary" id="rsl-ie-ss-sync-preview-btn"><?php esc_html_e( 'Preview changes', 'import-export-by-rockstarlab' ); ?></button>
+			<button type="button" class="button button-primary" id="rsl-ie-ss-sync-run-btn" disabled><?php esc_html_e( 'Replace settings', 'import-export-by-rockstarlab' ); ?></button>
+		</div>
+	</div>
+</div>

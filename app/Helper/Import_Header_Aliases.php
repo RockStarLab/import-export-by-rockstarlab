@@ -5,7 +5,7 @@
  * Auto Map in the admin (import.js reads it from rslIeData.headerAliases), WP-CLI
  * `wp rsl-ie import` and the AI ability import-prepare all match file columns to import
  * fields with this table, so a file from another system (WooCommerce, WP All Export,
- * Shopify, Google Merchant, RSS, Strapi...) maps the same way everywhere.
+ * Shopify, Google Merchant, RSS, Strapi, WebToffee, Store Exporter...) maps the same way everywhere.
  *
  * @package RockStarLab\ImportExport\Helper
  */
@@ -33,8 +33,11 @@ class Import_Header_Aliases {
 	 * Aliases that lose to any other column of the file aiming at the same field:
 	 * a "Permalink" (a full address) fills the slug only when there is no "Slug" column, and a
 	 * "Parent" (an ID of the other site) fills the parent only when there is no "Parent Slug".
+	 * Store Exporter writes the country and state of an order twice: by name ("Billing: Country",
+	 * "United States (US)") and by code ("Billing: Country (prefix)", "US"); the code wins.
+	 * A "Description" column is the content only when no "Content" / "content:encoded" column fills it.
 	 */
-	const WEAK = [ 'permalink', 'parent' ];
+	const WEAK = [ 'permalink', 'parent', 'billing: country', 'billing: state', 'shipping: country', 'shipping: state', 'description' ];
 
 	/**
 	 * Target field => column names (lowercase, without record prefix). The first field
@@ -44,23 +47,25 @@ class Import_Header_Aliases {
 	 */
 	public static function headers() {
 		return [
-			'post_title'             => [ 'name', 'title', 'product name', 'product title', 'post title', 'page title', 'title.rendered', 'g:title' ],
+			// "Event name", "Название"...: event spreadsheets (Events Manager, T-098).
+			'post_title'             => [ 'name', 'title', 'product name', 'product title', 'post title', 'page title', 'title.rendered', 'g:title', 'event name', 'event title', 'название', 'название события', 'назва', 'назва події' ],
 			// "wp:.." columns come from WordPress export (WXR) files.
 			'post_name'              => [ 'slug', 'handle', 'wp:post_name', 'permalink' ],
 			'file_url'               => [ 'wp:attachment_url' ],
 			// "html" is the column of Ghost exports, "text" of Tilda feeds.
-			'post_content'           => [ 'body (html)', 'body', 'content', 'html', 'text', 'content:encoded', 'content.rendered', 'g:description' ],
+			'post_content'           => [ 'body (html)', 'body', 'content', 'html', 'text', 'content:encoded', 'content.rendered', 'g:description', 'description' ],
 			'post_date'              => [ 'date', 'published_at', 'published at', 'publish date', 'publishedat', 'wp:post_date' ],
 			'post_date_gmt'          => [ 'wp:post_date_gmt' ],
-			'comment_status'         => [ 'wp:comment_status', __( 'allow customer reviews?', 'import-export-by-rockstarlab' ), 'allow customer reviews?' ],
+			'comment_status'         => [ 'wp:comment_status', __( 'allow customer reviews?', 'import-export-by-rockstarlab' ), 'allow customer reviews?', 'enable reviews' ],
 			'ping_status'            => [ 'wp:ping_status' ],
 			'post_password'          => [ 'wp:post_password' ],
 			'is_sticky'              => [ 'wp:is_sticky' ],
 			'post_modified'          => [ 'post modified date', 'modified date', 'modified', 'last modified', 'updated at', 'updatedat', 'date modified' ],
 			'post_excerpt'           => [ 'excerpt', 'descr', 'custom_excerpt', 'custom excerpt', 'excerpt:encoded', 'excerpt.rendered' ],
-			'product_cat'            => [ 'categories', 'category', 'product categories', 'product category', 'category_names', 'category names', 'g:product_type' ],
-			'product_tag'            => [ 'tags', 'tag', 'product tags', 'tag_names', 'tag names' ],
-			'product_brand'          => [ 'brands', 'brand', 'product brand' ],
+			// "tax:<taxonomy>" columns come from WebToffee exports.
+			'product_cat'            => [ 'categories', 'category', 'product categories', 'product category', 'category_names', 'category names', 'g:product_type', 'tax:product_cat' ],
+			'product_tag'            => [ 'tags', 'tag', 'product tags', 'tag_names', 'tag names', 'tax:product_tag' ],
+			'product_brand'          => [ 'brands', 'brand', 'product brand', 'product brands', 'tax:product_brand' ],
 			'product_url'            => [ 'external url', 'product url' ],
 			'button_text'            => [ 'button text' ],
 			'featured_image_url'     => [ 'photo', 'feature_image', 'feature image', 'image src', 'image url', 'featured image', 'featured image url', 'image.url', 'thumbnail.url', 'image_link' ],
@@ -71,7 +76,7 @@ class Import_Header_Aliases {
 			'author_email'           => [ 'author.email' ],
 			'post_author'            => [ 'author id' ],
 			'author_login'           => [ 'author username', 'author login', 'author.login', 'author.username', 'dc:creator' ],
-			'sku'                    => [ 'sku', 'variant sku', 'g:id' ],
+			'sku'                    => [ 'sku', 'variant sku', 'g:id', 'product sku' ],
 			'global_unique_id'       => [ 'gtin', 'barcode', 'ean', 'upc', 'isbn', 'gtin, upc, ean, or isbn', 'global unique id', 'variant barcode' ],
 			'regular_price'          => [ 'variant price', 'price' ],
 			'stock_quantity'         => [ 'stock', 'qty', 'quantity', 'stock quantity', 'inventory', 'variant inventory qty' ],
@@ -86,33 +91,99 @@ class Import_Header_Aliases {
 			'parent_sku'             => [ 'parent' ],
 			// A parent named by its slug: the parent field of posts and pages takes a slug as well as an ID.
 			'post_parent'            => [ 'parent slug', 'wp:post_parent', 'parent' ],
-			'post_status'            => [ 'published', 'status', 'post status', 'wp:status' ],
-			'product_type'           => [ 'type', 'product type' ],
+			'post_status'            => [ 'published', 'status', 'post status', 'wp:status', 'product status' ],
+			'product_type'           => [ 'type', 'product type', 'tax:product_type' ],
 			'tax_status'             => [ 'tax status' ],
 			'stock_status'           => [ __( 'in stock?', 'import-export-by-rockstarlab' ), 'in stock?', 'availability', 'stock status' ],
 			'sold_individually'      => [ __( 'sold individually?', 'import-export-by-rockstarlab' ), 'sold individually?' ],
 			'purchase_note'          => [ 'purchase note' ],
-			'menu_order'             => [ 'position', 'wp:menu_order', 'order', 'menu order' ],
+			'menu_order'             => [ 'position', 'wp:menu_order', 'order', 'menu order', 'sort order' ],
 			'_wp_page_template'      => [ 'template' ],
 			'low_stock_amount'       => [ 'low stock amount' ],
 			'date_on_sale_from'      => [ 'date sale price starts', 'sale_price_dates_from' ],
 			'date_on_sale_to'        => [ 'date sale price ends', 'sale_price_dates_to' ],
 			// Customer spreadsheets (CRM, mailing tools, other shops); localized headers of the same columns.
-			'billing_address_1'      => [ _x( 'Address', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'address', 'address 1', 'address1', 'address line 1', 'street', 'street address' ],
-			'billing_address_2'      => [ 'address 2', 'address2', 'address line 2', 'apartment', 'suite' ],
-			'billing_city'           => [ 'city', 'town' ],
-			'billing_state'          => [ 'state', 'province', 'region', 'county' ],
-			'billing_postcode'       => [ _x( 'ZIP', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'zip', 'zip code', 'postcode', 'postal code' ],
-			'billing_country'        => [ 'country' ],
-			'billing_phone'          => [ 'phone', 'phone number', 'telephone' ],
-			'billing_company'        => [ 'company' ],
-			'date_created'           => [ _x( 'Customer since', 'spreadsheet column header', 'import-export-by-rockstarlab' ), _x( 'Registration date', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'customer since', 'registered', 'date registered', 'registration date' ],
+			'billing_address_1'      => [ _x( 'Address', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'address', 'address 1', 'address1', 'address line 1', 'street', 'street address', 'billing: street address 1', 'customer billing address: address line 1' ],
+			'billing_address_2'      => [ 'address 2', 'address2', 'address line 2', 'apartment', 'suite', 'billing: street address 2', 'customer billing address: address line 2' ],
+			'billing_city'           => [ 'city', 'town', 'customer billing address: city' ],
+			'billing_state'          => [ 'state', 'province', 'region', 'county', 'billing: state (prefix)', 'customer billing address: state / county' ],
+			'billing_postcode'       => [ _x( 'ZIP', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'zip', 'zip code', 'postcode', 'postal code', 'billing: zip code', 'customer billing address: postcode / zip' ],
+			'billing_country'        => [ 'country', 'billing: country (prefix)', 'customer billing address: country / region' ],
+			'billing_phone'          => [ 'phone', 'phone number', 'telephone', 'billing: phone number', 'customer billing address: phone' ],
+			'billing_company'        => [ 'company', 'customer billing address: company' ],
+			'date_created'           => [ _x( 'Customer since', 'spreadsheet column header', 'import-export-by-rockstarlab' ), _x( 'Registration date', 'spreadsheet column header', 'import-export-by-rockstarlab' ), 'customer since', 'registered', 'date registered', 'registration date', 'user_registered' ],
+			// Orders of WebToffee ("status", "date_completed"...) and Store Exporter ("Payment Gateway", "Billing: ...").
+			'order_status'           => [ 'status' ],
+			'completed_date'         => [ 'date_completed' ],
+			'date_modified'          => [ 'order modified date' ],
+			'currency'               => [ 'order_currency', 'order currency' ],
+			'shipping_tax'           => [ 'shipping_tax_total', 'shipping tax total' ],
+			'total_tax'              => [ 'tax_total', 'order total tax' ],
+			'payment_method'         => [ 'payment gateway id' ],
+			'payment_method_title'   => [ 'payment gateway' ],
+			'customer_ip_address'    => [ 'checkout ip address' ],
+			'customer_user_agent'    => [ 'checkout browser agent' ],
+			'customer_note'          => [ 'customer message' ],
+			// Customers: WebToffee user columns, Store Exporter "Customer billing address: ..." columns.
+			'email'                  => [ 'e-mail', 'user_email' ],
+			'user_email'             => [ 'e-mail' ],
+			'username'               => [ 'user_login' ],
+			'user_login'             => [ 'username' ],
+			'role'                   => [ 'user role' ],
+			'user_url'               => [ 'website' ],
+			'description'            => [ 'biographical info' ],
+			'order_count'            => [ 'orders' ],
+			'total_spent'            => [ 'money spent' ],
+			'billing_first_name'     => [ 'customer billing address: first name' ],
+			'billing_last_name'      => [ 'customer billing address: last name' ],
+			'billing_email'          => [ 'billing: e-mail address', 'customer billing address: email address' ],
+			'shipping_first_name'    => [ 'customer shipping address: first name' ],
+			'shipping_last_name'     => [ 'customer shipping address: last name' ],
+			'shipping_company'       => [ 'customer shipping address: company' ],
+			'shipping_address_1'     => [ 'shipping: street address 1', 'customer shipping address: address line 1' ],
+			'shipping_address_2'     => [ 'shipping: street address 2', 'customer shipping address: address line 2' ],
+			'shipping_city'          => [ 'customer shipping address: city' ],
+			'shipping_state'         => [ 'shipping: state (prefix)', 'customer shipping address: state / county' ],
+			'shipping_postcode'      => [ 'shipping: zip code', 'customer shipping address: postcode / zip' ],
+			'shipping_country'       => [ 'shipping: country (prefix)', 'customer shipping address: country / region' ],
+			'shipping_phone'         => [ 'customer shipping address: phone' ],
 			// Category and term spreadsheets.
 			'merge_into'             => [ 'merge into', 'merge with', 'replace with' ],
 			'move_to_taxonomy'       => [ 'move to taxonomy', 'move to', 'new taxonomy', 'change taxonomy' ],
 			'parent_slug'            => [ 'parent slug', 'parent category', 'parent name' ],
 			'image_url'              => [ 'image', 'thumbnail', 'category image', 'image url', 'image src' ],
-		] + self::seo_plugin_headers();
+		] + self::seo_plugin_headers() + self::events_manager_headers();
+	}
+
+	/**
+	 * Event spreadsheets for Events Manager (see Events_Manager_Fields): start and end, location
+	 * and its address, in English, Russian and Ukrainian. A synonym that other content types use
+	 * too ("address", "city") goes to the event field only when that field exists on the import
+	 * screen, that is when events of Events Manager are imported.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function events_manager_headers() {
+		return [
+			'events_manager_start'              => [ 'start', 'start date', 'start time', 'start date and time', 'start datetime', 'starts', 'event start', 'event start date', 'date start', 'begin', 'from', '_event_start_local', 'event_start', 'начало', 'дата начала', 'дата и время начала', 'початок', 'дата початку', 'дата і час початку' ],
+			'events_manager_end'                => [ 'end', 'end date', 'end time', 'end date and time', 'end datetime', 'ends', 'event end', 'event end date', 'date end', 'finish', 'until', '_event_end_local', 'event_end', 'конец', 'окончание', 'дата окончания', 'дата конца', 'дата и время окончания', 'кінець', 'дата закінчення', 'дата кінця', 'дата і час закінчення' ],
+			'events_manager_all_day'            => [ 'all day', 'all-day', 'all day event', 'весь день', 'цілий день' ],
+			'events_manager_timezone'           => [ 'timezone', 'time zone', 'event timezone', 'часовой пояс', 'часовий пояс' ],
+			'events_manager_location'           => [ 'location', 'location name', 'venue', 'venue name', 'place', 'место', 'место проведения', 'площадка', 'місце', 'місце проведення', 'майданчик' ],
+			'events_manager_location_address'   => [ 'address', 'location address', 'venue address', 'street', 'адрес', 'адреса' ],
+			'events_manager_location_town'      => [ 'city', 'town', 'location city', 'venue city', 'город', 'місто' ],
+			'events_manager_location_state'     => [ 'state', 'province', 'location state', 'venue state' ],
+			'events_manager_location_postcode'  => [ 'zip', 'zip code', 'postcode', 'postal code', 'индекс', 'індекс' ],
+			'events_manager_location_region'    => [ 'region', 'регион', 'регіон' ],
+			'events_manager_location_country'   => [ 'country', 'location country', 'venue country', 'страна', 'країна' ],
+			'events_manager_location_latitude'  => [ 'lat', 'latitude', 'широта' ],
+			'events_manager_location_longitude' => [ 'lng', 'lon', 'long', 'longitude', 'долгота', 'довгота' ],
+			'events_manager_url'                => [ 'event url', 'event link', 'online link', 'ссылка', 'посилання' ],
+			'events_manager_categories'         => [ 'event categories', 'event category', 'категория', 'категории', 'категорія', 'категорії' ],
+			'events_manager_tags'               => [ 'event tags', 'метки', 'теги', 'мітки' ],
+			'events_manager_organizers'         => [ 'organizer', 'organizers', 'organiser', 'организатор', 'організатор' ],
+			'events_manager_tickets'            => [ 'tickets', 'билеты', 'квитки' ],
+		];
 	}
 
 	/**
@@ -163,15 +234,41 @@ class Import_Header_Aliases {
 	 */
 	public static function product_headers() {
 		return [
-			'post_content'      => [ 'description' ],
-			'post_excerpt'      => [ 'short description' ],
-			'featured'          => [ 'is featured?', 'featured' ],
-			'visibility'        => [ 'visibility in catalog', 'catalog visibility' ],
-			'backorders'        => [ 'backorders allowed?' ],
-			'sale_price'        => [ 'sale price' ],
-			'regular_price'     => [ 'regular price' ],
-			'tax_class'         => [ 'tax class' ],
-			'shipping_class'    => [ 'shipping class' ],
+			'post_content'                       => [ 'description' ],
+			'post_excerpt'                       => [ 'short description' ],
+			'featured'                           => [ 'is featured?', 'featured' ],
+			'visibility'                         => [ 'visibility in catalog', 'catalog visibility' ],
+			'backorders'                         => [ 'backorders allowed?', 'allow backorders' ],
+			'sale_price'                         => [ 'sale price' ],
+			'regular_price'                      => [ 'regular price' ],
+			'tax_class'                          => [ 'tax class' ],
+			'shipping_class'                     => [ 'shipping class', 'product shipping classes', 'tax:product_shipping_class' ],
+			// Product meta keys as WP All Export writes custom fields.
+			'average_rating'                     => [ '_wc_average_rating' ],
+			'review_count'                       => [ '_wc_review_count' ],
+			'cogs_value'                         => [ '_cogs_total_value' ],
+			// Yoast SEO columns of Store Exporter (the fields exist while Yoast SEO is active): the admin names
+			// the fields yoast_wpseo_*, WP-CLI and import-prepare _yoast_wpseo_*.
+			'_yoast_wpseo_title'                 => [ 'wordpress seo - seo title' ],
+			'yoast_wpseo_title'                  => [ 'wordpress seo - seo title' ],
+			'_yoast_wpseo_metadesc'              => [ 'wordpress seo - meta description' ],
+			'yoast_wpseo_metadesc'               => [ 'wordpress seo - meta description' ],
+			'_yoast_wpseo_focuskw'               => [ 'wordpress seo - focus keyword' ],
+			'yoast_wpseo_focuskw'                => [ 'wordpress seo - focus keyword' ],
+			'_yoast_wpseo_canonical'             => [ 'wordpress seo - canonical url' ],
+			'yoast_wpseo_canonical'              => [ 'wordpress seo - canonical url' ],
+			'_yoast_wpseo_opengraph-title'       => [ 'wordpress seo - facebook title' ],
+			'yoast_wpseo_opengraph-title'        => [ 'wordpress seo - facebook title' ],
+			'_yoast_wpseo_opengraph-description' => [ 'wordpress seo - facebook description' ],
+			'yoast_wpseo_opengraph-description'  => [ 'wordpress seo - facebook description' ],
+			'_yoast_wpseo_opengraph-image'       => [ 'wordpress seo - facebook image' ],
+			'yoast_wpseo_opengraph-image'        => [ 'wordpress seo - facebook image' ],
+			'_yoast_wpseo_twitter-title'         => [ 'wordpress seo - twitter title' ],
+			'yoast_wpseo_twitter-title'          => [ 'wordpress seo - twitter title' ],
+			'_yoast_wpseo_twitter-description'   => [ 'wordpress seo - twitter description' ],
+			'yoast_wpseo_twitter-description'    => [ 'wordpress seo - twitter description' ],
+			'_yoast_wpseo_twitter-image'         => [ 'wordpress seo - twitter image' ],
+			'yoast_wpseo_twitter-image'          => [ 'wordpress seo - twitter image' ],
 		];
 	}
 
@@ -277,6 +374,10 @@ class Import_Header_Aliases {
 	public static function pattern_target( $normalized ) {
 		if ( preg_match( '/^attribute (\d+) (name|value\(s\)|visible|global)$/', $normalized, $m ) ) {
 			return 'attribute_' . $m[1] . '_' . ( 'value(s)' === $m[2] ? 'values' : $m[2] );
+		}
+		// Our own "One row per variation" export: option1_name / option1_value.
+		if ( preg_match( '/^option(\d+)_(name|value)$/', $normalized, $m ) ) {
+			return 'attribute_' . $m[1] . '_' . ( 'value' === $m[2] ? 'values' : 'name' );
 		}
 		if ( preg_match( '/^download (\d+) (name|url)$/', $normalized, $m ) ) {
 			return 'download_' . $m[1] . '_' . $m[2];

@@ -8891,6 +8891,19 @@ const ImportModule = {
 					const $targetField = targetByName.get( sourceFieldLower );
 					if ( ! $targetField || ! $targetField.length ) return;
 					if ( $targetField.hasClass( 'has-mapping' ) ) return;
+					// "_sku", "_regular_price", "_stock" of a WP All Export file: the
+					// site's raw meta key of that name must not take them from the field
+					// without the underscore (sku, regular_price; _stock is the stock
+					// quantity, mapped by the synonym in PASS 1.5).
+					if (
+						'meta' === $targetField.data( 'field-type' ) &&
+						/^_/.test( sourceFieldLower ) &&
+						( targetByName.has(
+							sourceFieldLower.replace( /^_+/, '' )
+						) ||
+							'_stock' === sourceFieldLower )
+					)
+						return;
 
 					// Mark mapping on target (UI indicator).
 					$targetField.find( '.rsl-ie-mapped-source' ).remove();
@@ -9050,6 +9063,13 @@ const ImportModule = {
 							: attributeMatch[ 2 ]
 					}`;
 				}
+				// Our own "One row per variation" export: option1_name / option1_value.
+				const optionMatch = name.match( /^option(\d+)_(name|value)$/ );
+				if ( optionMatch ) {
+					return `attribute_${ optionMatch[ 1 ] }_${
+						'value' === optionMatch[ 2 ] ? 'values' : 'name'
+					}`;
+				}
 				const downloadMatch = name.match(
 					/^download (\d+) (name|url)$/
 				);
@@ -9091,6 +9111,10 @@ const ImportModule = {
 					.replace( /^_+|_+$/g, '' );
 				if ( snake && 'post_type' !== snake ) {
 					targets.push( snake );
+					// "_stock": the synonym of "stock".
+					if ( /^_/.test( stripped ) ) {
+						targets.push( ...( aliasLookup.get( snake ) || [] ) );
+					}
 				}
 				return targets;
 			};
@@ -9327,6 +9351,10 @@ const ImportModule = {
 					const targetFieldData = $targetField.data( 'target-field' );
 
 					if ( ! targetFieldData ) return;
+
+					// The ID of another site ("Product ID", "Order ID") is never
+					// matched to the ID field by its label; an "ID" column maps in PASS 1.
+					if ( 'id' === targetFieldData.toLowerCase() ) return;
 
 					// Skip already mapped target fields
 					if ( $targetField.hasClass( 'has-mapping' ) ) return;

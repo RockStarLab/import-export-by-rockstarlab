@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.24
+Stable tag: 2.3.26
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,33 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.26 =
+* New: Events Manager events and locations: export and import with their dates, time zone, location, categories, tags, ticket types and event link, saved through Events Manager so events show in its lists and calendar (custom post type import and export need PRO).
+* New: Content Sync push and pull carry Events Manager events with their dates, location and ticket types; a site without Events Manager refuses with a clear message (syncing the event post type needs PRO).
+* Improved: Export date filters can be relative: today, yesterday, start or end of this or last week or month, N days ago, or your own words like "first monday of this month". Saved jobs and schedules count the dates anew at every run in the site time zone.
+* Improved: Auto Map, WP-CLI and AI import recognize the columns of WebToffee, Store Exporter and WP All Export files (products, orders, customers, users), and our own option1_name / option1_value variation columns.
+* Improved: The import Status column understands Pending Review, live, hidden, Russian and Ukrainian status words and the status names of the site language.
+* Fix (security): Notification webhooks check every address of the webhook host when saving and again at every send, and pin the request to the checked address, so a DNS change cannot reach an internal network.
+* Fix: Auto Map no longer maps Product ID or Order ID columns of other tools to ID, so a Store Exporter order file no longer overwrites the order with the same ID by default.
+* Fix: Post import with key title or slug no longer updates a post only because the file's ID equals the source ID of an earlier import; a file from another tool creates a new post. Re-imports from the same site and migrations still find their posts.
+* Fix: Comment import no longer skips comments from a new site as "already exist" when comments with the same IDs were imported earlier from another site.
+* Fix: Media import accepts the file in a file_url, file_path, url or path column, not only file.
+* Fix: Export with one row per variation fills the parent product ID and the parent's categories and tags on variation rows, so the file can be imported back.
+* Fix: Auto Map sends a Description column to the post content.
+* Fix: WP-CLI export refuses fields that do not belong to the chosen post type instead of writing an empty column.
+* Fix: With The Events Calendar active, Content Sync and import no longer overwrite the first event of the target site with every pushed event; venues and organizers are sent with their details and found or created on the other site.
+* Fix: Content Sync of Seriously Simple Podcasting episodes carries the audio file and points the player and the feed at the local copy; audio on external podcast hosts keeps its address.
+* Fix: Content Sync of Download Monitor downloads carries their versions and files, so the download link works on the other site; versions made on the target are kept and download counts stay on each site.
+
+= 2.3.25 =
+* New: Content Sync > Site settings: push or pull widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings between connected sites, with a preview and protection of settings changed on the other site. Also in WP-CLI (wp rsl-ie site-settings-sync) and AI abilities. Both sites need 2.3.25 or newer.
+* Fix: Site settings file import now points the site logo at the imported image.
+* Fix (security): A Content Sync key opened by an administrator with fewer rights (for example a multisite subsite admin, or an admin without unfiltered_html) now works with that administrator's rights. If such an administrator opened your key before this update, regenerate the key.
+* Fix (security): Pushing or importing Customizer settings and widgets no longer removes this site's API keys, tokens and licences; the preview lists the settings that will be removed.
+* Fix: Product templates from WP All Import now map the product image, so imported products get their images.
+* Improved: Moving Yoast SEO, Rank Math, AIOSEO or SEOPress titles and descriptions to The SEO Framework no longer leaves variables such as %%title%% %%sep%% %%sitename%% on the page.
+* Fix: Canonical and image URLs of All in One SEO, SEOPress and The SEO Framework on a domain that has no DNS yet (a new site or a staging copy) are no longer refused.
+
 = 2.3.24 =
 * New: Site settings file: export and import widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings in one file, with a preview of what changes and a dry run. Also in WP-CLI and AI abilities.
 * New: Tools > Search & Replace: find and replace text in the database of the site (for example the old address after a domain or https move), always with a dry run first; serialized data and page builder JSON stay valid. Also wp rsl-ie search-replace.
@@ -317,28 +344,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 = 2.3.22 =
 * Fix: wp rsl-ie import and the AI import tools map a column named like an ACF field (for example ws_seats) to that field, as Auto Map does in the admin.
-
-= 2.3.21 =
-* New: Dry run on import step 5: see how many records would be created, updated, skipped or fail, with row errors, before anything is written.
-* New: Backup before import: one checkbox on step 5 makes an UpdraftPlus backup (database, plus uploads when the import loads media) before the first row.
-* New: Import history on the post, page and product screen: which import or sync changed the record and when.
-* New: Transfer settings: download mapping templates, schedules, triggers, notifications and servers as one file and load it on another site with a preview. No passwords or tokens in the file; schedules arrive paused.
-* New: Links in Content export can list images in post content.
-* Improved: CLI and AI agents: one column alias table (WooCommerce, WP All Export, Google Merchant, Strapi), nested JSON, .tsv/.txt/.atom files, clearer errors, media errors in job results.
-* Improved: Content Sync: drafts sync without duplicates, a page without a synced parent lands under the page with the same path.
-* Improved: Numbers with a decimal comma or thousands separators are read by the store's decimal separator.
-* Fix: Product export with attribute columns fills the non-variation attributes on variation rows.
-* Fix: CLI table import without --if-exists skips existing rows, as documented.
-* Fix: Editing a running recurring schedule no longer asks for a future start date.
-* Fix: Sync and export buttons are hidden from users who cannot manage options.
-* Fix: Security hardening of imports: protected plugin fields, safe media download, safer AI mapping.
-* Fix: Content Sync list of a connected site shows posts of a plugin type without an admin screen, such as Contact Form 7 forms.
-* Fix: wp rsl-ie export --type=woo_order --status=completed,processing filters orders by status.
-
-= 2.3.20 =
-* New: XLSX export makes web addresses (permalinks, image URLs) clickable links in Excel.
-* Fix: Product export now fills "Category Names" and "Tag Names" with product categories and tags; variation rows show their product's.
-* Fix: WP-CLI export passes field_functions and custom_fields given in --options.
-* Improved: WP-CLI import --dry-run lists the columns that match no field.
 
 Older versions: see changelog.txt in the plugin folder.

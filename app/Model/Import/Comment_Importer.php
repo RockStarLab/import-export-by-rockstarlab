@@ -611,7 +611,9 @@ class Comment_Importer extends Abstract_Importer {
 				'status'     => 'any',
 				'meta_key'   => self::SOURCE_ID_META_KEY, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Targeted lookup by importer-specific meta key.
 				'meta_value' => (string) $source_comment_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Targeted lookup by importer-specific meta key.
-			)
+				// Source IDs of two sites overlap: only a comment on the same post is the same comment.
+				'post_id'    => absint( $post_id ),
+			]
 		);
 
 		if ( ! empty( $comment_ids[0] ) ) {

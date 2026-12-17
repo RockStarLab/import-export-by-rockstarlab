@@ -116,6 +116,8 @@ class Content_Sync_Controller extends Base_Controller {
 			'content_sync_get_remote_comments'  => array( 'callback' => 'get_remote_comments' ),
 			'content_sync_push_comments'        => array( 'callback' => 'push_comments' ),
 			'content_sync_pull_comments'        => array( 'callback' => 'pull_comments' ),
+			'content_sync_site_settings_preview' => array( 'callback' => 'site_settings_preview' ),
+			'content_sync_site_settings_run'     => array( 'callback' => 'site_settings_run' ),
 		);
 	}
 
@@ -1052,6 +1054,43 @@ class Content_Sync_Controller extends Base_Controller {
 		$result = ( new \RockStarLab\ImportExport\Service\Content_Sync_Service() )->execute( 'pull_content', $input );
 		if ( is_wp_error( $result ) ) {
 			$this->send_error( $result->get_error_message() );
+			return;
+		}
+		$this->send_success( $result );
+	}
+
+	/** AJAX: what a site settings push or pull would change (T-067). */
+	public function site_settings_preview() {
+		$this->site_settings( true );
+	}
+
+	/** AJAX: push or pull site settings (T-067). */
+	public function site_settings_run() {
+		$this->site_settings( false );
+	}
+
+	/**
+	 * Shared AJAX adapter of the site settings sync.
+	 *
+	 * @param bool $dry Preview only.
+	 */
+	private function site_settings( $dry ) {
+		$verify = $this->verify_request();
+		if ( is_wp_error( $verify ) ) {
+			$this->send_error( $verify->get_error_message(), null, 403 );
+			return;
+		}
+		$input   = array(
+			'site_id'           => absint( $this->get_request_param( 'site_id', 0 ) ),
+			'direction'         => (string) $this->get_request_param( 'direction', '' ),
+			'sections'          => array_map( 'sanitize_key', (array) $this->get_request_array( 'sections', array() ) ),
+			'overwrite_changed' => (bool) absint( $this->get_request_param( 'overwrite_changed', 0 ) ),
+		);
+		$service = new \RockStarLab\ImportExport\Service\Site_Settings_Sync_Service();
+		$result  = $dry ? $service->preview( $input ) : $service->run( $input );
+		if ( is_wp_error( $result ) ) {
+			$data = (array) $result->get_error_data();
+			$this->send_error( $result->get_error_message(), array( 'job_id' => (int) ( $data['job_id'] ?? 0 ) ), (int) ( $data['status'] ?? 400 ) );
 			return;
 		}
 		$this->send_success( $result );
