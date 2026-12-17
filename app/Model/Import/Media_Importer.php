@@ -52,6 +52,28 @@ class Media_Importer extends Abstract_Importer {
 	}
 
 	/**
+	 * The file can come in any column import_item() reads it from (file, file_url,
+	 * file_path, url, path), so a media export file passes the required field check.
+	 *
+	 * @param array $data Data to validate.
+	 * @return true|\WP_Error
+	 */
+	public function validate( $data ) {
+		if ( ! empty( $data ) && is_array( $data ) && in_array( 'file', $this->get_required_fields(), true ) ) {
+			$first_item = reset( $data );
+			if ( is_array( $first_item ) ) {
+				foreach ( [ 'file_url', 'file_path', 'url', 'path' ] as $key ) {
+					if ( isset( $first_item[ $key ] ) && ! isset( $first_item['file'] ) ) {
+						$first_item['file'] = $first_item[ $key ];
+						return parent::validate( [ $first_item ] );
+					}
+				}
+			}
+		}
+		return parent::validate( $data );
+	}
+
+	/**
 	 * Get optional fields
 	 *
 	 * @return array

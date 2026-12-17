@@ -928,6 +928,10 @@ class XML_Format implements File_Format_Interface {
 	 * @return bool|WP_Error True on success or WP_Error on failure
 	 */
 	public function generate( $data, $file_path, $options = [] ) {
+		// An add-on writer (PRO: custom XML structure) writes the whole file: callable( $data, $file_path, $options ).
+		if ( isset( $options['writer'] ) && is_callable( $options['writer'] ) ) {
+			return call_user_func( $options['writer'], $data, $file_path, $options );
+		}
 		if ( ! empty( $options['rss'] ) && is_array( $options['rss'] ) ) {
 			return $this->generate_rss( $data, $file_path, $options['rss'], ! empty( $options['pretty_print'] ) );
 		}
