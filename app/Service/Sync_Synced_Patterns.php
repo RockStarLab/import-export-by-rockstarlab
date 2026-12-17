@@ -16,6 +16,8 @@ class Sync_Synced_Patterns {
 	/** Keys in an export file's post_meta column that carry the patterns and block terms (not stored as meta). */
 	const FILE_PATTERNS_KEY = 'rsl_ie_synced_patterns';
 	const FILE_TERMS_KEY    = 'rsl_ie_block_terms';
+	/** Blocks that store term IDs in their attributes. */
+	const TERM_BLOCKS = 'query|latest-posts|navigation-link|navigation-submenu|woocommerce\/product-category|woocommerce\/product-tag|woocommerce\/featured-category|woocommerce\/product-collection';
 
 	/**
 	 * Re-point a file-imported post's pattern and block-term refs.
@@ -182,6 +184,8 @@ class Sync_Synced_Patterns {
 				self::set_categories( $id, $p['categories'] );
 			}
 			$map[ $source_id ] = (int) $id;
+			// Post IDs in navigation links are pointed at local copies with the posts of this batch.
+			Sync_Block_Post_Refs::received( (int) $id );
 		}
 		/**
 		 * Receiver: the synced patterns and navigation menus of a sync were saved.
@@ -199,6 +203,25 @@ class Sync_Synced_Patterns {
 			}
 		}
 		return $map;
+	}
+
+	/**
+	 * Receiver: term IDs in the saved patterns and navigation menus (links to categories) point at local terms.
+	 *
+	 * @param array $map         Source pattern ID => local pattern ID.
+	 * @param array $block_terms Source term ID => local term ID.
+	 */
+	public static function apply_terms_to_patterns( array $map, array $block_terms ) {
+		if ( ! $block_terms ) {
+			return;
+		}
+		foreach ( array_unique( array_map( 'intval', $map ) ) as $local ) {
+			$content = (string) get_post_field( 'post_content', $local, 'raw' );
+			$fixed   = self::apply_terms( $content, $block_terms );
+			if ( $fixed !== $content && current_user_can( 'edit_post', $local ) ) {
+				wp_update_post( wp_slash( array( 'ID' => $local, 'post_content' => $fixed ) ) );
+			}
+		}
 	}
 
 	/**
@@ -228,9 +251,16 @@ class Sync_Synced_Patterns {
 	 * @return array term_id => [taxonomy, slug, name]
 	 */
 	public static function collect_terms( array $posts_data ) {
-		$out = array();
+		$out      = array();
+		$contents = array();
 		foreach ( $posts_data as $post ) {
-			$content = is_array( $post ) ? (string) ( $post['post_content'] ?? '' ) : '';
+			$contents[] = is_array( $post ) ? (string) ( $post['post_content'] ?? '' ) : '';
+		}
+		// Navigation menus and patterns sent with the posts (links to categories inside a menu).
+		foreach ( self::collect( $posts_data ) as $pattern ) {
+			$contents[] = is_array( $pattern ) ? (string) ( $pattern['content'] ?? '' ) : '';
+		}
+		foreach ( $contents as $content ) {
 			foreach ( self::block_term_ids( $content ) as $term_id ) {
 				$term = get_term( $term_id );
 				if ( $term && ! is_wp_error( $term ) ) {
@@ -279,7 +309,7 @@ class Sync_Synced_Patterns {
 			return $content;
 		}
 		return (string) preg_replace_callback(
-			'/<!--\s+wp:(query|latest-posts)\s+(\{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?})(\s+\/?-->)/s',
+			'/<!--\s+wp:(' . self::TERM_BLOCKS . ')\s+(\{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?})(\s+\/?-->)/s',
 			static function ( $m ) use ( $map ) {
 				$attrs = json_decode( $m[2], true );
 				if ( ! is_array( $attrs ) ) {
@@ -287,7 +317,7 @@ class Sync_Synced_Patterns {
 				}
 				$swap    = static function ( $id ) use ( $map ) { return isset( $map[ (int) $id ] ) ? $map[ (int) $id ] : $id; };
 				$changed = $attrs;
-				if ( 'query' === $m[1] && isset( $changed['query']['taxQuery'] ) && is_array( $changed['query']['taxQuery'] ) ) {
+				if ( in_array( $m[1], array( 'query', 'woocommerce/product-collection' ), true ) && isset( $changed['query']['taxQuery'] ) && is_array( $changed['query']['taxQuery'] ) ) {
 					foreach ( $changed['query']['taxQuery'] as $tax => $ids ) {
 						if ( is_array( $ids ) ) {
 							$changed['query']['taxQuery'][ $tax ] = array_map( $swap, $ids );
@@ -301,6 +331,20 @@ class Sync_Synced_Patterns {
 						}
 					}
 				}
+				// WooCommerce: Products by Category / by Tag list term IDs, Featured Category one ID.
+				foreach ( array( 'woocommerce/product-category' => 'categories', 'woocommerce/product-tag' => 'tags' ) as $block => $key ) {
+					if ( $block === $m[1] && isset( $changed[ $key ] ) && is_array( $changed[ $key ] ) ) {
+						$changed[ $key ] = array_map( $swap, $changed[ $key ] );
+					}
+				}
+				if ( 'woocommerce/featured-category' === $m[1] && isset( $changed['categoryId'] ) ) {
+					$changed['categoryId'] = $swap( $changed['categoryId'] );
+				}
+				// Navigation link or submenu to a category, tag or other term.
+				if ( in_array( $m[1], array( 'navigation-link', 'navigation-submenu' ), true ) && 'taxonomy' === ( $changed['kind'] ?? '' ) && isset( $changed['id'] ) && is_numeric( $changed['id'] ) ) {
+					$local         = $swap( $changed['id'] );
+					$changed['id'] = is_string( $changed['id'] ) ? (string) $local : (int) $local;
+				}
 				return $changed === $attrs ? $m[0] : '<!-- wp:' . $m[1] . ' ' . serialize_block_attributes( self::keep_empty_objects( $changed, json_decode( $m[2] ) ) ) . $m[3];
 			},
 			$content
@@ -308,7 +352,7 @@ class Sync_Synced_Patterns {
 	}
 
 	/** Keep {} where the original attributes had an empty object (json_decode turns it into []). */
-	private static function keep_empty_objects( $value, $original ) {
+	public static function keep_empty_objects( $value, $original ) {
 		if ( ! is_array( $value ) ) {
 			return $value;
 		}
@@ -322,13 +366,13 @@ class Sync_Synced_Patterns {
 		return $value;
 	}
 
-	/** Term IDs used by Query Loop taxQuery and Latest Posts categories. */
+	/** Term IDs used by Query Loop taxQuery, Latest Posts categories and WooCommerce category/tag blocks. */
 	private static function block_term_ids( $content ) {
 		$ids = array();
-		if ( false === strpos( $content, 'wp:query' ) && false === strpos( $content, 'wp:latest-posts' ) ) {
+		if ( ! preg_match( '/<!--\s+wp:(?:' . self::TERM_BLOCKS . ')\s/', $content ) ) {
 			return $ids;
 		}
-		preg_match_all( '/<!--\s+wp:(query|latest-posts)\s+(\{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?})\s+\/?-->/s', $content, $m, PREG_SET_ORDER );
+		preg_match_all( '/<!--\s+wp:(' . self::TERM_BLOCKS . ')\s+(\{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?})\s+\/?-->/s', $content, $m, PREG_SET_ORDER );
 		foreach ( $m as $one ) {
 			$attrs = json_decode( $one[2], true );
 			foreach ( (array) ( $attrs['query']['taxQuery'] ?? array() ) as $list ) {
@@ -336,7 +380,13 @@ class Sync_Synced_Patterns {
 			}
 			foreach ( (array) ( $attrs['categories'] ?? array() ) as $cat ) {
 				if ( is_array( $cat ) && isset( $cat['id'] ) ) { $ids[] = (int) $cat['id']; }
+				elseif ( 0 === strpos( $one[1], 'woocommerce/' ) && is_numeric( $cat ) ) { $ids[] = (int) $cat; }
 			}
+			foreach ( (array) ( $attrs['tags'] ?? array() ) as $tag ) {
+				if ( 0 === strpos( $one[1], 'woocommerce/' ) && is_numeric( $tag ) ) { $ids[] = (int) $tag; }
+			}
+			if ( isset( $attrs['categoryId'] ) && is_numeric( $attrs['categoryId'] ) ) { $ids[] = (int) $attrs['categoryId']; }
+			if ( in_array( $one[1], array( 'navigation-link', 'navigation-submenu' ), true ) && 'taxonomy' === ( $attrs['kind'] ?? '' ) && isset( $attrs['id'] ) && is_numeric( $attrs['id'] ) ) { $ids[] = (int) $attrs['id']; }
 		}
 		return array_values( array_unique( array_filter( $ids ) ) );
 	}

@@ -86,8 +86,29 @@ class App {
 		// WP Recipe Maker recipes travel with the posts that show them.
 		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::register();
 		\RockStarLab\ImportExport\Service\Sync_TablePress::register();
+		// MetaSlider slideshows travel with the posts that show them.
+		\RockStarLab\ImportExport\Service\Sync_MetaSlider::register();
+		\RockStarLab\ImportExport\Service\Sync_WPCode::register();
+		// Gravity Forms forms travel with the pages that show them.
+		\RockStarLab\ImportExport\Service\Sync_Gravity_Forms::register();
+		// Ninja Forms forms travel with the pages that show them.
+		\RockStarLab\ImportExport\Service\Sync_Ninja_Forms::register();
+		// Envira Gallery galleries travel with the posts that show them.
+		\RockStarLab\ImportExport\Service\Sync_Envira_Gallery::register();
 		\RockStarLab\ImportExport\Service\Events_Calendar_Fields::register();
 		\RockStarLab\ImportExport\Service\Sync_Download_Monitor::register();
+		\RockStarLab\ImportExport\Service\Sync_Site_Reviews::register();
+		\RockStarLab\ImportExport\Service\Sync_Easy_Accordion::register();
+		\RockStarLab\ImportExport\Service\Sync_WPForms::register();
+		\RockStarLab\ImportExport\Service\Sync_Forminator::register();
+		\RockStarLab\ImportExport\Service\Sync_Everest_Forms::register();
+		\RockStarLab\ImportExport\Service\Sync_Fluent_Forms::register();
+		\RockStarLab\ImportExport\Service\Sync_Meta_Box::register();
+		\RockStarLab\ImportExport\Service\Sync_Pods::register();
+		\RockStarLab\ImportExport\Service\Sync_Popup_Maker::register();
+		\RockStarLab\ImportExport\Service\Sync_FooGallery::register();
+		\RockStarLab\ImportExport\Service\Sync_Modula::register();
+		\RockStarLab\ImportExport\Service\Sync_Block_Post_Refs::register();
 		\RockStarLab\ImportExport\Service\Pods_Fields::register();
 		// Field plugins added with the rsl_ie_field_providers filter (Meta Box, …).
 		\RockStarLab\ImportExport\Service\Field_Providers::register();

@@ -364,7 +364,10 @@ class Content_Sync_API_Controller {
 		}
 		$pattern_map = \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::import( $synced_patterns );
 		$block_terms = \RockStarLab\ImportExport\Service\Sync_Synced_Patterns::import_terms( $request->get_param( 'block_terms' ) );
+		\RockStarLab\ImportExport\Service\Sync_Synced_Patterns::apply_terms_to_patterns( $pattern_map, $block_terms );
 		\RockStarLab\ImportExport\Service\Sync_WP_Recipe_Maker::set_image_map( $image_map ?? array() );
+		\RockStarLab\ImportExport\Service\Sync_MetaSlider::set_image_map( $image_map ?? array() );
+		\RockStarLab\ImportExport\Service\Sync_Envira_Gallery::set_image_map( $image_map ?? array() );
 
 		$origin_claims = array();
 		$source_site   = (string) $request->get_param( 'source_site' );
@@ -578,6 +581,7 @@ class Content_Sync_API_Controller {
 
 				// Clear ALL existing term assignments for every taxonomy the source
 				// sent (including empty ones) so stale remote terms are removed.
+				\RockStarLab\ImportExport\Helper\Term_Payload::remember_attributes( (array) $post_data['terms'] );
 				foreach ( array_keys( $post_data['terms'] ) as $taxonomy_to_clear ) {
 					$this->ensure_woocommerce_attribute_taxonomy( $taxonomy_to_clear );
 					if ( taxonomy_exists( $taxonomy_to_clear ) ) {
@@ -836,6 +840,12 @@ class Content_Sync_API_Controller {
 		\RockStarLab\ImportExport\Service\Sync_Easy_Digital_Downloads::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
 		\RockStarLab\ImportExport\Service\Sync_Seriously_Simple_Podcasting::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
 		\RockStarLab\ImportExport\Service\Sync_Download_Monitor::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
+		\RockStarLab\ImportExport\Service\Sync_Meta_Box::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map );
+		\RockStarLab\ImportExport\Service\Sync_Pods::fix_received( (array) $source_to_local_map, (array) $image_map );
+		\RockStarLab\ImportExport\Service\Sync_Popup_Maker::fix_received( (array) $source_to_local_map );
+		\RockStarLab\ImportExport\Service\Sync_FooGallery::fix_received( (array) $source_to_local_map, (array) $image_map );
+		\RockStarLab\ImportExport\Service\Sync_Modula::fix_received( (array) $source_to_local_map, (array) $image_map );
+		\RockStarLab\ImportExport\Service\Sync_Block_Post_Refs::fix_received( (array) $source_to_local_map );
 		\RockStarLab\ImportExport\Service\Sync_BbPress::fix_received( (array) $source_to_local_map );
 
 		foreach ( array_unique( $product_post_ids ) as $product_post_id ) {

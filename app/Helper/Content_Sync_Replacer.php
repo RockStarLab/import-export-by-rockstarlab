@@ -23,6 +23,13 @@ class Content_Sync_Replacer {
 	public static $sender = false;
 
 	/**
+	 * True while block attributes of post content are translated.
+	 *
+	 * @var bool
+	 */
+	private static $in_block_attrs = false;
+
+	/**
 	 * Collect login and email of the users referenced by ACF user fields in meta, so the receiver can
 	 * find them when they are not mapped by source ID (for example on pull).
 	 *
@@ -330,6 +337,10 @@ class Content_Sync_Replacer {
 						$block['attrs']['mediaId'] = $image_map[ $block['attrs']['mediaId'] ];
 					}
 
+					// Block plugins keep image IDs under their own keys (Stackable: imageId,
+					// blockBackgroundMediaId, ...Tablet/Mobile variants).
+					$block['attrs'] = self::remap_media_id_attrs( $block['attrs'], $image_map );
+
 					// Gallery IDs
 					if ( isset( $block['attrs']['ids'] ) && is_array( $block['attrs']['ids'] ) ) {
 						foreach ( $block['attrs']['ids'] as &$id ) {
@@ -347,7 +358,10 @@ class Content_Sync_Replacer {
 					if ( is_string( $value ) ) {
 						$value = self::replace_in_text( $value, $source_domain, $target_domain );
 					} elseif ( is_array( $value ) ) {
-						$value = self::replace_in_array( $value, $source_domain, $target_domain, $image_map );
+						$in_attrs              = self::$in_block_attrs;
+						self::$in_block_attrs = true;
+						$value                 = self::replace_in_array( $value, $source_domain, $target_domain, $image_map );
+						self::$in_block_attrs = $in_attrs;
 					}
 				}
 			}
@@ -373,6 +387,67 @@ class Content_Sync_Replacer {
 		}
 
 		return $blocks;
+	}
+
+	/**
+	 * Attribute keys that hold a Media Library attachment ID in third-party blocks.
+	 */
+	const MEDIA_ID_ATTR = '/^(?:[a-zA-Z0-9]*(?:Media|Image)|image\\d*|media)Id(?:Tablet|Mobile)?$/';
+
+	/**
+	 * Point image ID attributes of third-party blocks (imageId, blockBackgroundMediaId, ...) at the local copies.
+	 *
+	 * Core keys (id, mediaId, ids) are handled by the callers. A value is changed only when the
+	 * attachment travelled in this sync (it is in the image map).
+	 *
+	 * @param array $attrs     Block attributes.
+	 * @param array $image_map Source attachment ID => local attachment ID.
+	 * @return array
+	 */
+	public static function remap_media_id_attrs( array $attrs, $image_map ) {
+		if ( empty( $image_map ) ) {
+			return $attrs;
+		}
+		foreach ( $attrs as $key => $value ) {
+			if ( ! is_string( $key ) || 'mediaId' === $key || ! preg_match( self::MEDIA_ID_ATTR, $key ) ) {
+				continue;
+			}
+			if ( ( is_int( $value ) || ( is_string( $value ) && ctype_digit( $value ) ) ) && ! empty( $image_map[ (int) $value ] ) ) {
+				$attrs[ $key ] = is_string( $value ) ? (string) $image_map[ (int) $value ] : (int) $image_map[ (int) $value ];
+			}
+		}
+		return $attrs;
+	}
+
+	/**
+	 * Rewrite third-party image ID attributes in the block comments of a post (pull path).
+	 *
+	 * @param string $content   Post content.
+	 * @param array  $image_map Source attachment ID => local attachment ID.
+	 * @return string
+	 */
+	public static function remap_block_media_ids( $content, $image_map ) {
+		if ( empty( $image_map ) || ! is_string( $content ) || false === strpos( $content, '<!-- wp:' ) ) {
+			return $content;
+		}
+		$pattern = '/<!--\s+wp:([a-z][a-z0-9_-]*\/)?([a-z][a-z0-9_-]*)\s+(\{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?}\s+)(\/)?-->/s';
+		$result  = preg_replace_callback(
+			$pattern,
+			static function ( $m ) use ( $image_map ) {
+				$attrs = json_decode( trim( $m[3] ), true );
+				if ( ! is_array( $attrs ) || empty( $attrs ) ) {
+					return $m[0];
+				}
+				$new = self::remap_media_id_attrs( $attrs, $image_map );
+				if ( $new === $attrs ) {
+					return $m[0];
+				}
+				$out = self::restore_empty_objects( $new, json_decode( trim( $m[3] ) ) );
+				return '<!-- wp:' . $m[1] . $m[2] . ' ' . serialize_block_attributes( $out ) . ' ' . ( $m[4] ?? '' ) . '-->';
+			},
+			$content
+		);
+		return is_string( $result ) ? $result : $content;
 	}
 
 	/**
@@ -1220,6 +1295,15 @@ class Content_Sync_Replacer {
 			if ( $new_url ) {
 				$array['id'] = $new_attachment_id;
 				$array['url'] = $new_url;
+				$mapped_pair = true;
+			} elseif ( self::$sender && self::$in_block_attrs && $new_attachment_id > 0 ) {
+				// Push, block attributes: the map holds the receiver's attachment IDs, which do not
+				// exist here, and the receiver does not translate block JSON again (it does for meta).
+				// Translate the ID; the file address is fixed by the receiver.
+				$array['id'] = is_string( $array['id'] ) ? (string) $new_attachment_id : $new_attachment_id;
+				if ( is_string( $array['url'] ) ) {
+					$array['url'] = self::replace_in_text( $array['url'], $source_domain, $target_domain );
+				}
 				$mapped_pair = true;
 			}
 		}

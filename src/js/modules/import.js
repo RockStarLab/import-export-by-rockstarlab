@@ -8805,6 +8805,23 @@ const ImportModule = {
 					}
 				} );
 			}
+			// A custom post type import creates the post type chosen on step 1: the
+			// "post_type" column of another plugin's export (tribe_events in a file for
+			// Events Manager) is not mapped by any pass, or the import refused the file.
+			if (
+				'custom_post_types' ===
+				jQuery( 'input[name="content_type"]:checked' ).val()
+			) {
+				$allCards
+					.filter(
+						( i, card ) =>
+							'post_type' ===
+							String(
+								jQuery( card ).data( 'source-field' ) || ''
+							).toLowerCase()
+					)
+					.addClass( 'rsl-ie-rest-skip' );
+			}
 
 			// SEO columns of a plugin that is not active: to the fields of the active one.
 			seoPlan.maps.forEach( ( { $card, targets } ) => {
@@ -8902,6 +8919,31 @@ const ImportModule = {
 							sourceFieldLower.replace( /^_+/, '' )
 						) ||
 							'_stock' === sourceFieldLower )
+					)
+						return;
+					// "_EventStartDate", "_EventVenueID" of a The Events Calendar export
+					// imported as Events Manager events: the raw meta key of that name
+					// leaves the column to the event field of its synonym (PASS 1.5).
+					if (
+						'meta' === $targetField.data( 'field-type' ) &&
+						/^_/.test( sourceFieldLower ) &&
+						Object.entries(
+							window.rslIeData?.headerAliases?.headers || {}
+						).some( ( [ aliasTarget, aliasNames ] ) => {
+							const $aliasField = targetByName.get(
+								aliasTarget.toLowerCase()
+							);
+							return (
+								/^events_manager_/.test( aliasTarget ) &&
+								$aliasField &&
+								$aliasField.length &&
+								aliasNames.some(
+									( name ) =>
+										String( name ).toLowerCase() ===
+										sourceFieldLower
+								)
+							);
+						} )
 					)
 						return;
 
