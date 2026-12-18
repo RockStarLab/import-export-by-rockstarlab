@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 $rsl_ie_list   = $data['rsl_ie_triggers'];
 $rsl_ie_srcs   = $data['rsl_ie_sources'];
-$rsl_ie_tlog   = $data['rsl_ie_trigger_log'];
+$rsl_ie_log_page = $data['rsl_ie_log_page'];
 $rsl_ie_ptypes = $data['rsl_ie_post_types'];
 $rsl_ie_uid    = get_current_user_id();
 $rsl_ie_notice = get_transient( 'rsl_ie_trigger_notice_' . $rsl_ie_uid );
@@ -27,13 +27,6 @@ $rsl_ie_extra = isset( $data['rsl_ie_extra'] ) && is_array( $data['rsl_ie_extra'
 foreach ( $rsl_ie_extra as $rsl_ie_key => $rsl_ie_def ) {
 	$rsl_ie_events[ $rsl_ie_key ] = $rsl_ie_def['label'];
 }
-$rsl_ie_reasons = [
-	'webhook'      => __( 'Webhook', 'import-export-by-rockstarlab' ),
-	'webhook_file' => __( 'Webhook with a file URL', 'import-export-by-rockstarlab' ),
-	'event'   => __( 'Event', 'import-export-by-rockstarlab' ),
-	'file'    => __( 'File changed', 'import-export-by-rockstarlab' ),
-	'manual'  => __( 'Run now', 'import-export-by-rockstarlab' ),
-];
 $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from_url'] );
 ?>
 <div id="rsl-ie-triggers" class="import-export-by-rockstarlab wrap">
@@ -266,9 +259,10 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 	<?php endif; ?>
 
 	<h2><?php esc_html_e( 'Recent trigger runs', 'import-export-by-rockstarlab' ); ?></h2>
-	<?php if ( ! $rsl_ie_tlog ) : ?>
+	<?php if ( ! $rsl_ie_log_page['total'] ) : ?>
 		<p class="description"><?php esc_html_e( 'No runs yet.', 'import-export-by-rockstarlab' ); ?></p>
 	<?php else : ?>
+		<div class="rsl-ie-log" data-action="rsl_ie_trigger_log">
 		<table class="widefat striped rsl-ie-notify-log">
 			<thead><tr>
 				<th><?php esc_html_e( 'Time', 'import-export-by-rockstarlab' ); ?></th>
@@ -277,38 +271,11 @@ $rsl_ie_has_url = (bool) array_filter( $rsl_ie_srcs, static fn( $s ) => $s['from
 				<th><?php esc_html_e( 'Result', 'import-export-by-rockstarlab' ); ?></th>
 			</tr></thead>
 			<tbody>
-			<?php foreach ( $rsl_ie_tlog as $rsl_ie_e ) : ?>
-				<tr>
-					<td><?php echo esc_html( get_date_from_gmt( $rsl_ie_e['time'], 'Y-m-d H:i:s' ) ); ?></td>
-					<td><?php echo esc_html( $rsl_ie_e['name'] ); ?></td>
-					<td><?php echo esc_html( $rsl_ie_reasons[ $rsl_ie_e['reason'] ] ?? $rsl_ie_e['reason'] ); ?></td>
-					<td>
-						<?php if ( $rsl_ie_e['ok'] ) : ?>
-							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rsl-ie-jobs-log&job_id=' . (int) $rsl_ie_e['job_id'] ) ); ?>">
-							<?php
-							/* translators: %d: job ID. */
-							echo esc_html( sprintf( __( 'Started job #%d', 'import-export-by-rockstarlab' ), $rsl_ie_e['job_id'] ) );
-							?>
-							</a>
-						<?php else : ?>
-							<?php
-							$rsl_ie_skip_labels = array(
-								'rsl_ie_trigger_too_soon'         => __( 'Skipped: less than a minute after the previous run', 'import-export-by-rockstarlab' ),
-								'rsl_ie_trigger_overlap'          => __( 'Skipped: the previous job is still running', 'import-export-by-rockstarlab' ),
-								'rsl_ie_trigger_paused'           => __( 'Skipped: the trigger is paused', 'import-export-by-rockstarlab' ),
-								'rsl_ie_trigger_busy'             => __( 'Skipped: the trigger was busy', 'import-export-by-rockstarlab' ),
-								'rsl_ie_trigger_source'           => __( 'The source job could not be started', 'import-export-by-rockstarlab' ),
-								'rsl_ie_trigger_file_unreachable' => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
-								'rsl_ie_trigger_file_http'        => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
-							);
-							?>
-							<span class="rsl-ie-trigger-skip"><?php echo esc_html( $rsl_ie_skip_labels[ $rsl_ie_e['detail'] ] ?? \RockStarLab\ImportExport\Service\Trigger_Service::result_label( (string) $rsl_ie_e['detail'] ) ); ?></span>
-						<?php endif; ?>
-					</td>
-				</tr>
-			<?php endforeach; ?>
+			<?php require RSL_IE_PATH . 'app/View/settings/partials/log-trigger-rows.php'; ?>
 			</tbody>
 		</table>
+		<?php require RSL_IE_PATH . 'app/View/settings/partials/log-pagination.php'; ?>
+		</div>
 	<?php endif; ?>
 </div>
 <?php

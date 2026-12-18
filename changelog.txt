@@ -1,5 +1,12 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.29 =
+* New: "Recent trigger runs" and "Recent notifications" show 20 rows per page and load the other pages without reloading the screen. The last 200 entries are kept.
+* Improved: Transfer settings has two clear columns, download and upload, with a drag and drop file picker that shows the chosen file.
+* Improved: spacing, buttons, icons, tables and dialogs are aligned on all plugin screens, on desktop and on phones.
+* Fix: dialogs open exactly in the centre of the screen.
+* Fix: missing Russian and Ukrainian translations added, including the Failed status in Schedules.
+
 = 2.3.28 =
 * New: Content Sync carries Formidable Forms forms with the pages that show them: fields, repeaters and actions. Entries are not sent.
 * New: Content Sync carries Ultimate Member forms and member directories with the pages that show them.

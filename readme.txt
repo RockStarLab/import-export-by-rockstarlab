@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.28
+Stable tag: 2.3.29
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,13 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.29 =
+* New: "Recent trigger runs" and "Recent notifications" show 20 rows per page and load the other pages without reloading the screen. The last 200 entries are kept.
+* Improved: Transfer settings has two clear columns, download and upload, with a drag and drop file picker that shows the chosen file.
+* Improved: spacing, buttons, icons, tables and dialogs are aligned on all plugin screens, on desktop and on phones.
+* Fix: dialogs open exactly in the centre of the screen.
+* Fix: missing Russian and Ukrainian translations added, including the Failed status in Schedules.
+
 = 2.3.28 =
 * New: Content Sync carries Formidable Forms forms with the pages that show them: fields, repeaters and actions. Entries are not sent.
 * New: Content Sync carries Ultimate Member forms and member directories with the pages that show them.
@@ -345,19 +352,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: Product templates from WP All Import now map the product image, so imported products get their images.
 * Improved: Moving Yoast SEO, Rank Math, AIOSEO or SEOPress titles and descriptions to The SEO Framework no longer leaves variables such as %%title%% %%sep%% %%sitename%% on the page.
 * Fix: Canonical and image URLs of All in One SEO, SEOPress and The SEO Framework on a domain that has no DNS yet (a new site or a staging copy) are no longer refused.
-
-= 2.3.24 =
-* New: Site settings file: export and import widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings in one file, with a preview of what changes and a dry run. Also in WP-CLI and AI abilities.
-* New: Tools > Search & Replace: find and replace text in the database of the site (for example the old address after a domain or https move), always with a dry run first; serialized data and page builder JSON stay valid. Also wp rsl-ie search-replace.
-* Improved: Content Migration between a multisite subsite and a single site: media keep the right folder, images in content and Elementor stay resized and point at the local copies, and an image already on the site is not copied again.
-* Improved: Content Migration skips a bad store row (for example a refund of an order that is not in the package) and finishes the other steps, and reports what was not imported.
-* Improved: Content Migration by a subsite admin skips users and customers with a notice and imports the rest.
-* Improved: Content Migration shows the progress or result of a running import when the screen is opened again.
-* Improved: A Content Migration package from a newer plugin version is refused with a clear message instead of a partial import.
-* Fix: An author whose role does not exist on the receiving site no longer stops Content Migration; the author gets the author role.
-* Fix: A leftover UpdraftPlus backup pointer no longer breaks the backup before import with a critical error.
-* Fix (security): An SVG linked from imported content is uploaded only after it is cleaned.
-* Fix (security): An ACF user field no longer creates users for an importer who cannot create users.
-* Fix (security): A nested multisite media path no longer writes into another subsite's folder.
 
 Older versions: see changelog.txt in the plugin folder.

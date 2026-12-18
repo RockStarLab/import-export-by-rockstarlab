@@ -1,0 +1,915 @@
+// Shared spacing, alignment and narrow-screen rules of the plugin screens.
+// Imported last. The prefix is as strong as _brand.scss, so it also wins over
+// admin-wp7.css and the PRO stylesheet, which load after app.css.
+$rsl-screen: 'body:is([class*="import-export-by-rockstarlab"], [class*="admin_page_rsl-ie-"]) #wpbody-content';
+
+#{$rsl-screen} {
+	// ---- Buttons: one shape everywhere, icon and label on one line.
+	.button:not(.button-link),
+	.page-title-action {
+		border-radius: 6px;
+	}
+
+	.button:not(.button-primary):not(.button-hero):not(.button-link):not(
+			.button-link-delete
+		):not(:hover):not(:focus),
+	.page-title-action:not(:hover):not(:focus) {
+		border-color: var(--rsl-brand-border, #c3c4c7);
+	}
+
+	.spinner:not(.is-active) {
+		float: none;
+	}
+
+	p > .spinner,
+	.rsl-ie-transfer-actions .spinner {
+		float: none;
+		margin: 0 6px;
+		vertical-align: middle;
+	}
+
+	// ---- Plugin Options.
+	.nav-tab-wrapper + .rsl-ie-settings-container,
+	.nav-tab-wrapper + form,
+	.nav-tab-wrapper + .notice {
+		margin-top: 20px;
+	}
+
+	.rsl-ie-settings-container {
+		margin-top: 20px;
+	}
+
+	#rsl-ie-plugin-options,
+	#rsl-ie-plugin-settings,
+	#rsl-ie-button-settings,
+	#rsl-ie-servers {
+		> .nav-tab-wrapper {
+			max-width: 1200px;
+			box-sizing: border-box;
+		}
+	}
+
+	.rsl-ie-settings-section {
+		border-radius: 8px;
+	}
+
+	.rsl-ie-settings-section-header .description,
+	.rsl-ie-button-location-group-header .description {
+		margin: 0;
+
+		& + .description {
+			margin-top: 8px;
+		}
+	}
+
+	.rsl-ie-settings-section-header h2:last-child {
+		margin-bottom: 0;
+	}
+
+	// Collapsed: the header line would double the bottom border of the block.
+	.rsl-ie-my-site-section:has(> .rsl-ie-my-site-info[style*="none"])
+		> :first-child {
+		border-bottom: 0;
+	}
+
+	.rsl-ie-settings-section-body {
+		> :first-child,
+		> form > .form-table:first-of-type {
+			margin-top: 0;
+		}
+
+		> :last-child,
+		> form > :last-child {
+			margin-bottom: 0;
+		}
+
+		> form > .submit:last-child {
+			margin-top: 20px;
+			padding: 0;
+		}
+
+		> form > .description {
+			margin: 8px 0 0;
+		}
+
+		.form-table .description {
+			margin-bottom: 0;
+		}
+
+		.form-table tr:last-child > td {
+			padding-bottom: 0;
+		}
+	}
+
+	.rsl-ie-info-box {
+		&:has(> .dashicons + div) {
+			display: flex;
+			align-items: flex-start;
+			gap: 10px;
+
+			> .dashicons {
+				flex: 0 0 20px;
+				width: 20px;
+				margin: 0;
+				font-size: 20px;
+				line-height: 1;
+			}
+
+			> div {
+				flex: 1;
+				min-width: 0;
+			}
+		}
+
+		p:last-child {
+			margin-bottom: 0;
+		}
+	}
+
+	// ---- Transfer settings: download on the left, upload on the right.
+	.rsl-ie-transfer-columns {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	.rsl-ie-transfer-column {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		box-sizing: border-box;
+		min-width: 0;
+		padding: 20px;
+		border: 1px solid var(--rsl-brand-border, #dcdcde);
+		border-radius: 8px;
+
+		h3,
+		p {
+			margin: 0;
+		}
+
+		h3 {
+			font-size: 15px;
+			line-height: 1.4;
+		}
+
+		.rsl-ie-transfer-replace .description {
+			margin-top: 6px;
+		}
+
+		.rsl-ie-transfer-actions {
+			display: flex;
+			align-items: center;
+			margin-top: auto;
+			padding-top: 4px;
+		}
+
+		.rsl-ie-transfer-actions .button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+
+			.dashicons {
+				width: 18px;
+				font-size: 18px;
+				line-height: 1;
+			}
+		}
+	}
+
+	#rsl-ie-transfer-message .notice {
+		margin: 20px 0 0;
+	}
+
+	#rsl-ie-transfer-preview:not(:empty) {
+		margin-top: 24px;
+		overflow-x: auto;
+	}
+
+	// ---- Forms that had no card: same look as Schedules.
+	.rsl-ie-notifications-form,
+	.rsl-ie-trigger-form,
+	.rsl-ie-site-settings-form,
+	.rsl-ie-site-settings-upload {
+		box-sizing: border-box;
+		max-width: 900px;
+		margin: 16px 0 24px;
+		padding: 20px 24px;
+		border: 1px solid var(--rsl-brand-border, #dcdcde);
+		border-radius: 8px;
+		background: #fff;
+
+		> .form-table {
+			margin-top: 0;
+		}
+
+		> .submit {
+			margin: 12px 0 0;
+			padding: 0;
+		}
+
+		> :first-child {
+			margin-top: 0;
+		}
+
+		> :last-child {
+			margin-bottom: 0;
+		}
+	}
+
+	// The card already has its padding; the label stays level with the field.
+	:is(
+			.rsl-ie-notifications-form,
+			.rsl-ie-trigger-form,
+			.rsl-ie-settings-section-body
+		)
+		.form-table
+		tr:first-child {
+		> th {
+			padding-top: 5px;
+		}
+
+		> td {
+			padding-top: 0;
+		}
+	}
+
+	.form-table td .description + p:not(.description) {
+		margin-top: 14px;
+	}
+
+	input[type="datetime-local"] {
+		border-color: var(--rsl-brand-border, #8c8f94);
+	}
+
+	.card {
+		box-sizing: border-box;
+		padding: 20px 24px;
+		border-color: var(--rsl-brand-border, #dcdcde);
+		border-radius: 8px;
+
+		> h2:first-child {
+			margin-top: 0;
+		}
+
+		> :last-child,
+		> form > :last-child {
+			margin-bottom: 0;
+		}
+	}
+
+	.rsl-ie-site-settings-form {
+		p {
+			margin: 0 0 14px;
+		}
+
+		// Align the help text with the label, not with the checkbox.
+		label + br + .description {
+			display: block;
+			margin: 2px 0 0 25px;
+		}
+
+		label + br {
+			display: none;
+		}
+
+		.rsl-ie-site-settings-download {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+
+			.dashicons {
+				line-height: 1;
+			}
+		}
+	}
+
+	// ---- Schedules.
+	#rsl-ie-schedules {
+		.select2-container--default .select2-selection--single {
+			display: flex;
+			align-items: center;
+			height: 40px;
+			border-color: var(--rsl-brand-border, #8c8f94);
+
+			.select2-selection__rendered {
+				flex: 1;
+				line-height: 38px;
+			}
+
+			.select2-selection__arrow {
+				height: 38px;
+			}
+		}
+
+		button.button-link-delete {
+			padding: 0;
+			border: 0;
+			background: none;
+			color: #b32d2e;
+			cursor: pointer;
+			text-decoration: none;
+		}
+	}
+
+	// ---- Tools.
+	#rsl-ie-sr-select-site,
+	#rsl-ie-sr-select-none {
+		margin-bottom: 8px;
+	}
+
+	#rsl-ie-search-replace-tool {
+		.rsl-ie-sr-tables {
+			border-radius: 6px;
+
+			th,
+			td {
+				padding: 8px 12px;
+			}
+
+			th,
+			td {
+				vertical-align: middle;
+			}
+		}
+
+		.form-table td > label {
+			display: inline-block;
+			margin: 2px 0;
+		}
+
+		> p .button + .button {
+			margin-left: 8px;
+		}
+	}
+
+	// ---- Content Sync: all row actions on one line.
+	.rsl-ie-sites-table {
+		.column-actions {
+			width: 190px;
+			white-space: nowrap;
+		}
+
+		td {
+			vertical-align: middle;
+		}
+
+		td.column-actions .button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			margin: 0 2px 0 0;
+		}
+	}
+
+	// ---- Content Migration.
+	#rsl-ie-site-migration {
+		.rsl-ie-migration-choice {
+			box-sizing: border-box;
+			min-width: 0;
+		}
+
+		// The brand rule for checked radios would put this hidden one into the layout.
+		.rsl-ie-migration-choice input {
+			position: absolute;
+		}
+
+		.rsl-ie-migration-operation-main > .dashicons {
+			min-height: 76px;
+		}
+
+		.rsl-ie-migration-operation-grid {
+			align-items: stretch;
+		}
+
+		.rsl-ie-migration-replace-toggle input {
+			flex-shrink: 0;
+		}
+	}
+
+	// ---- Jobs Log.
+	.rsl-ie-jobs-table {
+		.job-type-badge,
+		.job-status-badge {
+			border-radius: 6px;
+			line-height: 1.35;
+		}
+
+		td.column-actions .job-actions {
+			flex-wrap: nowrap;
+			gap: 4px;
+
+			.button-small {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				min-width: 34px;
+				padding: 0 7px;
+			}
+		}
+	}
+
+	.rsl-ie-jobs-filters .rsl-ie-filter-favorites input {
+		margin: 0;
+	}
+
+	.rsl-ie-log {
+		max-width: 900px;
+
+		&[aria-busy="true"] {
+			opacity: 0.5;
+		}
+	}
+
+	.rsl-ie-log-pager {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-top: 12px;
+		color: var(--rsl-brand-muted, #646970);
+	}
+
+	.rsl-ie-log-pager-links {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+
+		.button {
+			min-width: 36px;
+			min-height: 32px;
+			padding: 0 10px;
+			justify-content: center;
+		}
+	}
+
+	// Padding inside the width, otherwise dialogs sit right of the centre.
+	.rsl-ie-modal {
+		box-sizing: border-box;
+	}
+
+	// ---- Wizards.
+	.rsl-ie-csv-options {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 16px 24px;
+
+		// jQuery .hide() sets display: none inline, which still wins.
+		> label:has(> select, > input[type="text"]) {
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+		}
+
+		> label:has(> input[type="checkbox"]) {
+			min-height: 40px;
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+
+			input {
+				margin: 0;
+			}
+		}
+
+		> h3 {
+			flex: 1 1 100%;
+		}
+	}
+
+	.rsl-ie-summary-card .rsl-ie-refresh-count {
+		min-height: 40px;
+		height: 40px;
+		padding: 0 12px;
+	}
+
+	.rsl-ie-mapping-templates .rsl-ie-template-spinner:not(.is-active) {
+		display: none;
+	}
+
+	.rsl-ie-download-options {
+		gap: 12px;
+
+		.rsl-ie-download-zip-option {
+			border-radius: 10px;
+		}
+	}
+
+	.rsl-ie-download-action .rsl-ie-download-file {
+		box-sizing: border-box;
+		max-width: 100%;
+		height: auto;
+		min-height: 0;
+		padding: 14px 32px;
+		line-height: 1.5;
+		white-space: normal;
+	}
+
+	#rsl-ie-scan-folder-btn {
+		height: auto;
+		min-height: 40px;
+		padding: 0 20px;
+	}
+
+	.rsl-ie-add-filter-wrap .rsl-ie-add-filter {
+		padding: 0 16px;
+	}
+
+	.rsl-ie-add-all-available-fields,
+	.rsl-ie-add-all-fields {
+		border-color: var(--rsl-brand-border, #c3c4c7);
+		border-radius: 6px;
+		background: #fff;
+		color: var(--rsl-brand-accent-hover, #2c3338);
+		white-space: nowrap;
+
+		&:hover {
+			border-color: var(--rsl-brand-accent, #2271b1);
+			background: var(--rsl-brand-accent, #2271b1);
+			color: #fff;
+		}
+	}
+
+	.rsl-ie-step-3-columns,
+	.rsl-ie-step-2-columns {
+		> * {
+			box-sizing: border-box;
+			min-width: 0;
+		}
+	}
+
+	.rsl-ie-step-5 .rsl-ie-step-actions .rsl-ie-template-save {
+		margin-right: 0;
+	}
+
+	.rsl-ie-format-options
+		:is(.rsl-ie-csv-options, .rsl-ie-json-options, .rsl-ie-common-options) {
+		box-sizing: border-box;
+
+		> :last-child {
+			margin-bottom: 0;
+		}
+	}
+
+	// ---- Narrow screens.
+	@media screen and (max-width: 782px) {
+		.rsl-ie-transfer-columns {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.rsl-ie-settings-section-header,
+		.rsl-ie-settings-section-body {
+			padding: 16px;
+		}
+
+		.rsl-ie-transfer-column,
+		.card,
+		.rsl-ie-notifications-form,
+		.rsl-ie-trigger-form,
+		.rsl-ie-site-settings-form,
+		.rsl-ie-site-settings-upload {
+			padding: 16px;
+		}
+
+		// WordPress tabs turn into separate tiles here; keep them from touching.
+		.nav-tab-wrapper {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			padding-bottom: 12px;
+		}
+
+		.nav-tab-wrapper .nav-tab {
+			margin: 0;
+			border-radius: 6px;
+		}
+
+		// Wrapped label text stays to the right of the 25 px checkbox.
+		:is(
+				.form-table,
+				.card,
+				.rsl-ie-settings-section-body,
+				.rsl-ie-site-settings-form
+			)
+			label:has(
+				> :is(input[type="checkbox"], input[type="radio"]):first-child
+			):not(.rsl-ie-button-location-toggle-all):not(.rsl-agent-switch) {
+			position: relative;
+			display: inline-block;
+			box-sizing: border-box;
+			min-height: 25px;
+			padding-left: 35px;
+			line-height: 1.5;
+
+			> :is(input[type="checkbox"], input[type="radio"]):first-child {
+				position: absolute;
+				top: 0;
+				left: 0;
+				margin: 0;
+			}
+		}
+
+		.form-table fieldset label {
+			margin-bottom: 8px;
+		}
+
+		.form-table th {
+			padding-bottom: 6px;
+		}
+
+		.form-table td {
+			padding-bottom: 8px;
+		}
+
+		#rsl-ie-search-replace-tool > .form-table {
+			&,
+			> tbody,
+			> tbody > tr {
+				display: block;
+			}
+		}
+
+		// Tools → Search & Replace: the list of tables keeps its columns and scrolls.
+		.rsl-ie-sr-tables table {
+			min-width: 420px;
+
+			tr {
+				display: table-row;
+			}
+
+			:is(th, td) {
+				display: table-cell;
+				width: auto;
+			}
+		}
+
+		.rsl-ie-notify-log {
+			display: block;
+			overflow-x: auto;
+
+			td:first-child {
+				white-space: nowrap;
+			}
+
+			td:last-child {
+				min-width: 160px;
+			}
+		}
+
+		#rsl-ie-add-site-btn,
+		#rsl-ie-toggle-my-site {
+			justify-content: center;
+		}
+
+		.rsl-ie-csv-options > label {
+			flex: 1 1 100%;
+			min-width: 0;
+
+			select,
+			input[type="text"] {
+				width: 100%;
+				min-width: 0;
+			}
+		}
+
+		.rsl-ie-csv-columns .rsl-ie-csv-column {
+			box-sizing: border-box;
+			min-width: 0;
+			max-width: none;
+		}
+
+		.rsl-ie-csv-builder-actions .button {
+			height: 40px;
+			min-height: 40px;
+		}
+
+		.rsl-ie-mapping-templates {
+			select,
+			.button {
+				flex: 1 1 100%;
+				max-width: none;
+				margin: 0;
+				justify-content: center;
+			}
+		}
+
+		// Column name above its sample: side by side both were cut to a few letters.
+		.rsl-ie-field-card .rsl-ie-field-info,
+		.rsl-ie-target-field .rsl-ie-field-info {
+			display: block;
+
+			.rsl-ie-field-name {
+				max-width: 100%;
+			}
+		}
+
+		.rsl-ie-summary-card .rsl-ie-item-count {
+			justify-content: center;
+		}
+
+		.form-table td input + label,
+		.form-table td input + span:has(> input) {
+			margin-top: 10px;
+		}
+
+		.rsl-ie-download-zip-option {
+			text-align: left;
+		}
+
+		.rsl-ie-site-settings-form label + br + .description {
+			margin-left: 35px;
+		}
+
+		.rsl-ie-steps-indicator {
+			justify-content: center;
+		}
+
+		// Content Sync details.
+		.rsl-ie-my-site-info {
+			padding: 16px;
+
+			.rsl-ie-info-grid {
+				grid-template-columns: minmax(0, 1fr);
+			}
+
+			input {
+				box-sizing: border-box;
+				width: 100%;
+				max-width: 100%;
+			}
+
+			.rsl-ie-info-item .rsl-ie-api-key-field {
+				flex-wrap: wrap;
+
+				input {
+					flex: 1 1 100%;
+				}
+			}
+		}
+
+		// Content Migration.
+		#rsl-ie-site-migration {
+			.rsl-ie-migration-wizard {
+				box-sizing: border-box;
+				padding: 16px;
+			}
+
+			.rsl-ie-migration-choice-grid,
+			.rsl-ie-migration-form-grid {
+				grid-template-columns: minmax(0, 1fr);
+			}
+		}
+
+		// Jobs Log filters.
+		.rsl-ie-jobs-filters {
+			grid-template-columns: minmax(0, 1fr);
+			padding: 16px;
+
+			.rsl-ie-filter-group {
+				grid-template-columns: minmax(0, 1fr);
+				gap: 6px;
+
+				select {
+					box-sizing: border-box;
+					width: 100%;
+					min-width: 0;
+					max-width: 100%;
+				}
+			}
+
+			.rsl-ie-filter-buttons {
+				flex-wrap: wrap;
+				justify-self: start;
+			}
+		}
+
+		// Wizard panels and their footers.
+		.rsl-ie-format-options,
+		.rsl-ie-csv-options {
+			select,
+			input[type="text"] {
+				box-sizing: border-box;
+				max-width: 100%;
+			}
+		}
+
+		.rsl-ie-step-actions {
+			flex-wrap: wrap;
+
+			.button,
+			.rsl-ie-template-save {
+				flex: 1 1 100%;
+				justify-content: center;
+				margin: 0;
+				white-space: normal;
+			}
+		}
+
+		.rsl-ie-csv-builder .rsl-ie-csv-builder-header,
+		.rsl-ie-fields-library .rsl-ie-fields-library-header,
+		.rsl-ie-selected-fields-header {
+			flex-wrap: wrap;
+			gap: 10px;
+			padding: 12px 16px;
+		}
+
+		.rsl-ie-csv-builder .rsl-ie-csv-builder-actions {
+			flex-wrap: wrap;
+		}
+
+		.rsl-ie-mapping-container {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.rsl-ie-mapping-source,
+		.rsl-ie-mapping-target {
+			min-height: 0;
+		}
+
+		// Data previews scroll inside their box with real columns.
+		.rsl-ie-preview-table,
+		.rsl-ie-data-preview table {
+			min-width: 100%;
+			table-layout: auto;
+
+			tr {
+				display: table-row;
+			}
+
+			:is(th, td) {
+				display: table-cell;
+				position: static;
+				width: auto;
+				padding: 8px 10px;
+				vertical-align: top;
+			}
+
+			td::before {
+				display: none;
+			}
+		}
+	}
+}
+
+// Plugin modals sit outside #wpbody-content.
+body.wp-admin .rsl-ie-modal .button:not(.button-link) {
+	border-radius: 6px;
+}
+
+body.wp-admin .rsl-ie-modal {
+	input[type="checkbox"] {
+		flex-shrink: 0;
+	}
+
+	.rsl-ie-form-row input[type="checkbox"] {
+		width: 16px;
+	}
+
+	.rsl-ie-modal-body > form {
+		padding: 0;
+	}
+
+	.rsl-ie-folder-browser-path .dashicons {
+		flex-shrink: 0;
+	}
+
+	@media screen and (max-width: 782px) {
+		.rsl-ie-form-row input[type="checkbox"] {
+			width: 25px !important;
+		}
+
+		.rsl-ie-modal-footer input[type="text"] {
+			flex: 1 1 100% !important;
+		}
+
+		.rsl-ie-modal-body:has(> form),
+		.rsl-ie-modal-body:has(> .form-table) {
+			padding: 20px 24px;
+		}
+
+		.rsl-ie-modal-footer {
+			flex-wrap: wrap;
+			padding: 16px 20px;
+
+			input,
+			code {
+				box-sizing: border-box;
+				flex: 1 1 100%;
+				max-width: 100%;
+				min-width: 0;
+			}
+		}
+
+		.rsl-ie-folder-browser-path {
+			overflow-wrap: anywhere;
+
+			* {
+				min-width: 0;
+				white-space: normal;
+				overflow-wrap: anywhere;
+			}
+		}
+	}
+}

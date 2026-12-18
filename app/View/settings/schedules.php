@@ -230,6 +230,7 @@ $rsl_ie_format_job_label  = static function ( $job ) {
 						$rsl_ie_status_labels = array(
 							'active' => __( 'Active', 'import-export-by-rockstarlab' ),
 							'paused' => __( 'Paused', 'import-export-by-rockstarlab' ),
+							'failed' => __( 'Failed', 'import-export-by-rockstarlab' ),
 						);
 						echo esc_html( $rsl_ie_status_labels[ $rsl_ie_schedule->status ] ?? ucfirst( $rsl_ie_schedule->status ) );
 						?>

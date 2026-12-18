@@ -5,6 +5,7 @@
  */
 
 import Utils from './utils';
+import FilePickerModule from './file-picker';
 
 const PluginOptionsModule = {
 	/**
@@ -417,6 +418,7 @@ const PluginOptionsModule = {
 						$message.empty();
 						showResult( response.data || {} );
 						$file.val( '' );
+						FilePickerModule.refresh( $file.get( 0 ) );
 					} else {
 						notice(
 							'error',

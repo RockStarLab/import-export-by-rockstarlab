@@ -124,35 +124,41 @@ $rsl_ie_notice_verified     = wp_verify_nonce( $rsl_ie_notice_nonce, 'rsl_ie_plu
 			<div class="rsl-ie-settings-section-header">
 				<h2><?php esc_html_e( 'Transfer settings', 'import-export-by-rockstarlab' ); ?></h2>
 				<p class="description"><?php esc_html_e( 'Move mapping templates, schedules, triggers, notifications, FTP/SFTP servers and general settings to another site with one file, for example from staging to the live site.', 'import-export-by-rockstarlab' ); ?></p>
-				<p class="description"><?php esc_html_e( 'Saved passwords, tokens and keys are not included: server passwords, the AI key, Content Sync connections and webhook tokens stay on this site, and web addresses with a login, parameters after "?" or a key-like part are left out. A key hidden in an ordinary-looking address or text cannot always be recognized, so look through the file before you share it. Schedules and triggers arrive paused. Schedules of uploaded files are not transferred: their file stays on this site.', 'import-export-by-rockstarlab' ); ?></p>
 			</div>
 
 			<div class="rsl-ie-settings-section-body">
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<input type="hidden" name="action" value="rsl_ie_settings_transfer_download">
-					<?php wp_nonce_field( 'rsl_ie_settings_transfer_download' ); ?>
-					<p>
-						<button type="submit" class="button" id="rsl-ie-transfer-download"><span class="dashicons dashicons-download" style="vertical-align:text-bottom;"></span> <?php esc_html_e( 'Download settings file', 'import-export-by-rockstarlab' ); ?></button>
-					</p>
-				</form>
+				<div class="rsl-ie-transfer-columns">
+					<form class="rsl-ie-transfer-column" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="rsl_ie_settings_transfer_download">
+						<?php wp_nonce_field( 'rsl_ie_settings_transfer_download' ); ?>
+						<h3><?php esc_html_e( 'Download settings file', 'import-export-by-rockstarlab' ); ?></h3>
+						<p class="description"><?php esc_html_e( 'Saved passwords, tokens and keys are not included: server passwords, the AI key, Content Sync connections and webhook tokens stay on this site, and web addresses with a login, parameters after "?" or a key-like part are left out. A key hidden in an ordinary-looking address or text cannot always be recognized, so look through the file before you share it. Schedules and triggers arrive paused. Schedules of uploaded files are not transferred: their file stays on this site.', 'import-export-by-rockstarlab' ); ?></p>
+						<p class="rsl-ie-transfer-actions">
+							<button type="submit" class="button button-primary" id="rsl-ie-transfer-download"><span class="dashicons dashicons-download" aria-hidden="true"></span><?php esc_html_e( 'Download settings file', 'import-export-by-rockstarlab' ); ?></button>
+						</p>
+					</form>
 
-				<hr>
-
-				<p>
-					<label for="rsl-ie-transfer-file"><strong><?php esc_html_e( 'Upload settings file', 'import-export-by-rockstarlab' ); ?></strong></label><br>
-					<input type="file" id="rsl-ie-transfer-file" accept=".json,application/json">
-				</p>
-				<p>
-					<label for="rsl-ie-transfer-replace">
-						<input type="checkbox" id="rsl-ie-transfer-replace" value="1">
-						<?php esc_html_e( 'Replace existing items with the same name', 'import-export-by-rockstarlab' ); ?>
-					</label>
-					<br><span class="description"><?php esc_html_e( 'Off: items whose name already exists on this site are skipped. Loading the same file twice adds nothing new.', 'import-export-by-rockstarlab' ); ?></span>
-				</p>
-				<p>
-					<button type="button" class="button button-primary" id="rsl-ie-transfer-upload"><span class="dashicons dashicons-upload" style="vertical-align:text-bottom;"></span> <?php esc_html_e( 'Upload settings file', 'import-export-by-rockstarlab' ); ?></button>
-					<span class="spinner" id="rsl-ie-transfer-spinner" style="float:none;"></span>
-				</p>
+					<div class="rsl-ie-transfer-column">
+						<h3><?php esc_html_e( 'Upload settings file', 'import-export-by-rockstarlab' ); ?></h3>
+						<?php
+						$rsl_ie_picker_id     = 'rsl-ie-transfer-file';
+						$rsl_ie_picker_accept = '.json,application/json';
+						$rsl_ie_picker_label  = __( 'Upload settings file', 'import-export-by-rockstarlab' );
+						require RSL_IE_PATH . 'app/View/settings/partials/file-picker.php';
+						?>
+						<div class="rsl-ie-transfer-replace">
+							<label for="rsl-ie-transfer-replace">
+								<input type="checkbox" id="rsl-ie-transfer-replace" value="1">
+								<?php esc_html_e( 'Replace existing items with the same name', 'import-export-by-rockstarlab' ); ?>
+							</label>
+							<p class="description"><?php esc_html_e( 'Off: items whose name already exists on this site are skipped. Loading the same file twice adds nothing new.', 'import-export-by-rockstarlab' ); ?></p>
+						</div>
+						<p class="rsl-ie-transfer-actions">
+							<button type="button" class="button button-primary" id="rsl-ie-transfer-upload"><span class="dashicons dashicons-upload" aria-hidden="true"></span><?php esc_html_e( 'Upload settings file', 'import-export-by-rockstarlab' ); ?></button>
+							<span class="spinner" id="rsl-ie-transfer-spinner"></span>
+						</p>
+					</div>
+				</div>
 				<div id="rsl-ie-transfer-message" role="status" aria-live="polite"></div>
 				<div id="rsl-ie-transfer-preview"></div>
 			</div>

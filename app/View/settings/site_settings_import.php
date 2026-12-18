@@ -18,10 +18,13 @@ defined( 'ABSPATH' ) || exit;
 	</p>
 
 	<div class="rsl-ie-site-settings-upload">
-		<p>
-			<label for="rsl-ie-site-settings-file"><strong><?php esc_html_e( 'Site settings file', 'import-export-by-rockstarlab' ); ?></strong></label><br>
-			<input type="file" id="rsl-ie-site-settings-file" accept=".json,.zip,application/json,application/zip">
-		</p>
+		<h3><?php esc_html_e( 'Site settings file', 'import-export-by-rockstarlab' ); ?></h3>
+		<?php
+		$rsl_ie_picker_id     = 'rsl-ie-site-settings-file';
+		$rsl_ie_picker_accept = '.json,.zip,application/json,application/zip';
+		$rsl_ie_picker_label  = __( 'Site settings file', 'import-export-by-rockstarlab' );
+		require __DIR__ . '/partials/file-picker.php';
+		?>
 		<p>
 			<button type="button" class="button button-primary" id="rsl-ie-site-settings-check"><?php esc_html_e( 'Check file', 'import-export-by-rockstarlab' ); ?></button>
 			<span class="spinner"></span>

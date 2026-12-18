@@ -28,7 +28,7 @@ class Job_Notification_Service {
 	const CRON_HOOK    = 'rsl_ie_send_notifications';
 	const LOCK         = 'rsl_ie_notifications_lock';
 	const HOURLY_LIMIT = 30;
-	const LOG_SIZE     = 30;
+	const LOG_SIZE     = 200;
 	const TYPES        = [ 'import', 'export', 'sync', 'migration' ];
 
 	/**
@@ -333,7 +333,7 @@ return [{ json: { event: body.event, job_id: body.job ? body.job.id : null, stat
 			case 'notification-test':
 				return $this->send_test();
 			case 'notification-log':
-				return [ 'entries' => $this->log_entries() ];
+				return [ 'entries' => array_slice( $this->log_entries(), 0, 30 ) ];
 			case 'notification-n8n-workflow':
 				return [
 					'workflow'      => json_decode( wp_json_encode( self::n8n_workflow() ), true ),

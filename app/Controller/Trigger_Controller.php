@@ -28,12 +28,19 @@ class Trigger_Controller extends Base_Controller {
 	}
 
 	/**
-	 * No AJAX actions.
+	 * AJAX actions.
 	 *
 	 * @return array
 	 */
 	protected function get_ajax_actions() {
-		return [];
+		return [
+			'trigger_log' => [ 'callback' => 'log_rows' ],
+		];
+	}
+
+	/** One page of "Recent trigger runs". */
+	public function log_rows() {
+		$this->send_log_page( [ new Trigger_Service(), 'log_entries' ], 'log-trigger-rows.php' );
 	}
 
 	/** Hidden page reached from the Jobs Log tabs. */
@@ -76,7 +83,7 @@ class Trigger_Controller extends Base_Controller {
 			[
 				'rsl_ie_triggers'    => is_wp_error( $list ) ? [] : $list['triggers'],
 				'rsl_ie_sources'     => $service->sources(),
-				'rsl_ie_trigger_log' => array_slice( $service->log_entries(), 0, 20 ),
+				'rsl_ie_log_page'    => $this->log_page( $service->log_entries() ),
 				'rsl_ie_post_types'  => array_diff_key( get_post_types( [ 'public' => true ], 'objects' ), [ 'attachment' => 1 ] ),
 				'rsl_ie_woo'         => class_exists( 'WooCommerce' ),
 				'rsl_ie_extra'       => Trigger_Service::extra_events(),

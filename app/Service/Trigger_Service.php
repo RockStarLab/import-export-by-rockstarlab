@@ -36,7 +36,7 @@ class Trigger_Service {
 	const RUN_HOOK        = 'rsl_ie_run_trigger';
 	const FILE_HOOK       = 'rsl_ie_check_trigger_files';
 	const MAX_TRIGGERS    = 50;
-	const LOG_SIZE        = 50;
+	const LOG_SIZE        = 200;
 	const MIN_INTERVAL    = 60;
 	const AUTH_FAIL_LIMIT = 20;
 	const EVENTS          = [ 'webhook', 'post_published', 'woo_order_created', 'file_changed' ];
@@ -131,7 +131,7 @@ class Trigger_Service {
 			case 'trigger-rotate-token':
 				return $this->rotate_token( $input['trigger_id'] );
 			case 'trigger-log':
-				return [ 'entries' => $this->log_entries() ];
+				return [ 'entries' => array_slice( $this->log_entries(), 0, 50 ) ];
 			case 'trigger-sources':
 				return [ 'sources' => $this->sources() ];
 			case 'trigger-n8n-workflow':
