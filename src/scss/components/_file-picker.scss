@@ -1,0 +1,98 @@
+// Styled file input (partials/file-picker.php).
+.rsl-ie-file-picker {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 14px 16px;
+	border: 2px dashed var(--rsl-brand-border-strong, #8c8f94);
+	border-radius: 8px;
+	background: var(--rsl-brand-surface, #f6f7f7);
+	cursor: pointer;
+	transition:
+		border-color 0.15s ease,
+		background-color 0.15s ease;
+
+	&:hover,
+	&.is-dragover,
+	&:focus-within {
+		border-color: var(--rsl-brand-accent, #2271b1);
+		background: var(--rsl-brand-tint, #f0f6fc);
+	}
+
+	&:focus-within {
+		box-shadow: 0 0 0 1px var(--rsl-brand-accent, #2271b1);
+	}
+
+	// Kept in the page for the keyboard and screen readers, not drawn.
+	input[type="file"] {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.rsl-ie-file-picker-icon.dashicons {
+		flex: 0 0 24px;
+		width: 24px;
+		font-size: 24px;
+		line-height: 1;
+		color: var(--rsl-brand-accent, #2271b1);
+	}
+
+	.rsl-ie-file-picker-text {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		line-height: 1.4;
+	}
+
+	.rsl-ie-file-picker-empty,
+	.rsl-ie-file-picker-size {
+		color: var(--rsl-brand-muted, #646970);
+	}
+
+	.rsl-ie-file-picker-name {
+		overflow-wrap: anywhere;
+	}
+
+	.rsl-ie-file-picker-name:empty,
+	.rsl-ie-file-picker-size:empty,
+	&.has-file .rsl-ie-file-picker-empty {
+		display: none;
+	}
+
+	.rsl-ie-file-picker-size {
+		font-size: 12px;
+	}
+
+	.button {
+		flex: 0 0 auto;
+		margin: 0;
+	}
+
+	&.has-file {
+		border-style: solid;
+	}
+
+	@media (max-width: 480px) {
+		flex-wrap: wrap;
+
+		.rsl-ie-file-picker-text {
+			flex-basis: calc(100% - 40px);
+		}
+
+		.button {
+			flex-basis: 100%;
+			text-align: center;
+		}
+	}
+}

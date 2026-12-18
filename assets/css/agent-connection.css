@@ -30,7 +30,7 @@
 #rsl-ie-agent-connection .rsl-agent-details dd { margin: 0; overflow-wrap: anywhere; }
 #rsl-ie-agent-connection textarea { width: 100%; background: var(--rsl-brand-surface, #f6f7f7); padding: 12px; margin-bottom: 10px; line-height: 1.6; resize: vertical; }
 #rsl-ie-agent-connection .rsl-agent-inline-warning { background: #fff8e5; padding: 12px 16px; border-left: 3px solid #dba617; }
-#rsl-ie-agent-connection .rsl-agent-locked { padding: 18px; background: var(--rsl-brand-surface, #f6f7f7); border: 1px dashed var(--rsl-brand-border, #c3c4c7); border-radius: 6px; color: var(--rsl-brand-muted, #50575e); }
+#rsl-ie-agent-connection .rsl-agent-locked { margin-top: 20px; padding: 16px 20px; line-height: 1.6; background: var(--rsl-brand-surface, #f6f7f7); border: 1px dashed var(--rsl-brand-border, #c3c4c7); border-radius: 6px; color: var(--rsl-brand-muted, #50575e); }
 #rsl-ie-agent-connection .rsl-agent-advanced { margin: 24px 0; padding: 20px; border: 1px solid var(--rsl-brand-border, #dcdcde); border-radius: 8px; overflow-wrap: anywhere; }
 #rsl-ie-agent-connection summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 600px) {
@@ -132,3 +132,14 @@
 #rsl-ie-agent-connection [data-instructions] li { margin-bottom: 10px; }
 #rsl-ie-agent-connection [data-instructions] pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f7f7; padding: 12px; }
 @media (max-width: 600px) { #rsl-ie-agent-connection .rsl-agent-generator-grid { grid-template-columns: 1fr; } }
+
+/* Spacing inside the steps. */
+#rsl-ie-agent-connection .rsl-agent-step-toggle > :last-child { margin-bottom: 0; }
+#rsl-ie-agent-connection .rsl-agent-step-toggle form + .description { margin: 14px 0 0; }
+#rsl-ie-agent-connection .rsl-agent-step-toggle > :is(.button, .rsl-agent-inline-warning) + p { margin: 1em 0 0; }
+#rsl-ie-agent-connection .rsl-agent-step > .rsl-agent-step-heading + :not(.rsl-agent-locked) { margin-top: 20px; }
+#rsl-ie-agent-connection .rsl-agent-step-heading h2 { padding: 0; }
+#rsl-ie-agent-connection #rsl-agent-updraft-description > a { display: inline-block; margin-top: 4px; }
+@media (max-width: 600px) {
+ #rsl-ie-agent-connection .rsl-agent-step-heading h2 { flex: 0 0 calc(100% - 44px); box-sizing: border-box; }
+}

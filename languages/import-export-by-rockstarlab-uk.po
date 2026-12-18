@@ -20535,3 +20535,8 @@ msgstr[2] "Events Manager: %d подій або місць надійшли бе
 #, php-format
 msgid "Events Manager is not active on the site the events are pulled from (the post type \"%s\" is not registered there). Events Manager events and locations can be synchronized only when Events Manager is active on both sites: activate it on that site and synchronize again."
 msgstr "На сайті, з якого отримуються події, Events Manager не увімкнено (тип записів «%s» там не зареєстровано). Події та місця Events Manager синхронізуються, лише коли Events Manager увімкнено на обох сайтах: увімкніть його на тому сайті й запустіть синхронізацію знову."
+
+#: app/Service/Content_Sync_Service.php:1897
+#, php-format
+msgid "The other site does not have the post type \"%s\". Register it there the same way as on this site (the same plugin or theme, or the same Custom Post Type UI settings), then push again. Nothing was changed there."
+msgstr "На іншому сайті немає типу записів «%s». Зареєструйте його там так само, як на цьому сайті (тим самим плагіном чи темою або з тими самими налаштуваннями Custom Post Type UI), і надішліть знову. Там нічого не змінено."

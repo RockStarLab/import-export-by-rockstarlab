@@ -20,6 +20,7 @@
 @import "components/wizard";
 @import "components/content-types";
 @import "components/file-upload";
+@import "components/file-picker";
 @import "components/filters";
 @import "components/field-mapping";
 @import "components/format-options";
@@ -44,3 +45,6 @@ body[class*="import-export-by-rockstarlab"] #wpbody-content .dashicons,
 [class*=" rsl-ie-"] .dashicons {
 	height: auto !important;
 }
+
+// Last: shared spacing and alignment of all plugin screens.
+@import "admin/polish";

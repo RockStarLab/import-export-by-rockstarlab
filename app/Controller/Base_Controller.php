@@ -84,6 +84,55 @@ abstract class Base_Controller {
 	abstract protected function get_ajax_actions();
 
 	/**
+	 * One page of a log, 20 entries, newest first.
+	 *
+	 * @param array $entries All entries, newest first.
+	 * @param int   $page    Page number from 1; a page past the end gives the last one.
+	 * @return array rows, total, page, pages, from, to.
+	 */
+	protected function log_page( array $entries, $page = 1 ) {
+		$per_page = 20;
+		$total    = count( $entries );
+		$pages    = max( 1, (int) ceil( $total / $per_page ) );
+		$page     = max( 1, min( $pages, (int) $page ) );
+		$offset   = ( $page - 1 ) * $per_page;
+		return [
+			'rows'  => array_slice( $entries, $offset, $per_page ),
+			'total' => $total,
+			'page'  => $page,
+			'pages' => $pages,
+			'from'  => $total ? $offset + 1 : 0,
+			'to'    => min( $total, $offset + $per_page ),
+		];
+	}
+
+	/**
+	 * AJAX answer with the rows and the pager of a log page (administrators only).
+	 *
+	 * @param callable $entries Returns all entries, newest first.
+	 * @param string   $partial Partial that prints the rows.
+	 */
+	protected function send_log_page( callable $entries, $partial ) {
+		$permission = $this->verify_request( 'manage_options' );
+		if ( is_wp_error( $permission ) ) {
+			$this->send_error( $permission, null, 403 );
+			return;
+		}
+		$rsl_ie_log_page = $this->log_page( $entries(), (int) $this->get_request_param( 'page', 1 ) );
+		ob_start();
+		require RSL_IE_PATH . 'app/View/settings/partials/' . $partial;
+		$rows = ob_get_clean();
+		ob_start();
+		require RSL_IE_PATH . 'app/View/settings/partials/log-pagination.php';
+		$this->send_success(
+			[
+				'rows'  => $rows,
+				'pager' => trim( ob_get_clean() ),
+			]
+		);
+	}
+
+	/**
 	 * Verify request security
 	 *
 	 * Checks nonce and user capabilities.

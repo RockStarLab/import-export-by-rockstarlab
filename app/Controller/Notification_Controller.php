@@ -34,8 +34,14 @@ class Notification_Controller extends Base_Controller {
 	 */
 	protected function get_ajax_actions() {
 		return [
-			'job_errors_csv' => [ 'callback' => 'errors_csv' ],
+			'job_errors_csv'   => [ 'callback' => 'errors_csv' ],
+			'notification_log' => [ 'callback' => 'log_rows' ],
 		];
+	}
+
+	/** One page of "Recent notifications". */
+	public function log_rows() {
+		$this->send_log_page( [ new Job_Notification_Service(), 'log_entries' ], 'log-notification-rows.php' );
 	}
 
 	/** Failed rows of an import job as CSV text for the browser to save. */
@@ -112,7 +118,7 @@ class Notification_Controller extends Base_Controller {
 			'settings/notifications',
 			[
 				'rsl_ie_notifications' => $settings,
-				'rsl_ie_notify_log'    => $service->log_entries(),
+				'rsl_ie_log_page'      => $this->log_page( $service->log_entries() ),
 			]
 		);
 	}
