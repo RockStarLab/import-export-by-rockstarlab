@@ -110,7 +110,7 @@ class TabProgress {
 				? '<circle cx="16" cy="16" r="12" fill="#dc2626"/>'
 				: [ 'paused', 'cancelled' ].includes( status )
 				? '<circle cx="16" cy="16" r="14" fill="#d97706"/><path d="M12 9v14M20 9v14" stroke="white" stroke-width="4"/>'
-				: `<circle cx="16" cy="16" r="12" fill="none" stroke="#cbd5e1" stroke-width="4"/><path d="M16 4a12 12 0 0 1 12 12" fill="none" stroke="#7352c7" stroke-width="4" transform="rotate(${ angle } 16 16)"/>`;
+				: `<circle cx="16" cy="16" r="12" fill="none" stroke="#cbd5e1" stroke-width="4"/><path d="M16 4a12 12 0 0 1 12 12" fill="none" stroke="#3858e9" stroke-width="4" transform="rotate(${ angle } 16 16)"/>`;
 		this.icon.href = `data:image/svg+xml,${ encodeURIComponent(
 			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${ shape }</svg>`
 		) }`;

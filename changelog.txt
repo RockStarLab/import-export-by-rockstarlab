@@ -1,5 +1,8 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.30 =
+* Improved: The Welcome screen has a new blue design, and links, titles, icons and buttons on all plugin screens now share one blue. Other admin color schemes keep their own accent color.
+
 = 2.3.29 =
 * New: "Recent trigger runs" and "Recent notifications" show 20 rows per page and load the other pages without reloading the screen. The last 200 entries are kept.
 * Improved: Transfer settings has two clear columns, download and upload, with a drag and drop file picker that shows the chosen file.

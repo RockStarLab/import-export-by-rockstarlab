@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.29
+Stable tag: 2.3.30
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -15,7 +15,7 @@ Push and pull posts, pages, media and ACF between WordPress sites. Import and ex
 
 Pick the posts or pages you changed and push them to the live site, or pull them back. Images and featured images, ACF fields (repeaters, groups, flexible content, galleries, clones), Elementor and Gutenberg layouts, synced patterns, categories, authors and comments come along. Links and media addresses are rewritten for the target site, and nothing else on it is touched.
 
-https://www.youtube.com/watch?v=eicm-pxxXMo
+https://www.youtube.com/watch?v=fMw7GKmmdf8
 
 Need files instead? Import and export posts, pages, comments and media as CSV, XML (including WordPress export files), JSON, XLSX or ODS, with field mapping, previews and background jobs. Move a whole site's content with Content Migration, or register files uploaded by FTP in the Media Library with Media Folder Sync.
 
@@ -283,6 +283,9 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.30 =
+* Improved: The Welcome screen has a new blue design, and links, titles, icons and buttons on all plugin screens now share one blue. Other admin color schemes keep their own accent color.
+
 = 2.3.29 =
 * New: "Recent trigger runs" and "Recent notifications" show 20 rows per page and load the other pages without reloading the screen. The last 200 entries are kept.
 * Improved: Transfer settings has two clear columns, download and upload, with a drag and drop file picker that shows the chosen file.
@@ -343,14 +346,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: With The Events Calendar active, Content Sync and import no longer overwrite the first event of the target site with every pushed event; venues and organizers are sent with their details and found or created on the other site.
 * Fix: Content Sync of Seriously Simple Podcasting episodes carries the audio file and points the player and the feed at the local copy; audio on external podcast hosts keeps its address.
 * Fix: Content Sync of Download Monitor downloads carries their versions and files, so the download link works on the other site; versions made on the target are kept and download counts stay on each site.
-
-= 2.3.25 =
-* New: Content Sync > Site settings: push or pull widgets, Customizer settings, Additional CSS, menu locations, site title, tagline, icon, reading and permalink settings between connected sites, with a preview and protection of settings changed on the other site. Also in WP-CLI (wp rsl-ie site-settings-sync) and AI abilities. Both sites need 2.3.25 or newer.
-* Fix: Site settings file import now points the site logo at the imported image.
-* Fix (security): A Content Sync key opened by an administrator with fewer rights (for example a multisite subsite admin, or an admin without unfiltered_html) now works with that administrator's rights. If such an administrator opened your key before this update, regenerate the key.
-* Fix (security): Pushing or importing Customizer settings and widgets no longer removes this site's API keys, tokens and licences; the preview lists the settings that will be removed.
-* Fix: Product templates from WP All Import now map the product image, so imported products get their images.
-* Improved: Moving Yoast SEO, Rank Math, AIOSEO or SEOPress titles and descriptions to The SEO Framework no longer leaves variables such as %%title%% %%sep%% %%sitename%% on the page.
-* Fix: Canonical and image URLs of All in One SEO, SEOPress and The SEO Framework on a domain that has no DNS yet (a new site or a staging copy) are no longer refused.
 
 Older versions: see changelog.txt in the plugin folder.
