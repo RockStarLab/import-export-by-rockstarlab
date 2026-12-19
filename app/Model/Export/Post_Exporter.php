@@ -221,6 +221,7 @@ class Post_Exporter extends Abstract_Exporter {
 			'max_price',
 			// WooCommerce Product fields (alternative names without underscore)
 			'sku',
+			'global_unique_id',
 			'regular_price',
 			'sale_price',
 			'date_on_sale_from',
@@ -1357,6 +1358,7 @@ class Post_Exporter extends Abstract_Exporter {
 			// Handle WooCommerce product fields (convert to meta fields with underscore prefix)
 			$woo_product_fields = [
 				'sku'            => '_sku',
+				'global_unique_id' => '_global_unique_id',
 				'regular_price'  => '_regular_price',
 				'sale_price'     => '_sale_price',
 				'stock_quantity' => '_stock',

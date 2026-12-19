@@ -1033,6 +1033,7 @@ class Init {
 					'fieldProductId'                    => __( 'Product ID', 'import-export-by-rockstarlab' ),
 					'fieldProductName'                  => __( 'Product Name', 'import-export-by-rockstarlab' ),
 					'fieldSku'                          => __( 'SKU', 'import-export-by-rockstarlab' ),
+					'fieldGtin'                         => __( 'GTIN, UPC, EAN, or ISBN', 'import-export-by-rockstarlab' ),
 					'fieldShortDescription'             => __( 'Short Description', 'import-export-by-rockstarlab' ),
 					'fieldRegularPrice'                 => __( 'Regular Price', 'import-export-by-rockstarlab' ),
 					'fieldSalePrice'                    => __( 'Sale Price', 'import-export-by-rockstarlab' ),
