@@ -13,7 +13,7 @@
 #rsl-ie-agent-connection .rsl-agent-step-toggle > summary:hover h2 { color: var(--rsl-brand-accent, #3858a5); }
 #rsl-ie-agent-connection .rsl-agent-step-toggle > summary:focus-visible { outline: 2px solid var(--rsl-brand-accent, #3858a5); outline-offset: 6px; border-radius: 2px; }
 #rsl-ie-agent-connection .rsl-agent-step-heading h2 { font-size: 18px; margin: 0; line-height: 1.4; }
-#rsl-ie-agent-connection .rsl-agent-number { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--rsl-brand-tint, #edf2ff); color: var(--rsl-brand-accent-hover, #294b91); width: 32px; height: 32px; font-weight: 700; flex: 0 0 32px; }
+#rsl-ie-agent-connection .rsl-agent-number { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--rsl-brand-tint, #edf2ff); color: var(--rsl-brand-accent, #294b91); width: 32px; height: 32px; font-weight: 700; flex: 0 0 32px; }
 #rsl-ie-agent-connection .rsl-agent-status { margin-left: auto; padding: 4px 10px; border-radius: 20px; background: #f0f0f1; color: var(--rsl-brand-muted, #50575e); font-size: 12px; font-weight: 600; }
 #rsl-ie-agent-connection .rsl-agent-status.is-ready { background: var(--rsl-brand-success-bg, #e8f5ec); color: var(--rsl-brand-success, #176437); }
 #rsl-ie-agent-connection .rsl-agent-status.is-blocked { background: #fce8e8; color: #962020; }
@@ -50,7 +50,7 @@
 #rsl-ie-agent-connection .rsl-agent-access h2 label { cursor: pointer; }
 #rsl-ie-agent-connection .rsl-agent-switch-wrap { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 #rsl-ie-agent-connection .rsl-agent-access-state { font-size: 13px; font-weight: 600; color: var(--rsl-brand-muted, #646970); }
-#rsl-ie-agent-connection .is-enabled .rsl-agent-access-state { color: var(--rsl-brand-accent-hover, #294b91); }
+#rsl-ie-agent-connection .is-enabled .rsl-agent-access-state { color: var(--rsl-brand-accent, #294b91); }
 #rsl-ie-agent-connection .rsl-agent-switch { position: relative; display: inline-flex; width: 52px; height: 30px; flex-shrink: 0; }
 #rsl-ie-agent-connection .rsl-agent-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1; cursor: pointer; }
 #rsl-ie-agent-connection .rsl-agent-switch-track { width: 100%; border-radius: 20px; background: #757b83; transition: background .18s; }

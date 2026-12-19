@@ -24,9 +24,7 @@ $rsl_ie_pro_active     = \RockStarLab\ImportExport\Helper\Pro_Addon::is_pro_acti
 		<div class="rsl-ie-welcome-panel-content">
 			<section class="rsl-ie-agent-hero" aria-labelledby="rsl-ie-agent-hero-title">
 				<svg class="rsl-ie-agent-orbits" viewBox="0 0 1200 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-					<defs><linearGradient id="rsl-ie-orbit-gradient"><stop stop-color="#9656f3"/><stop offset="1" stop-color="#68d6e5"/></linearGradient><pattern id="rsl-ie-hero-grid" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#a7a1c5" opacity=".22"/></pattern></defs>
-					<rect width="1200" height="460" fill="url(#rsl-ie-hero-grid)"/>
-					<g fill="none" stroke="url(#rsl-ie-orbit-gradient)" stroke-width="1"><ellipse cx="930" cy="240" rx="340" ry="190" opacity=".18"/><ellipse cx="930" cy="240" rx="410" ry="260" opacity=".12"/><path class="rsl-ie-agent-signal" d="M480 390C660 390 580 70 860 70S1030 390 1200 200" stroke-dasharray="4 12" opacity=".35"/></g>
+					<g fill="none" stroke="#fff" stroke-width="1"><ellipse cx="930" cy="240" rx="340" ry="190" opacity=".18"/><ellipse cx="930" cy="240" rx="410" ry="260" opacity=".12"/><path class="rsl-ie-agent-signal" d="M480 390C660 390 580 70 860 70S1030 390 1200 200" stroke-dasharray="4 12" opacity=".35"/></g>
 				</svg>
 				<div class="rsl-ie-agent-hero-copy">
 					<span class="rsl-ie-agent-hero-eyebrow"><?php esc_html_e( 'YOUR WORDPRESS. YOUR AI AGENT.', 'import-export-by-rockstarlab' ); ?></span>

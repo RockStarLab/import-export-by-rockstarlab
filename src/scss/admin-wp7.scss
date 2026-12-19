@@ -924,7 +924,7 @@ body.toplevel_page_import-export-by-rockstarlab
 body.toplevel_page_import-export-by-rockstarlab
 	.rsl-ie-welcome-page
 	.rsl-ie-card {
-	border-top-color: #ded9e8;
+	border-top-color: var(--rsl-brand-border, #d3d7e3);
 }
 
 body.toplevel_page_import-export-by-rockstarlab
