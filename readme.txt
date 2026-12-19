@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.30
+Stable tag: 2.3.31
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,13 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.31 =
+* New: WooCommerce product export has a "GTIN, UPC, EAN, or ISBN" column and filter for products and variations
+* Fix: ACF date fields of users, customers, terms, comments, media and products import in the format of the field, so 04/09/2023 stays 4 September when the day comes first
+* Fix: ACF choice fields of the same content accept labels, and true/false fields accept Yes and No
+* Fix: an ACF user field that returns a user array exports the right person
+* Improved: Russian and Ukrainian translations
+
 = 2.3.30 =
 * Improved: The Welcome screen has a new blue design, and links, titles, icons and buttons on all plugin screens now share one blue. Other admin color schemes keep their own accent color.
 
@@ -328,23 +335,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Fix: a push of a custom post type that the other site does not have now says which post type to register there.
 * Fix: Auto Map, WP-CLI and AI agents map The Events Calendar export columns to Events Manager dates, location and organizers.
 * Fix: Content Sync of Meta Box media fields and Content Migration import no longer fail on WordPress 6.2-6.4 with PHP 7.4-8.0.
-
-= 2.3.26 =
-* New: Events Manager events and locations: export and import with their dates, time zone, location, categories, tags, ticket types and event link, saved through Events Manager so events show in its lists and calendar (custom post type import and export need PRO).
-* New: Content Sync push and pull carry Events Manager events with their dates, location and ticket types; a site without Events Manager refuses with a clear message (syncing the event post type needs PRO).
-* Improved: Export date filters can be relative: today, yesterday, start or end of this or last week or month, N days ago, or your own words like "first monday of this month". Saved jobs and schedules count the dates anew at every run in the site time zone.
-* Improved: Auto Map, WP-CLI and AI import recognize the columns of WebToffee, Store Exporter and WP All Export files (products, orders, customers, users), and our own option1_name / option1_value variation columns.
-* Improved: The import Status column understands Pending Review, live, hidden, Russian and Ukrainian status words and the status names of the site language.
-* Fix (security): Notification webhooks check every address of the webhook host when saving and again at every send, and pin the request to the checked address, so a DNS change cannot reach an internal network.
-* Fix: Auto Map no longer maps Product ID or Order ID columns of other tools to ID, so a Store Exporter order file no longer overwrites the order with the same ID by default.
-* Fix: Post import with key title or slug no longer updates a post only because the file's ID equals the source ID of an earlier import; a file from another tool creates a new post. Re-imports from the same site and migrations still find their posts.
-* Fix: Comment import no longer skips comments from a new site as "already exist" when comments with the same IDs were imported earlier from another site.
-* Fix: Media import accepts the file in a file_url, file_path, url or path column, not only file.
-* Fix: Export with one row per variation fills the parent product ID and the parent's categories and tags on variation rows, so the file can be imported back.
-* Fix: Auto Map sends a Description column to the post content.
-* Fix: WP-CLI export refuses fields that do not belong to the chosen post type instead of writing an empty column.
-* Fix: With The Events Calendar active, Content Sync and import no longer overwrite the first event of the target site with every pushed event; venues and organizers are sent with their details and found or created on the other site.
-* Fix: Content Sync of Seriously Simple Podcasting episodes carries the audio file and points the player and the feed at the local copy; audio on external podcast hosts keeps its address.
-* Fix: Content Sync of Download Monitor downloads carries their versions and files, so the download link works on the other site; versions made on the target are kept and download counts stay on each site.
 
 Older versions: see changelog.txt in the plugin folder.

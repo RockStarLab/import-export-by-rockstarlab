@@ -5136,6 +5136,11 @@ const ExportModule = {
 							type: 'string',
 						},
 						{
+							value: 'global_unique_id',
+							label: window.rslIeData.i18n.fieldGtin,
+							type: 'string',
+						},
+						{
 							value: 'post_author',
 							label: window.rslIeData.i18n.fieldAuthorId,
 							type: 'number',

@@ -1,5 +1,12 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.31 =
+* New: WooCommerce product export has a "GTIN, UPC, EAN, or ISBN" column and filter for products and variations
+* Fix: ACF date fields of users, customers, terms, comments, media and products import in the format of the field, so 04/09/2023 stays 4 September when the day comes first
+* Fix: ACF choice fields of the same content accept labels, and true/false fields accept Yes and No
+* Fix: an ACF user field that returns a user array exports the right person
+* Improved: Russian and Ukrainian translations
+
 = 2.3.30 =
 * Improved: The Welcome screen has a new blue design, and links, titles, icons and buttons on all plugin screens now share one blue. Other admin color schemes keep their own accent color.
 

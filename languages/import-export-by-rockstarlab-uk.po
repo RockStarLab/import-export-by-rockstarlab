@@ -5014,7 +5014,7 @@ msgstr "Оновлення контенту"
 
 #: app/Helper/Admin_Menu_Settings.php:51
 msgid "Table editor"
-msgstr "Редактор таблиці"
+msgstr "Табличний редактор"
 
 #: app/Helper/Admin_Menu_Settings.php:57 app/View/settings/welcome.php:156
 msgid "Functions"

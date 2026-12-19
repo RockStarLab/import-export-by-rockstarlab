@@ -649,11 +649,16 @@ class ACF_Fields {
 		}
 
 		if ( 'user' === $type ) {
-			$single = ! is_array( $value );
+			// Return format "User Array": one user is an array with an ID, several are a list of them.
+			$single = ! is_array( $value ) || isset( $value['ID'] );
 			$items  = $single ? [ $value ] : $value;
 			$logins = [];
 			foreach ( is_array( $items ) ? $items : [] as $item ) {
-				$user_id = is_object( $item ) && isset( $item->ID ) ? (int) $item->ID : (int) $item;
+				if ( is_array( $item ) ) {
+					$user_id = (int) ( $item['ID'] ?? 0 );
+				} else {
+					$user_id = is_object( $item ) && isset( $item->ID ) ? (int) $item->ID : (int) $item;
+				}
 				$user    = $user_id > 0 ? get_userdata( $user_id ) : false;
 				if ( $user ) {
 					$logins[] = $user->user_login;
@@ -941,7 +946,8 @@ class ACF_Fields {
 							$ids[] = (int) $user->ID;
 						}
 					}
-					return ! empty( $value['single'] ) ? ( $ids[0] ?? 0 ) : $ids;
+					// Older exports marked a single user of the "User Array" return format as a list.
+					return ! empty( $value['single'] ) || ( 'user' === $type && empty( $field_object['multiple'] ) ) ? ( $ids[0] ?? 0 ) : $ids;
 				case 'repeater':
 					$rows = [];
 					foreach ( (array) ( $value['rows'] ?? [] ) as $row ) {
@@ -967,6 +973,10 @@ class ACF_Fields {
 					}
 					return $rows;
 			}
+		}
+
+		if ( in_array( $type, [ 'select', 'checkbox', 'radio', 'button_group', 'true_false', 'date_picker', 'date_time_picker', 'time_picker' ], true ) ) {
+			return self::stored_choice_or_date( $value, $field_object );
 		}
 
 		if ( in_array( $type, [ 'image', 'file' ], true ) ) {
@@ -1066,6 +1076,77 @@ class ACF_Fields {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Value ACF stores for a choice, true/false or date field: labels become choice keys, yes/no
+	 * becomes 1/0, and a date in the display format of the field becomes the storage format.
+	 *
+	 * @param mixed $value        Cell or decoded value.
+	 * @param array $field_object Field object.
+	 * @return mixed
+	 */
+	private static function stored_choice_or_date( $value, array $field_object ) {
+		$type = (string) $field_object['type'];
+
+		if ( in_array( $type, [ 'select', 'checkbox', 'radio', 'button_group' ], true ) ) {
+			$choices = is_array( $field_object['choices'] ?? null ) ? $field_object['choices'] : [];
+			$map     = static function ( $token ) use ( $choices ) {
+				if ( is_array( $token ) ) { // Return format "Both (Array)".
+					$token = $token['value'] ?? '';
+				}
+				if ( ! is_scalar( $token ) || array_key_exists( (string) $token, $choices ) ) {
+					return $token;
+				}
+				foreach ( $choices as $key => $label ) {
+					if ( 0 === strcasecmp( (string) $label, trim( (string) $token ) ) || 0 === strcasecmp( (string) $key, trim( (string) $token ) ) ) {
+						return (string) $key;
+					}
+				}
+				return $token;
+			};
+			$multiple = 'checkbox' === $type || ( 'select' === $type && ! empty( $field_object['multiple'] ) );
+			if ( is_array( $value ) ) {
+				return isset( $value['value'] ) ? ( $multiple ? [ $map( $value ) ] : $map( $value ) ) : array_map( $map, $value );
+			}
+			if ( ! $multiple || ! is_scalar( $value ) || '' === trim( (string) $value ) ) {
+				return $map( $value );
+			}
+			$one = $map( $value );
+			if ( array_key_exists( (string) $one, $choices ) ) {
+				return [ $one ];
+			}
+			$tokens = preg_split( preg_match( '/[|\n]/', (string) $value ) ? '/\s*[|\n]+\s*/' : '/\s*,\s*/', trim( (string) $value ) );
+			return array_values( array_unique( array_map( $map, array_filter( (array) $tokens, 'strlen' ) ) ) );
+		}
+
+		if ( ! is_scalar( $value ) || is_bool( $value ) || '' === trim( (string) $value ) ) {
+			return $value;
+		}
+		$text = trim( (string) $value );
+
+		if ( 'true_false' === $type ) {
+			if ( in_array( strtolower( $text ), [ '1', 'yes', 'true', 'on', 'y' ], true ) ) {
+				return 1;
+			}
+			return in_array( strtolower( $text ), [ '0', 'no', 'false', 'off', 'n' ], true ) ? 0 : $value;
+		}
+
+		$formats = [
+			'date_picker'      => [ 'Ymd', 'Y-m-d' ],
+			'date_time_picker' => [ 'Y-m-d H:i:s', 'Y-m-d H:i' ],
+			'time_picker'      => [ 'H:i:s', 'H:i' ],
+		][ $type ];
+		$output  = $formats[0];
+		foreach ( array_filter( array_merge( $formats, [ $field_object['return_format'] ?? '', $field_object['display_format'] ?? '' ] ) ) as $format ) {
+			$date   = \DateTime::createFromFormat( '!' . $format, $text );
+			$errors = \DateTime::getLastErrors();
+			if ( $date && ( ! $errors || ( 0 === $errors['warning_count'] && 0 === $errors['error_count'] ) ) ) {
+				return $date->format( $output );
+			}
+		}
+		$time = strtotime( \RockStarLab\ImportExport\Model\Import\Post_Importer::normalize_numeric_date( $text ) );
+		return false !== $time ? gmdate( $output, $time ) : $value;
 	}
 
 	/**
