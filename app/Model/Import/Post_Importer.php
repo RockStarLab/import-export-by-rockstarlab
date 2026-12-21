@@ -279,6 +279,13 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			} elseif ( $before ) {
 				$old = '';
 			}
+			$problem  = isset( $item['_acf_field_names'][ $key ] ) ? $this->acf_cell_problem( $key, $value, (int) $post_id ) : null;
+			if ( $problem ) {
+				/* translators: 1: row number, 2: problem. */
+				$this->log_warning( sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $this->current_row, $problem['message'] ) );
+				$fields[] = $this->dry_run_field( 'meta:' . $key, $old, $problem['message'], true );
+				continue;
+			}
 			$fields[] = $this->dry_run_field( 'meta:' . $key, $old, $value );
 		}
 		foreach ( (array) ( $item['taxonomies'] ?? [] ) as $taxonomy => $terms_data ) {
@@ -299,6 +306,8 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				}
 				if ( 'id' === $format && is_numeric( $value ) ) {
 					$found = get_term( (int) $value, $taxonomy );
+				} elseif ( false !== strpos( $value, '>' ) && is_taxonomy_hierarchical( $taxonomy ) ) {
+					$found = $this->find_taxonomy_term_path( $taxonomy, $value, $format );
 				} elseif ( 'slug' === $format ) {
 					$found = get_term_by( 'slug', sanitize_title( $value ), $taxonomy );
 				} else {
@@ -1404,7 +1413,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$post_type = '' !== $post_type ? strtolower( $post_type ) : 'post';
 		$path      = trim( (string) \RockStarLab\ImportExport\Helper\Content_Sync_Media::url_path( $reference ), '/' );
 		$path      = '' !== $path ? $path : $reference;
-		$found     = get_page_by_path( $path, OBJECT, $post_type );
+		$found     = \RockStarLab\ImportExport\Helper\Post_By_Path::find( $path, $post_type );
 		if ( ! $found ) {
 			global $wpdb;
 			$ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Exact title match, at most two rows.
@@ -2057,6 +2066,12 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		}
 
 		if ( 'created' !== get_post_meta( $post_id, self::IMPORT_JOB_ACTION_META_KEY, true ) ) {
+			return false;
+		}
+
+		// Another row of the same file with the same key is a real update, not a retry.
+		$created_row = absint( get_post_meta( $post_id, self::IMPORT_ROW_META_KEY, true ) );
+		if ( $created_row > 0 && $this->current_row > 0 && $created_row !== $this->current_row ) {
 			return false;
 		}
 
@@ -2981,6 +2996,19 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				}
 			}
 
+			// A typing mistake in a repeater or flexible content cell, or a choice the field does not have:
+			// say so, and do not let an unreadable cell empty the rows the post already has.
+			if ( $has_acf && isset( $acf_keys[ $key ] ) ) {
+				$problem = $this->acf_cell_problem( (string) $key, $value, (int) $post_id );
+				if ( $problem ) {
+					/* translators: 1: row number, 2: problem. */
+					$this->log_warning( sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $this->current_row, $problem['message'] ) );
+					if ( $problem['skip'] ) {
+						continue;
+					}
+				}
+			}
+
 			// Resolve ACF-specific structures (typed JSON, media URLs, etc.).
 			//
 			// IMPORTANT: Some nested meta keys can be malformed and end with an underscore
@@ -3554,11 +3582,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				return array_values( array_unique( array_map( $map, $this->split_acf_list_cell( $trimmed ) ) ) );
 
 			case 'true_false':
-				$lower = strtolower( $trimmed );
-				if ( in_array( $lower, [ '1', 'yes', 'true', 'on', 'y' ], true ) ) {
-					return 1;
-				}
-				return in_array( $lower, [ '0', 'no', 'false', 'off', 'n' ], true ) ? 0 : $value;
+				return ACF_Fields::yes_no_value( $trimmed ) ?? $value;
 
 			case 'link':
 				$url = $this->normalize_media_input_url( $trimmed );
@@ -3670,6 +3694,95 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	}
 
 	/**
+	 * Problem of a spreadsheet cell for an ACF repeater, flexible content or choice field.
+	 *
+	 * @param string $key     ACF field name.
+	 * @param mixed  $value   Cell value, JSON already decoded when it could be read.
+	 * @param int    $post_id Post ID, 0 when the post does not exist yet.
+	 * @return array{message:string,skip:bool}|null skip: the cell cannot be read, keep the stored value.
+	 */
+	private function acf_cell_problem( string $key, $value, int $post_id = 0 ) {
+		if ( null === $value || '' === $value || [] === $value || is_serialized( $value ) ) {
+			return null;
+		}
+		if ( is_string( $value ) && '[' === substr( ltrim( $value ), 0, 1 ) ) {
+			$decoded = json_decode( $value, true );
+			$value   = is_array( $decoded ) ? $decoded : $value;
+		}
+		$field = function_exists( 'get_field_object' ) ? get_field_object( $key, $post_id, false, false ) : null;
+		$field = is_array( $field ) && ! empty( $field['type'] ) ? $field : $this->acf_db_find_field_by_name( $key );
+		// The database lookup returns the stored row only; ACF adds the layouts.
+		$full  = is_array( $field ) && ! empty( $field['key'] ) && function_exists( 'acf_get_field' ) ? acf_get_field( (string) $field['key'] ) : null;
+		$field = is_array( $full ) ? $full : $field;
+		$type  = is_array( $field ) ? (string) ( $field['type'] ?? '' ) : '';
+
+		if ( in_array( $type, [ 'repeater', 'flexible_content' ], true ) ) {
+			if ( is_string( $value ) ) {
+				$text = trim( $value );
+				if ( '' === $text || ctype_digit( $text ) || null !== json_decode( $text, true ) ) {
+					return null;
+				}
+				return [
+					/* translators: %s: custom field name. */
+					'message' => sprintf( __( 'The custom field %s was skipped: its rows could not be read. The cell must hold a complete JSON list, check the quotes, commas and brackets.', 'import-export-by-rockstarlab' ), $key ),
+					'skip'    => true,
+				];
+			}
+			$layouts = 'flexible_content' === $type && is_array( $field['layouts'] ?? null ) ? array_filter( array_column( $field['layouts'], 'name' ) ) : [];
+			if ( $layouts && is_array( $value ) && ! isset( $value['acf_type'] ) ) {
+				foreach ( $value as $row ) {
+					$layout = is_array( $row ) ? (string) ( $row['acf_fc_layout'] ?? '' ) : '';
+					if ( is_array( $row ) && ! in_array( $layout, $layouts, true ) ) {
+						return [
+							/* translators: 1: custom field name, 2: layout name from the file, 3: list of layout names. */
+							'message' => sprintf( __( 'The custom field %1$s has no layout "%2$s", so that section will be empty. Its layouts are: %3$s.', 'import-export-by-rockstarlab' ), $key, $layout, implode( ', ', $layouts ) ),
+							'skip'    => false,
+						];
+					}
+				}
+			}
+			return null;
+		}
+
+		if ( 'true_false' === $type && is_string( $value ) && '' !== trim( $value ) && null === ACF_Fields::yes_no_value( $value ) ) {
+			return [
+				/* translators: 1: custom field name, 2: value from the file. */
+				'message' => sprintf( __( 'The custom field %1$s was skipped: "%2$s" is neither yes nor no. Use 1 or 0.', 'import-export-by-rockstarlab' ), $key, $value ),
+				'skip'    => true,
+			];
+		}
+
+		if ( in_array( $type, [ 'date_picker', 'date_time_picker', 'time_picker' ], true ) && is_string( $value ) && '' !== trim( $value ) ) {
+			$stored  = (string) $this->normalize_acf_cell_value( $value, $field, $post_id );
+			$pattern = [
+				'date_picker'      => '/^\d{8}$/',
+				'date_time_picker' => '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/',
+				'time_picker'      => '/^\d{2}:\d{2}:\d{2}$/',
+			][ $type ];
+			if ( ! preg_match( $pattern, $stored ) ) {
+				return [
+					/* translators: 1: custom field name, 2: value from the file. */
+					'message' => sprintf( __( 'The custom field %1$s was skipped: "%2$s" is not a date. Write it as 2027-01-31.', 'import-export-by-rockstarlab' ), $key, $value ),
+					'skip'    => true,
+				];
+			}
+		}
+
+		if ( in_array( $type, [ 'select', 'checkbox', 'radio', 'button_group' ], true ) && is_scalar( $value ) && ! empty( $field['choices'] ) && is_array( $field['choices'] ) && empty( $field['allow_custom'] ) && empty( $field['other_choice'] ) ) {
+			$stored  = $this->normalize_acf_cell_value( (string) $value, $field, $post_id );
+			$unknown = is_string( $stored ) && '' !== $stored && in_array( $stored[0], [ '{', '[' ], true ) ? [] : array_filter( (array) $stored, static fn( $one ) => is_scalar( $one ) && '' !== trim( (string) $one ) && ! array_key_exists( (string) $one, $field['choices'] ) );
+			if ( $unknown ) {
+				return [
+					/* translators: 1: custom field name, 2: value from the file, 3: list of choices. */
+					'message' => sprintf( __( 'The custom field %1$s has no choice "%2$s". Its choices are: %3$s.', 'import-export-by-rockstarlab' ), $key, implode( ', ', $unknown ), implode( ', ', array_slice( array_map( 'strval', $field['choices'] ), 0, 15 ) ) ),
+					'skip'    => false,
+				];
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Find a post for an ACF relation cell: ID, URL, slug or exact title.
 	 *
 	 * @param string   $token      Cell token.
@@ -3744,7 +3857,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	/**
 	 * Convert a plain gallery cell (URLs and/or attachment IDs) into attachment IDs.
 	 *
-	 * Lists are split on "|" or new lines when present, otherwise on commas, so URLs
+	 * Lists are split on "|", ";" or new lines when present, otherwise on commas, so URLs
 	 * that contain commas can still be imported with a pipe-separated list.
 	 *
 	 * @param int    $post_id Post ID.
@@ -3760,6 +3873,8 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		if ( 'gallery' !== $this->get_acf_field_type_for_meta_key( $post_id, $key ) ) {
 			return null;
 		}
+		// A semicolon separates items only in front of the next address or ID: it may be part of an address.
+		$trimmed = (string) preg_replace( '/\s*;\s*(?=https?:\/\/|\d+\s*(?:[;|\n]|$))|\s*;\s*$/i', '|', $trimmed );
 		$parts = preg_split( preg_match( '/[|\n]/', $trimmed ) ? '/\s*[|\n]+\s*/' : '/\s*,\s*/', $trimmed );
 		$parts = array_values( array_filter( array_map( 'trim', (array) $parts ), 'strlen' ) );
 		foreach ( $parts as $part ) {
@@ -5007,7 +5122,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			$term = get_term_by( 'name', $name, $taxonomy );
 		}
 
-		$parent_id = $this->ensure_taxonomy_parent_path( $taxonomy, (string) ( $term_data['parent_path'] ?? '' ) );
+		$parent_id = $this->ensure_taxonomy_parent_path( $taxonomy, (string) ( $term_data['parent_path'] ?? '' ), (array) ( $term_data['parent_names'] ?? [] ) );
 		if ( $term && ! is_wp_error( $term ) ) {
 			$term_id = (int) $term->term_id;
 			$updates = [];
@@ -5119,6 +5234,36 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	}
 
 	/**
+	 * The existing term at the end of a "Parent > Child" path, without creating anything (dry run).
+	 *
+	 * @param string $taxonomy Hierarchical taxonomy.
+	 * @param string $value    Path as written in the file.
+	 * @param string $format   'name' or 'slug'.
+	 * @return \WP_Term|null
+	 */
+	private function find_taxonomy_term_path( string $taxonomy, string $value, string $format ): ?\WP_Term {
+		$term  = null;
+		$path  = array_values( array_filter( array_map( 'trim', explode( '>', $value ) ), 'strlen' ) );
+		$field = 'slug' === $format ? 'slug' : 'name';
+		foreach ( $path as $level ) {
+			$found = get_terms(
+				[
+					'taxonomy'   => $taxonomy,
+					'parent'     => $term ? $term->term_id : 0,
+					'hide_empty' => false,
+					'number'     => 1,
+					$field       => 'slug' === $field ? sanitize_title( $level ) : $level,
+				]
+			);
+			if ( is_wp_error( $found ) || empty( $found ) ) {
+				return null;
+			}
+			$term = $found[0];
+		}
+		return $term;
+	}
+
+	/**
 	 * Find or create each level of a "Parent > Child" term path.
 	 *
 	 * @param string $taxonomy Hierarchical taxonomy.
@@ -5169,9 +5314,10 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	 *
 	 * @param string $taxonomy    Taxonomy name.
 	 * @param string $parent_path Slash-separated parent slugs.
+	 * @param array  $names       Parent names by slug, used for the parents created here.
 	 * @return int Last parent term ID.
 	 */
-	private function ensure_taxonomy_parent_path( string $taxonomy, string $parent_path ): int {
+	private function ensure_taxonomy_parent_path( string $taxonomy, string $parent_path, array $names = [] ): int {
 		if ( '' === trim( $parent_path ) || ! is_taxonomy_hierarchical( $taxonomy ) ) {
 			return 0;
 		}
@@ -5185,7 +5331,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			}
 
 			$result = wp_insert_term(
-				$slug,
+				\RockStarLab\ImportExport\Helper\Term_Payload::parent_name( $slug, $names ),
 				$taxonomy,
 				array_filter(
 					[
@@ -5295,7 +5441,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		// URL — download and create attachment. The column names this file explicitly,
 		// so any http(s) host is allowed; the download must turn out to be an image.
 		$media_duplicate_mode = $this->get_option( 'media_duplicate_mode', 'skip' );
-		$attachment_id        = $this->import_media_for_acf( $url, $post_id, $media_duplicate_mode, 0, true );
+		$attachment_id        = $this->import_media_for_acf( $url, $post_id, $media_duplicate_mode, 0, true, false );
 
 		if ( $attachment_id ) {
 			set_post_thumbnail( $post_id, (int) $attachment_id );
@@ -5774,9 +5920,12 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	 * @param string $url                  Media URL
 	 * @param int    $post_id              Post ID
 	 * @param string $media_duplicate_mode Duplicate handling mode
+	 * @param int    $source_attachment_id Attachment ID on the source site
+	 * @param mixed  $explicit             Whether the cell names this file explicitly
+	 * @param bool   $report               Whether to record a failed download for the job
 	 * @return int|false New attachment ID or false
 	 */
-	private function import_media_for_acf( $url, $post_id, $media_duplicate_mode, int $source_attachment_id = 0, $explicit = false ) {
+	private function import_media_for_acf( $url, $post_id, $media_duplicate_mode, int $source_attachment_id = 0, $explicit = false, $report = true ) {
 		static $url_to_attachment_cache = [];
 
 		$this->last_media_error = '';
@@ -5816,7 +5965,11 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				$url_to_attachment_cache[ $url ] = $existing_for_language;
 				return $existing_for_language;
 			}
-			return false;
+			// A file put into the uploads folder by FTP has no Media Library entry yet: import it like
+			// a file from another site. A missing file named in its own cell is reported below.
+			if ( ! $explicit && ! $this->local_upload_file_exists( $url ) ) {
+				return false;
+			}
 		}
 
 		// Check for existing media
@@ -5855,6 +6008,10 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$attachment_id = $this->import_media_from_url( $url, $post_id, $explicit );
 		if ( is_wp_error( $attachment_id ) ) {
 			$this->last_media_error = $attachment_id->get_error_message();
+			if ( $report && ! in_array( esc_url_raw( $url ), array_column( $this->media_issues, 'url' ), true ) ) {
+				$this->add_media_issue( $url, $this->last_media_error );
+				$this->log_warning( sprintf( /* translators: %1$s: filename, %2$s: error message. */ __( 'Failed to import media: %1$s - %2$s', 'import-export-by-rockstarlab' ), $url, $this->last_media_error ) );
+			}
 		}
 
 		if ( ! is_wp_error( $attachment_id ) && $attachment_id ) {

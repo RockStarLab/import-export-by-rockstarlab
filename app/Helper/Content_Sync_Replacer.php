@@ -1783,7 +1783,8 @@ class Content_Sync_Replacer {
 	 * - self-reference: if it equals $source_post_id, rewrite to $post_id
 	 * - otherwise: find a local post with meta "_rsl_ie_original_post_id" = source_id
 	 *
-	 * If a referenced post has not been synced (no mapping exists), the value is left intact.
+	 * If a referenced post has not been synced (no mapping exists), the value is left intact and
+	 * remembered, so the link is completed when that post arrives (Sync_Pending_Refs).
 	 *
 	 * @param array $meta           Full post meta array (key → value, already deserialized).
 	 * @param int   $post_id        Target post ID.
@@ -1797,6 +1798,7 @@ class Content_Sync_Replacer {
 		$post_id        = (int) $post_id;
 		$source_post_id = (int) $source_post_id;
 		$post_ref_map   = is_array( $post_ref_map ) ? $post_ref_map : array();
+		$pending        = array();
 
 			$map_id = static function ( $maybe_source_id ) use ( $post_id, $source_post_id ) {
 				$maybe_source_id = (int) $maybe_source_id;
@@ -1919,7 +1921,7 @@ class Content_Sync_Replacer {
 					$slug = isset( $ref['post_name'] ) ? (string) $ref['post_name'] : '';
 
 					if ( $pt && $slug ) {
-						$by_path = get_page_by_path( $slug, OBJECT, $pt );
+						$by_path = Post_By_Path::find( $slug, $pt );
 						if ( $by_path && ! empty( $by_path->ID ) ) {
 							return (int) $by_path->ID;
 						}
@@ -1947,6 +1949,8 @@ class Content_Sync_Replacer {
 				$mapped = $map_id_with_fallbacks( $value );
 				if ( $mapped > 0 && $mapped !== (int) $value ) {
 					update_post_meta( $post_id, $key, $mapped );
+				} elseif ( ! $mapped && isset( $post_ref_map[ (int) $value ] ) ) {
+					$pending[ $key ] = array( (int) $value );
 				}
 				continue;
 			}
@@ -1963,6 +1967,9 @@ class Content_Sync_Replacer {
 							$changed      = $changed || ( $mapped !== (int) $item );
 							continue;
 						}
+						if ( isset( $post_ref_map[ (int) $item ] ) ) {
+							$pending[ $key ][] = (int) $item;
+						}
 					}
 					$translated[] = $item;
 				}
@@ -1971,7 +1978,9 @@ class Content_Sync_Replacer {
 				}
 			}
 		}
+		Sync_Pending_Refs::remember( $post_id, $pending );
 	}
+
 	/**
 	 * Check if string is serialized
 	 *

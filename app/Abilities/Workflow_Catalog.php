@@ -85,7 +85,7 @@ class Workflow_Catalog {
 		$add( 'list-url-sources', 'Read URL source tokens allowed by the currently available providers. Pass tokens as export-start options.content_types. Premium sources require Pro even inside URL export.', Schema_Registry::empty_input(), Workflow_Schemas::object( [ 'sources' => Workflow_Schemas::items( $s ) ], [ 'sources' ] ), true );
 		$add(
 			'upload-create',
-			'Create a private upload session. Send binary chunks to the returned authenticated chunk_url (replace {index}), or use upload-chunk for at most 1 MiB per decoded chunk. Complete before importing.',
+			'Create a private upload session. Send binary chunks to the returned authenticated chunk_url (replace {index}), or use upload-chunk for at most 1 MiB per decoded chunk. Complete before importing. For a small table you write yourself use upload-text.',
 			Workflow_Schemas::object(
 				[
 					'file_name'    => $s,
@@ -127,6 +127,26 @@ class Workflow_Catalog {
 				[ 'file_id' ]
 			),
 			$file
+		);
+		$add(
+			'upload-text',
+			'Create an import file from plain UTF-8 text in one call and return it like upload-complete, ready for import-prepare and import-start. Use it when you write a small table yourself (CSV, JSON or XML, at most 1 MiB): no base64 and no chunks. The extension of file_name sets the format. Nothing is imported.',
+			Workflow_Schemas::object(
+				[
+					'file_name'      => $s,
+					'content'        => [
+						'type'      => 'string',
+						'minLength' => 1,
+						'maxLength' => 1048576,
+					],
+					'parser_options' => Workflow_Schemas::parser(),
+				],
+				[ 'file_name', 'content' ]
+			),
+			$file,
+			false,
+			false,
+			false
 		);
 		$add(
 			'upload-from-url',

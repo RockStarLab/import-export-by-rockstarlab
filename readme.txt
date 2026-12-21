@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content-migration, content-sync, ai-agents, abilities, synchronization
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.31
+Stable tag: 2.3.32
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -283,6 +283,21 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 
 == Changelog ==
 
+= 2.3.32 =
+* New: AI agents can create an import file from plain text in one call (ability upload-text), also for tables in Cyrillic and other alphabets
+* Fix: Content Sync no longer turns off stock counting in the receiving store, and pull keeps the store's own sales count and ratings
+* Improved: Content Sync completes ACF Relationship, Post Object and Page Link fields as soon as the linked post is synced
+* Fix: import files upload in smaller parts, so large files no longer stop with error 413 on nginx servers
+* Fix: the import preview shows the file with the encoding, delimiter or sheet chosen last
+* Fix: import: a broken cell for an ACF repeater, flexible content, date, choice or true/false field keeps the stored value, and the result screen and Jobs Log name the row and field
+* Fix: import: ACF images that cannot be downloaded are listed with the row and reason; pictures copied to the uploads folder by FTP are added to the Media Library
+* Fix: import: when two rows of a file have the same title, slug or SKU and "Update" is chosen, the later row is saved
+* Fix: import: a ZIP with a media list keeps the titles, alt text, captions and dates from the list in the Skip mode
+* Fix: parent categories created by an import get their real name instead of the slug
+* Fix: Media Sync finds duplicates by the exact file name and gives files a title without the extension
+* Fix: exports filtered by a category with a non-Latin name, and readable file names in the Markdown export of non-Latin titles
+* Improved: new PRO icon, Russian and Ukrainian translations
+
 = 2.3.31 =
 * New: WooCommerce product export has a "GTIN, UPC, EAN, or ISBN" column and filter for products and variations
 * Fix: ACF date fields of users, customers, terms, comments, media and products import in the format of the field, so 04/09/2023 stays 4 September when the day comes first
@@ -311,29 +326,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * New: Content Sync carries WP Go Maps maps with their markers and shapes.
 * Fix: Content Sync sends GreenShift block images and points them at the local copies.
 * Fix: Site Reviews categories set by Content Sync are counted in summaries and filters after the first push.
-
-= 2.3.27 =
-* New: Content Sync carries MetaSlider slideshows with the pages that show them: slides, captions, order, settings and images.
-* New: Content Sync carries Gravity Forms forms with the pages that show them (fields, confirmations, notifications). Entries are not sent.
-* New: Content Sync carries Ninja Forms forms with the pages that show them (fields, settings, actions). Submissions are not sent.
-* New: Content Sync carries Envira Gallery galleries with their images, titles, alt text, captions and links.
-* Fix: Content Sync now carries WPForms, Fluent Forms, Forminator and Everest Forms forms with the page that shows them and points the shortcode and block at the local copy. Entries are not sent.
-* Fix: Content Sync now carries Easy Accordion groups, Modula galleries and FooGallery images, and points pages at the local copies.
-* Fix: Content Sync of Site Reviews reviews now keeps the rating, author, categories and assigned pages.
-* Fix: Content Sync of Popup Maker popups points display conditions, triggers and cookies at the pages and popups on the other site.
-* Fix: Content Sync of Meta Box fields keeps all values of multi-value fields and sends the images and files of media fields.
-* Fix: Content Sync of Pods relationship, file and multi-value list fields keeps every value and points it at the local posts and files.
-* Fix: Content Sync sends Media Library files whose URLs a plugin keeps in post meta (for example Team Members photos).
-* Fix: Content Sync points post and term IDs in Navigation, Page List and WooCommerce product blocks at the copies on the other site.
-* Fix: links inside a synced navigation menu point at the local posts, categories and tags.
-* Fix: Content Sync sends and remaps images that blocks keep in their own attributes (Stackable, Otter, Ultimate Blocks and similar).
-* Fix: Content Sync sends video posters and the files of [video] and [audio] shortcodes.
-* Fix: Content Sync sends image IDs kept in term meta (PublishPress Authors avatars and similar) and points them at the local copies.
-* Fix: a product push that creates a global attribute keeps its label, type (color and image swatches) and order, and sends the swatch images.
-* Fix: images copied by Content Sync or Media Library Sync get a readable slug instead of a temporary one.
-* Fix: WPCode snippets pushed with Content Sync run on the other site right away.
-* Fix: a push of a custom post type that the other site does not have now says which post type to register there.
-* Fix: Auto Map, WP-CLI and AI agents map The Events Calendar export columns to Events Manager dates, location and organizers.
-* Fix: Content Sync of Meta Box media fields and Content Migration import no longer fail on WordPress 6.2-6.4 with PHP 7.4-8.0.
 
 Older versions: see changelog.txt in the plugin folder.

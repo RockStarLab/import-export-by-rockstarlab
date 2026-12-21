@@ -467,7 +467,7 @@ class Sync_Synced_Patterns {
 		if ( '' === $name ) {
 			return 0;
 		}
-		$same = get_page_by_path( $name, OBJECT, $type );
+		$same = \RockStarLab\ImportExport\Helper\Post_By_Path::find( $name, $type );
 		return $same && $same->post_content === $p['content'] ? (int) $same->ID : 0;
 	}
 }

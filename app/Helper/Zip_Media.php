@@ -308,6 +308,8 @@ class Zip_Media {
 			return '';
 		}
 		update_post_meta( (int) $id, 'rsl_ie_zip_md5', $hash );
+		// Added before the import read its rows: a media row of the same file describes it (see Media_Importer).
+		update_post_meta( (int) $id, '_rsl_ie_zip_added', time() );
 		++$this->linked;
 		return $this->urls[ $name ] = (string) wp_get_attachment_url( (int) $id );
 	}

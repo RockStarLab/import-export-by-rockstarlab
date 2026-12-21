@@ -253,6 +253,7 @@ class Workflow_Schemas {
 					'field'     => self::string(),
 					'condition' => self::string(),
 					'value'     => self::value(),
+					'relative'  => [ 'type' => 'boolean' ],
 					'taxonomy'  => self::string(),
 					'type'      => self::string(),
 				],

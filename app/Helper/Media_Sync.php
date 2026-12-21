@@ -186,23 +186,37 @@ class Media_Sync {
 	}
 
 	/**
+	 * Attachments whose file has exactly this name. The title is not used: users rename it,
+	 * and a search by title also finds files whose names only contain this one.
+	 *
+	 * @param string $filename File name with extension.
+	 * @param int    $limit    Maximum number of IDs.
+	 * @return int[]
+	 */
+	protected static function attachments_by_filename( $filename, $limit ) {
+		global $wpdb;
+		if ( '' === (string) $filename ) {
+			return [];
+		}
+		$ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Exact match on the stored path.
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->postmeta} f INNER JOIN {$wpdb->posts} p ON p.ID = f.post_id WHERE f.meta_key = '_wp_attached_file' AND ( f.meta_value = %s OR f.meta_value LIKE %s ) AND p.post_type = 'attachment' AND p.post_status = 'inherit' ORDER BY p.ID DESC LIMIT %d",
+				$filename,
+				'%/' . $wpdb->esc_like( $filename ),
+				$limit
+			)
+		);
+		return array_map( 'intval', $ids );
+	}
+
+	/**
 	 * Check duplicate by filename only
 	 *
 	 * @param string $file_path Absolute path to file.
 	 * @return int|false Attachment ID or false.
 	 */
 	protected static function check_duplicate_by_filename( $file_path ) {
-		$filename = basename( $file_path );
-		$args     = [
-			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
-			'fields'         => 'ids',
-			'posts_per_page' => 1,
-			's'              => $filename,
-		];
-
-		$query = new \WP_Query( $args );
-		return $query->have_posts() ? (int) $query->posts[0] : false;
+		return self::attachments_by_filename( basename( $file_path ), 1 )[0] ?? false;
 	}
 
 	/**
@@ -215,44 +229,10 @@ class Media_Sync {
 		$filename = basename( $file_path );
 		$size     = filesize( $file_path );
 
-		// First check our custom meta
-		$args = [
-			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
-			'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery -- Direct DB query required here.
-				[
-					'key'   => 'rsl_ie_file_size',
-					'value' => $size,
-				],
-			],
-			's'              => $filename,
-			'fields'         => 'ids',
-			'posts_per_page' => 1,
-		];
-
-		$query = new \WP_Query( $args );
-		if ( $query->have_posts() ) {
-			return (int) $query->posts[0];
-		}
-
-		// Fallback: check all attachments with same filename and compare sizes
-		$args = [
-			'post_type'      => 'attachment',
-			'post_status'    => 'inherit',
-			'fields'         => 'ids',
-			'posts_per_page' => 50,
-			's'              => pathinfo( $filename, PATHINFO_FILENAME ),
-		];
-
-		$query = new \WP_Query( $args );
-		if ( $query->have_posts() ) {
-			foreach ( $query->posts as $attachment_id ) {
-				$existing_file = get_attached_file( $attachment_id );
-				if ( $existing_file && file_exists( $existing_file ) ) {
-					if ( filesize( $existing_file ) === $size && basename( $existing_file ) === $filename ) {
-						return (int) $attachment_id;
-					}
-				}
+		foreach ( self::attachments_by_filename( $filename, 50 ) as $attachment_id ) {
+			$existing_file = get_attached_file( $attachment_id );
+			if ( $existing_file && file_exists( $existing_file ) && filesize( $existing_file ) === $size ) {
+				return $attachment_id;
 			}
 		}
 
@@ -462,7 +442,8 @@ class Media_Sync {
 			// Create attachment.
 			$attachment = [
 				'post_mime_type' => $filetype['type'],
-				'post_title'     => sanitize_file_name( basename( $dest_path ) ),
+				// As a regular upload does: the file name without its extension.
+				'post_title'     => sanitize_text_field( (string) preg_replace( '/\.[^.]+$/', '', wp_basename( $file_path ) ) ),
 				'post_status'    => 'inherit',
 			];
 

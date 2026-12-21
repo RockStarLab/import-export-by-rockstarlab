@@ -94,6 +94,8 @@ class Workflow_Service {
 				return $this->chunk( $input );
 			case 'upload-complete':
 				return $files->finalize( $input['file_id'], $input['parser_options'] ?? [], $input['resumable'] ?? false );
+			case 'upload-text':
+				return $this->upload_text( $input );
 			case 'upload-from-url':
 				$fetched = $files->from_url( (string) $input['url'], $input['parser_options'] ?? [] );
 				return is_wp_error( $fetched ) ? $fetched : array_diff_key( $fetched, [ 'source_url' => true ] );
@@ -457,6 +459,41 @@ class Workflow_Service {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- One indexed lookup per unmatched column.
 		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = %s AND p.post_type = %s LIMIT 1", $key, $type ) );
 	}
+	/**
+	 * Store plain text as a ready import file: the create, chunk and complete steps in one call.
+	 *
+	 * @param array $input File name, text and parser options.
+	 * @return array|\WP_Error
+	 */
+	private function upload_text( array $input ) {
+		$content = (string) $input['content'];
+		if ( '' === $content || strlen( $content ) > 1048576 ) {
+			return $this->error( 'invalid_upload_text', 400, __( 'The text must not be empty or larger than 1 MB.', 'import-export-by-rockstarlab' ) ); }
+		if ( ! in_array( strtolower( pathinfo( (string) $input['file_name'], PATHINFO_EXTENSION ) ), [ 'csv', 'json', 'xml' ], true ) ) {
+			return $this->error( 'invalid_upload_text', 400, __( 'Text can be uploaded as a .csv, .json or .xml file.', 'import-export-by-rockstarlab' ) ); }
+		$files = new File_Service();
+		$file  = $files->begin(
+			[
+				'file_name' => (string) $input['file_name'],
+				'file_size' => strlen( $content ),
+			]
+		);
+		if ( is_wp_error( $file ) ) {
+			return $file; }
+		$written = $this->chunk(
+			[
+				'file_id'     => $file['file_id'],
+				'index'       => 0,
+				'data_base64' => base64_encode( $content ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Chunk transport format.
+			]
+		);
+		// Ability input is JSON, so the text is always UTF-8: no guessing.
+		$ready = is_wp_error( $written ) ? $written : $files->finalize( $file['file_id'], ( $input['parser_options'] ?? [] ) + [ 'encoding' => 'UTF-8' ], false );
+		if ( is_wp_error( $ready ) ) {
+			$files->abort( $file['file_id'] ); }
+		return $ready;
+	}
+
 	/**
 	 * Decode a bounded JSON chunk into the File Service streaming interface.
 	 *

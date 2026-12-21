@@ -20540,3 +20540,29 @@ msgstr "На сайті, з якого отримуються події, Events
 #, php-format
 msgid "The other site does not have the post type \"%s\". Register it there the same way as on this site (the same plugin or theme, or the same Custom Post Type UI settings), then push again. Nothing was changed there."
 msgstr "На іншому сайті немає типу записів «%s». Зареєструйте його там так само, як на цьому сайті (тим самим плагіном чи темою або з тими самими налаштуваннями Custom Post Type UI), і надішліть знову. Там нічого не змінено."
+
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "The custom field %s was skipped: its rows could not be read. The cell must hold a complete JSON list, check the quotes, commas and brackets."
+msgstr "Довільне поле %s пропущено: його рядки не вдалося прочитати. У клітинці має бути повний список у форматі JSON, перевірте лапки, коми й дужки."
+
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "The custom field %1$s has no layout \"%2$s\", so that section will be empty. Its layouts are: %3$s."
+msgstr "У довільного поля %1$s немає макета «%2$s», тому цей блок буде порожнім. Його макети: %3$s."
+
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "The custom field %1$s has no choice \"%2$s\". Its choices are: %3$s."
+msgstr "У довільного поля %1$s немає варіанта «%2$s». Доступні варіанти: %3$s."
+
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "The custom field %1$s was skipped: \"%2$s\" is neither yes nor no. Use 1 or 0."
+msgstr "Довільне поле %1$s пропущено: «%2$s» не означає ні так, ні ні. Використовуйте 1 або 0."
+
+#. translators: 1: custom field name, 2: value from the file.
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "The custom field %1$s was skipped: \"%2$s\" is not a date. Write it as 2027-01-31."
+msgstr "Довільне поле %1$s пропущено: «%2$s» не дата. Напишіть її так: 2027-01-31."

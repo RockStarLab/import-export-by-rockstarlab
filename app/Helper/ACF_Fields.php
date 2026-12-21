@@ -51,6 +51,22 @@ class ACF_Fields {
 	}
 
 	/**
+	 * 1 or 0 for a yes/no word of a spreadsheet cell (English, Russian, Ukrainian, the site language), null for anything else.
+	 * ACF reads any other text as "yes", so a column with "нет" switched every field on.
+	 *
+	 * @param string $text Cell text.
+	 * @return int|null
+	 */
+	public static function yes_no_value( string $text ) {
+		$word = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( $text ), 'UTF-8' ) : strtolower( trim( $text ) );
+		$own  = static fn( $label ) => function_exists( 'mb_strtolower' ) ? mb_strtolower( $label, 'UTF-8' ) : strtolower( $label );
+		if ( in_array( $word, [ '1', 'yes', 'true', 'on', 'y', 'да', 'так', $own( __( 'Yes', 'import-export-by-rockstarlab' ) ) ], true ) ) {
+			return 1;
+		}
+		return in_array( $word, [ '0', 'no', 'false', 'off', 'n', 'нет', 'ні', $own( __( 'No', 'import-export-by-rockstarlab' ) ) ], true ) ? 0 : null;
+	}
+
+	/**
 	 * Get ACF fields for an Import/Export content type.
 	 *
 	 * @param string $content_type Import/export content type.
@@ -1126,10 +1142,7 @@ class ACF_Fields {
 		$text = trim( (string) $value );
 
 		if ( 'true_false' === $type ) {
-			if ( in_array( strtolower( $text ), [ '1', 'yes', 'true', 'on', 'y' ], true ) ) {
-				return 1;
-			}
-			return in_array( strtolower( $text ), [ '0', 'no', 'false', 'off', 'n' ], true ) ? 0 : $value;
+			return self::yes_no_value( $text ) ?? $value;
 		}
 
 		$formats = [
@@ -1291,7 +1304,7 @@ class ACF_Fields {
 			}
 			$cell = trim( (string) \RockStarLab\ImportExport\Helper\Content_Sync_Media::url_path( $cell ), '/' );
 		}
-		$post = '' !== $cell ? get_page_by_path( $cell, OBJECT, $post_types ) : null;
+		$post = '' !== $cell ? \RockStarLab\ImportExport\Helper\Post_By_Path::find( $cell, $post_types ) : null;
 		if ( $post ) {
 			return (int) $post->ID;
 		}
@@ -1324,7 +1337,7 @@ class ACF_Fields {
 			if ( ! $post_types ) {
 				$post_types = array_values( array_diff( get_post_types(), [ 'revision', 'nav_menu_item', 'customize_changeset', 'oembed_cache', 'user_request', 'wp_global_styles', 'attachment' ] ) );
 			}
-			$post = get_page_by_path( $ref, OBJECT, $post_types );
+			$post = \RockStarLab\ImportExport\Helper\Post_By_Path::find( $ref, $post_types );
 			return $post ? (int) $post->ID : 0;
 		}
 		return 0;

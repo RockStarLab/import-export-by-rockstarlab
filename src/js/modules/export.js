@@ -1940,7 +1940,13 @@ const ExportModule = {
 				const condition = $row
 					.find( '.rsl-ie-taxonomy-condition' )
 					.val();
-				const terms = $row.find( '.rsl-ie-taxonomy-terms' ).val();
+				let terms = $row.find( '.rsl-ie-taxonomy-terms' ).val();
+				// A non-Latin slug copied in its encoded form (%d1%80…): the server drops such bytes.
+				try {
+					terms = decodeURIComponent( terms );
+				} catch {
+					// Not an encoded value, keep what was typed.
+				}
 
 				if ( taxonomy && condition && terms && terms.trim() !== '' ) {
 					taxonomyFilters.push( {
