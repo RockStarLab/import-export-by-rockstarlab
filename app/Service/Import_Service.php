@@ -1764,7 +1764,7 @@ class Import_Service {
 			// "Detect automatically" decides the day/month order once for the whole file: one
 			// 13/04/2025 row proves the file is day first, so 03/04/2025 in it is 3 April too.
 			if ( 'auto' === (string) ( $request['options']['date_order'] ?? 'auto' ) ) {
-				$parameters['date_order_detected'] = $this->detect_date_order( $job_id, $parameters );
+				$parameters['date_order_detected'] = $this->detect_date_order( $job_id, $parameters, 'database_table' === ( $request['import_type'] ?? '' ) );
 			}
 			$saved                           = $this->checkpoint( $job_id, $parameters );
 			if ( is_wp_error( $saved ) ) {
@@ -2300,10 +2300,11 @@ class Import_Service {
 	 *
 	 * @param int   $job_id     Job ID.
 	 * @param array $parameters Job parameters after preparation.
+	 * @param bool  $any_field  Look at every column (database tables have their own names).
 	 * @return string 'dmy', 'mdy', or '' when the rows give no answer or contradict each other.
 	 */
-	private function detect_date_order( $job_id, array $parameters ) {
-		$fields = [ 'post_date', 'post_date_gmt', 'post_modified', 'post_modified_gmt', 'comment_date', 'comment_date_gmt' ];
+	private function detect_date_order( $job_id, array $parameters, $any_field = false ) {
+		$fields = [ 'post_date', 'post_date_gmt', 'post_modified', 'post_modified_gmt', 'comment_date', 'comment_date_gmt', 'user_registered', 'date_created' ];
 		$votes  = [
 			'dmy' => 0,
 			'mdy' => 0,
@@ -2317,7 +2318,9 @@ class Import_Service {
 				break;
 			}
 			foreach ( $rows as $row ) {
-				foreach ( $fields as $field ) {
+				// ACF columns (acf_...) count too: the file may have no other dates.
+				$names = ! is_array( $row ) ? [] : ( $any_field ? array_keys( $row ) : array_merge( $fields, array_filter( array_keys( $row ), static fn( $name ) => 0 === strpos( (string) $name, 'acf_' ) ) ) );
+				foreach ( $names as $field ) {
 					if ( ! is_array( $row ) || ! isset( $row[ $field ] ) || ! is_scalar( $row[ $field ] ) || ! preg_match( '#^(\d{1,2})([/.\-])(\d{1,2})\2\d{4}#', (string) $row[ $field ], $m ) ) {
 						continue;
 					}

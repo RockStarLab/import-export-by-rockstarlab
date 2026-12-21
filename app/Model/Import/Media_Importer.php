@@ -336,6 +336,14 @@ class Media_Importer extends Abstract_Importer {
 			$item['file']     = $url;
 		}
 
+		$zip_new = $this->undescribed_zip_image( (string) $url );
+		if ( $zip_new ) {
+			$this->set_attachment_metadata( $zip_new, $item );
+			$this->record_source_id_map( $item, $zip_new );
+			delete_post_meta( $zip_new, '_rsl_ie_zip_added' );
+			return $zip_new;
+		}
+
 		$source_match = $this->find_existing_by_source_id( $item );
 		if ( ! $source_match ) {
 			$source_match = $this->find_existing_by_source_url( (string) $url );
@@ -453,6 +461,23 @@ class Media_Importer extends Abstract_Importer {
 		@wp_delete_file( $tmp_file );
 
 		return $attachment_id;
+	}
+
+	/**
+	 * The image a ZIP import has just added to the Media Library, before its row was read.
+	 *
+	 * "Skip" took it for a file that was there before the import, so its title, alt text,
+	 * caption and date from the file were lost.
+	 *
+	 * @param string $url Attachment URL.
+	 * @return int Attachment ID, 0 when the file was here before.
+	 */
+	private function undescribed_zip_image( $url ) {
+		if ( 'skip' !== $this->get_option( 'duplicate_mode', 'skip' ) || 'skip' === (string) $this->get_option( 'if_not_exists', 'create' ) ) {
+			return 0;
+		}
+		$id = attachment_url_to_postid( $url );
+		return $id && (int) get_post_meta( $id, '_rsl_ie_zip_added', true ) > time() - DAY_IN_SECONDS ? (int) $id : 0;
 	}
 
 	/**

@@ -561,7 +561,7 @@ class Content_Sync_API_Controller {
 
 				foreach ( $post_data['meta'] as $key => $value ) {
 					// Skip some internal WordPress meta
-					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META ), true ) ) {
+					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY ), true ) ) {
 						continue;
 					}
 
@@ -769,7 +769,7 @@ class Content_Sync_API_Controller {
 				}
 				// A parent never synced from the sender, but already here with the same path: use it.
 				if ( empty( $local_parent_id ) && ! empty( $source_parent_path_map[ $source_id ] ) ) {
-					$by_path = get_page_by_path( $source_parent_path_map[ $source_id ], OBJECT, $post_type );
+					$by_path = \RockStarLab\ImportExport\Helper\Post_By_Path::find( $source_parent_path_map[ $source_id ], $post_type );
 					if ( $by_path && (int) $by_path->ID !== (int) $local_id ) {
 						$local_parent_id = (int) $by_path->ID;
 					}
@@ -836,6 +836,9 @@ class Content_Sync_API_Controller {
 				);
 			}
 		}
+
+		// ... and links from posts that came earlier.
+		\RockStarLab\ImportExport\Helper\Sync_Pending_Refs::adopt( (array) $source_to_local_map );
 
 		\RockStarLab\ImportExport\Service\Sync_Easy_Digital_Downloads::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
 		\RockStarLab\ImportExport\Service\Sync_Seriously_Simple_Podcasting::fix_received( array_values( (array) $source_to_local_map ), (array) $image_map, (array) $image_sources );
@@ -1669,7 +1672,7 @@ class Content_Sync_API_Controller {
 	 * @return bool
 	 */
 	private function is_target_owned_product_meta( $post_id, $key ) {
-		if ( ! in_array( $key, array( 'total_sales', '_wc_average_rating', '_wc_review_count', '_wc_rating_count', '_stock', '_stock_status' ), true )
+		if ( ! in_array( $key, array( 'total_sales', '_wc_average_rating', '_wc_review_count', '_wc_rating_count', '_stock', '_stock_status', '_manage_stock' ), true )
 			|| ! in_array( get_post_type( $post_id ), array( 'product', 'product_variation' ), true ) ) {
 			return false;
 		}
@@ -1679,6 +1682,12 @@ class Content_Sync_API_Controller {
 		}
 		if ( '_stock_status' === $key ) {
 			return metadata_exists( 'post', $post_id, '_stock_status' );
+		}
+		if ( '_manage_stock' === $key ) {
+			// The switch goes with the stock the store keeps: a sender that does not count
+			// stock would turn the count off here. PRO confirms variations (it verifies them).
+			return $this->is_target_owned_product_meta( $post_id, '_stock' )
+				&& ( 'product' === get_post_type( $post_id ) || apply_filters( 'rsl_ie_sync_keeps_variation_stock_switch', false ) );
 		}
 		return true;
 	}
@@ -3086,7 +3095,7 @@ class Content_Sync_API_Controller {
 		}
 
 		if ( '' !== $post_name && '' !== $post_type ) {
-			$post = get_page_by_path( $post_name, OBJECT, $post_type );
+			$post = \RockStarLab\ImportExport\Helper\Post_By_Path::find( $post_name, $post_type );
 			if ( $post ) {
 				return (int) $post->ID;
 			}
@@ -3679,6 +3688,8 @@ class Content_Sync_API_Controller {
 				\RockStarLab\ImportExport\Helper\Sync_Conflict::META, // Sync state of this site, never another site's.
 				'_rsl_ie_source_id',
 				\RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META,
+				\RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY,
+				\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY,
 			);
 
 			foreach ( $meta as $key => $values ) {

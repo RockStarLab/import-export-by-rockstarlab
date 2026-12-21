@@ -85,7 +85,7 @@ class Urls_Exporter extends Abstract_Exporter {
 			$path = substr( $path, strlen( $home ) );
 		}
 		$path = trim( $path, '/' );
-		$page = '' !== $path ? get_page_by_path( $path, OBJECT, 'page' ) : null;
+		$page = '' !== $path ? \RockStarLab\ImportExport\Helper\Post_By_Path::find( $path, 'page' ) : null;
 		return $page && 'publish' === $page->post_status && untrailingslashit( (string) get_permalink( $page ) ) === untrailingslashit( $url ) ? (int) $page->ID : 0;
 	}
 

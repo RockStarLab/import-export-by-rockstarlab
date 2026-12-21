@@ -112,7 +112,7 @@ class Pods_Fields {
 				continue;
 			}
 			if ( 'boolean' === $field['type'] ) {
-				$item['post_meta'][ $name ] = in_array( strtolower( $value ), [ '1', 'yes', 'true', 'on', 'y' ], true ) ? '1' : '0';
+				$item['post_meta'][ $name ] = 1 === \RockStarLab\ImportExport\Helper\ACF_Fields::yes_no_value( (string) $value ) ? '1' : '0';
 			} elseif ( 'pick' === $field['type'] && ! isset( $field['choices'][ $value ] ) ) {
 				foreach ( $field['choices'] as $key => $label ) {
 					if ( 0 === strcasecmp( (string) $label, $value ) ) {

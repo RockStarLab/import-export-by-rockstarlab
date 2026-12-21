@@ -34,14 +34,7 @@ class Term_Payload {
 			$info['description'] = (string) $term->description;
 		}
 		if ( ! isset( $info['parent_names'] ) && $term->parent ) {
-			$names = [];
-			foreach ( array_reverse( get_ancestors( (int) $term->term_id, (string) $taxonomy, 'taxonomy' ) ) as $ancestor_id ) {
-				$ancestor = get_term( (int) $ancestor_id, (string) $taxonomy );
-				if ( $ancestor instanceof \WP_Term ) {
-					$names[ $ancestor->slug ] = $ancestor->name;
-				}
-			}
-			$info['parent_names'] = $names;
+			$info['parent_names'] = self::parent_names( $term );
 		}
 		// A WooCommerce global attribute: its label and type (color, image and button swatches come from
 		// swatch plugins), so a receiver that has to create the attribute does not make a plain select.
@@ -69,6 +62,26 @@ class Term_Payload {
 			}
 		}
 		return $info;
+	}
+
+	/**
+	 * Names of the term's ancestors: slug => name, root first.
+	 *
+	 * @param \WP_Term $term Term.
+	 * @return array
+	 */
+	public static function parent_names( \WP_Term $term ): array {
+		$names = [];
+		if ( ! $term->parent ) {
+			return $names;
+		}
+		foreach ( array_reverse( get_ancestors( (int) $term->term_id, $term->taxonomy, 'taxonomy' ) ) as $ancestor_id ) {
+			$ancestor = get_term( (int) $ancestor_id, $term->taxonomy );
+			if ( $ancestor instanceof \WP_Term ) {
+				$names[ $ancestor->slug ] = $ancestor->name;
+			}
+		}
+		return $names;
 	}
 
 	/** Term meta keys that hold an attachment ID: the term image, and the image of an image swatch (Variation Swatches for WooCommerce). */

@@ -1,5 +1,20 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.32 =
+* New: AI agents can create an import file from plain text in one call (ability upload-text), also for tables in Cyrillic and other alphabets
+* Fix: Content Sync no longer turns off stock counting in the receiving store, and pull keeps the store's own sales count and ratings
+* Improved: Content Sync completes ACF Relationship, Post Object and Page Link fields as soon as the linked post is synced
+* Fix: import files upload in smaller parts, so large files no longer stop with error 413 on nginx servers
+* Fix: the import preview shows the file with the encoding, delimiter or sheet chosen last
+* Fix: import: a broken cell for an ACF repeater, flexible content, date, choice or true/false field keeps the stored value, and the result screen and Jobs Log name the row and field
+* Fix: import: ACF images that cannot be downloaded are listed with the row and reason; pictures copied to the uploads folder by FTP are added to the Media Library
+* Fix: import: when two rows of a file have the same title, slug or SKU and "Update" is chosen, the later row is saved
+* Fix: import: a ZIP with a media list keeps the titles, alt text, captions and dates from the list in the Skip mode
+* Fix: parent categories created by an import get their real name instead of the slug
+* Fix: Media Sync finds duplicates by the exact file name and gives files a title without the extension
+* Fix: exports filtered by a category with a non-Latin name, and readable file names in the Markdown export of non-Latin titles
+* Improved: new PRO icon, Russian and Ukrainian translations
+
 = 2.3.31 =
 * New: WooCommerce product export has a "GTIN, UPC, EAN, or ISBN" column and filter for products and variations
 * Fix: ACF date fields of users, customers, terms, comments, media and products import in the format of the field, so 04/09/2023 stays 4 September when the day comes first

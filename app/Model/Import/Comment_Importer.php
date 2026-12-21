@@ -769,7 +769,7 @@ class Comment_Importer extends Abstract_Importer {
 			$post_slug = trim( $post_slug, '/' );
 			$post_type = $post_type !== '' ? sanitize_key( $post_type ) : 'any';
 
-			$post = get_page_by_path( $post_slug, OBJECT, $post_type === 'any' ? [ 'post', 'page', 'attachment' ] : $post_type );
+			$post = \RockStarLab\ImportExport\Helper\Post_By_Path::find( $post_slug, $post_type === 'any' ? [ 'post', 'page', 'attachment' ] : $post_type );
 			if ( $post ) {
 				return (int) $post->ID;
 			}

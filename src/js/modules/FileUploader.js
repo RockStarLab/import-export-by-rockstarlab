@@ -14,7 +14,9 @@ export default class FileUploader {
 	 * @param {Object} options Upload options
 	 */
 	constructor( options = {} ) {
-		this.chunkSize = options.chunkSize || 1024 * 1024; // 1MB chunks by default
+		// A request also carries the form fields, and nginx refuses bodies over
+		// 1 MB by default (413), so a part has to stay below that.
+		this.chunkSize = options.chunkSize || 900 * 1024;
 		this.file = null;
 		this.uploadId = null;
 		this.currentChunk = 0;

@@ -124,7 +124,7 @@ class Sync_Site_Reviews {
 		foreach ( (array) ( $values['posts'] ?? array() ) as $assigned ) {
 			$type = is_array( $assigned ) ? sanitize_key( (string) ( $assigned['type'] ?? '' ) ) : '';
 			$path = is_array( $assigned ) ? (string) ( $assigned['path'] ?? '' ) : '';
-			$page = '' !== $type && '' !== $path && post_type_exists( $type ) ? get_page_by_path( $path, OBJECT, $type ) : null;
+			$page = '' !== $type && '' !== $path && post_type_exists( $type ) ? \RockStarLab\ImportExport\Helper\Post_By_Path::find( $path, $type ) : null;
 			if ( $page instanceof \WP_Post ) {
 				$post_ids[] = (int) $page->ID;
 			}

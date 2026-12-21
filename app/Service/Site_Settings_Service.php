@@ -1756,7 +1756,7 @@ class Site_Settings_Service {
 	private function find_page( array $ref ) {
 		$path = isset( $ref['path'] ) && is_string( $ref['path'] ) ? trim( $ref['path'], '/' ) : '';
 		if ( '' !== $path ) {
-			$page = get_page_by_path( $path, OBJECT, 'page' );
+			$page = \RockStarLab\ImportExport\Helper\Post_By_Path::find( $path, 'page' );
 			if ( $page && 'trash' !== $page->post_status ) {
 				return $page;
 			}

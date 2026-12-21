@@ -1218,7 +1218,8 @@ class Post_Exporter extends Abstract_Exporter {
 			}
 
 			// Clean up terms
-			$terms = array_map( 'sanitize_text_field', $terms );
+			// Non-Latin slugs are stored encoded (%d1%80…): decode them first, sanitize_text_field() drops such bytes.
+			$terms = array_map( static fn( $term ) => sanitize_text_field( rawurldecode( (string) $term ) ), $terms );
 			$terms = array_filter( $terms ); // Remove empty values
 
 			if ( empty( $terms ) ) {
@@ -5486,6 +5487,12 @@ class Post_Exporter extends Abstract_Exporter {
 				'description' => $this->portable_post_meta_value( (string) $term->description, (int) $post_id ),
 				'parent_path' => $this->get_term_parent_path( (int) $term->parent, $taxonomy ),
 			];
+
+			// The path holds slugs only: a parent the receiving site does not have needs its name too.
+			$parent_names = \RockStarLab\ImportExport\Helper\Term_Payload::parent_names( $term );
+			if ( $parent_names ) {
+				$item['parent_names'] = $parent_names;
+			}
 
 			$acf = $this->get_term_acf_export_data( (int) $term->term_id, $taxonomy );
 			if ( ! empty( $acf ) ) {

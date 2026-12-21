@@ -954,7 +954,12 @@ const ImportModule = {
 	/**
 	 * Read the chosen sheet: new preview, columns and headers.
 	 */
-	async reloadSheetPreview() {
+	reloadSheetPreview() {
+		this.previewReload = this.requestSheetPreview();
+		return this.previewReload;
+	},
+
+	async requestSheetPreview() {
 		if (
 			! this.fileData ||
 			! ( this.fileData.file_id || this.fileData.file_path )
@@ -1025,7 +1030,6 @@ const ImportModule = {
 
 		// Create uploader instance
 		this.fileUploader = new FileUploader( {
-			chunkSize: 1024 * 1024, // 1MB chunks
 			additionalData: csvOptions, // Pass CSV options to uploader
 			onProgress: ( progress ) => {
 				// Update progress bar
@@ -1526,7 +1530,12 @@ const ImportModule = {
 	/**
 	 * Reload file preview with updated CSV options
 	 */
-	async reloadFilePreview() {
+	reloadFilePreview() {
+		this.previewReload = this.requestFilePreview();
+		return this.previewReload;
+	},
+
+	async requestFilePreview() {
 		if ( ! this.fileData || ! this.fileData.file_path ) {
 			return;
 		}
@@ -1550,6 +1559,9 @@ const ImportModule = {
 			encoding: jQuery( '#csv_encoding' ).val() || 'auto',
 		};
 
+		const reloadId = ( this.previewReloadId || 0 ) + 1;
+		this.previewReloadId = reloadId;
+
 		try {
 			// Send request to regenerate preview with new options
 			const response = await jQuery.ajax( {
@@ -1565,7 +1577,8 @@ const ImportModule = {
 				},
 			} );
 
-			if ( response.success ) {
+			// An older answer must not replace the rows of a newer choice.
+			if ( response.success && reloadId === this.previewReloadId ) {
 				// Update stored file data with new preview AND delimiter
 				this.fileData.preview = response.data.preview;
 				this.fileData.columns = response.data.columns;
@@ -1594,6 +1607,10 @@ const ImportModule = {
 	 * Load data preview
 	 */
 	async loadPreview() {
+		// "Next" can be clicked while the file is still being read again with a
+		// new encoding, delimiter or sheet: wait, or the old rows are shown.
+		await this.previewReload;
+
 		if ( ! this.fileData ) {
 			Utils.showNotice(
 				rslIeData.i18n.noFileDataAvailable ||

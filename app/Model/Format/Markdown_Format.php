@@ -120,9 +120,15 @@ class Markdown_Format implements File_Format_Interface {
 		}
 		$title = (string) ( $front['title'] ?? '' );
 		$slug  = sanitize_title( (string) ( $front['slug'] ?? '' ) );
+		if ( '' === $slug && isset( $row['permalink'] ) && is_string( $row['permalink'] ) && null === wp_parse_url( $row['permalink'], PHP_URL_QUERY ) ) {
+			$slug = sanitize_title( basename( (string) wp_parse_url( $row['permalink'], PHP_URL_PATH ) ) );
+		}
 		if ( '' === $slug ) {
 			$slug = sanitize_title( $title );
 		}
+		// WordPress keeps non-Latin slugs percent-encoded; a file name should be readable.
+		$plain = preg_replace( '#[/\\\\\x00-\x1f\x7f]+#u', '-', rawurldecode( $slug ) );
+		$slug  = null === $plain ? $slug : $plain;
 		if ( '' === $slug ) {
 			$slug = 'post-' . ( $index + 1 );
 		}
