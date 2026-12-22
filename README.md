@@ -6,7 +6,7 @@
 
 <p align="center">
 
-[![Version](https://img.shields.io/wordpress/plugin/v/import-export-by-rockstarlab?label=version&color=4C39C4)](https://wordpress.org/plugins/import-export-by-rockstarlab/) [![Rating](https://img.shields.io/wordpress/plugin/stars/import-export-by-rockstarlab?color=4C39C4)](https://wordpress.org/plugins/import-export-by-rockstarlab/#reviews) [![WordPress tested](https://img.shields.io/wordpress/plugin/tested/import-export-by-rockstarlab?color=4C39C4)](https://wordpress.org/plugins/import-export-by-rockstarlab/) [![PHP](https://img.shields.io/badge/PHP-7.4%2B-4C39C4)](https://wordpress.org/plugins/import-export-by-rockstarlab/) [![License](https://img.shields.io/badge/license-GPLv2%2B-4C39C4)](license.txt)
+[![Version](https://img.shields.io/wordpress/plugin/v/import-export-by-rockstarlab?label=version&color=3858E9)](https://wordpress.org/plugins/import-export-by-rockstarlab/) [![Rating](https://img.shields.io/wordpress/plugin/stars/import-export-by-rockstarlab?color=3858E9)](https://wordpress.org/plugins/import-export-by-rockstarlab/#reviews) [![WordPress tested](https://img.shields.io/wordpress/plugin/tested/import-export-by-rockstarlab?color=3858E9)](https://wordpress.org/plugins/import-export-by-rockstarlab/) [![PHP](https://img.shields.io/badge/PHP-7.4%2B-3858E9)](https://wordpress.org/plugins/import-export-by-rockstarlab/) [![License](https://img.shields.io/badge/license-GPLv2%2B-3858E9)](license.txt)
 
 </p>
 
@@ -31,7 +31,7 @@
 
 Pick the posts or pages you changed and push them to the live site, or pull them back. Images and featured images, ACF fields (repeaters, groups, flexible content, galleries, clones), Elementor and Gutenberg layouts, synced patterns, categories, authors and comments come along. Links and media addresses are rewritten for the target site, and nothing else on it is touched.
 
-<p align="center"><a href="https://www.youtube.com/watch?v=eicm-pxxXMo"><img src="https://img.youtube.com/vi/eicm-pxxXMo/maxresdefault.jpg" alt="Watch the video" width="720"></a></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=fMw7GKmmdf8"><img src="https://img.youtube.com/vi/fMw7GKmmdf8/maxresdefault.jpg" alt="Watch the video" width="720"></a></p>
 
 Need files instead? Import and export posts, pages, comments and media as CSV, XML (including WordPress export files), JSON, XLSX or ODS, with field mapping, previews and background jobs. Move a whole site's content with Content Migration, or register files uploaded by FTP in the Media Library with Media Folder Sync.
 
