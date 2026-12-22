@@ -16,18 +16,65 @@ class Sync_Pending_Parents {
 	/** Source-site ID of the parent a synced child is waiting for. */
 	const META_KEY = '_rsl_ie_pending_source_parent';
 
+	/** Slug of a waiting child on the source site, when it had to be changed at the top level. */
+	const SLUG_KEY = '_rsl_ie_pending_source_slug';
+
+	/**
+	 * Source slug of a post in a received batch.
+	 *
+	 * @param array $posts_data Received posts.
+	 * @param int   $source_id  Source post ID.
+	 * @return string
+	 */
+	public static function source_slug( $posts_data, $source_id ) {
+		foreach ( (array) $posts_data as $post_data ) {
+			if ( (int) ( $post_data['ID'] ?? 0 ) === (int) $source_id ) {
+				return sanitize_title( (string) ( $post_data['post_name'] ?? '' ) );
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Post fields that attach a received child to its parent, with the slug it has on the source site.
+	 *
+	 * The child was saved without a parent first, so its slug was made unique at the top level:
+	 * "tools" under a second parent became "tools-2". WordPress checks the slug again under the parent.
+	 *
+	 * @param int    $local_id  Local child ID.
+	 * @param int    $parent_id Local parent ID.
+	 * @param string $slug      Slug on the source site, empty to keep the local one.
+	 * @return array
+	 */
+	public static function attach_fields( $local_id, $parent_id, $slug ) {
+		$fields = array(
+			'ID'          => (int) $local_id,
+			'post_parent' => (int) $parent_id,
+		);
+		if ( '' !== (string) $slug ) {
+			$fields['post_name'] = (string) $slug;
+		}
+		return $fields;
+	}
+
 	/**
 	 * Remember that a local child waits for a parent from the source site.
 	 *
-	 * @param int $local_id         Local child ID.
-	 * @param int $source_parent_id Parent ID on the source site.
+	 * @param int    $local_id         Local child ID.
+	 * @param int    $source_parent_id Parent ID on the source site.
+	 * @param string $slug             Slug of the child on the source site.
 	 * @return void
 	 */
-	public static function remember( $local_id, $source_parent_id ) {
+	public static function remember( $local_id, $source_parent_id, $slug = '' ) {
 		$local_id         = absint( $local_id );
 		$source_parent_id = absint( $source_parent_id );
 		if ( $local_id && $source_parent_id ) {
 			update_post_meta( $local_id, self::META_KEY, $source_parent_id );
+			if ( '' !== (string) $slug && get_post_field( 'post_name', $local_id, 'raw' ) !== (string) $slug ) {
+				update_post_meta( $local_id, self::SLUG_KEY, (string) $slug );
+			} else {
+				delete_post_meta( $local_id, self::SLUG_KEY );
+			}
 		}
 	}
 
@@ -39,6 +86,7 @@ class Sync_Pending_Parents {
 	 */
 	public static function clear( $local_id ) {
 		delete_post_meta( absint( $local_id ), self::META_KEY );
+		delete_post_meta( absint( $local_id ), self::SLUG_KEY );
 	}
 
 	/**
@@ -77,10 +125,7 @@ class Sync_Pending_Parents {
 				$modified = get_post_field( 'post_modified', $child_id, 'raw' );
 				$gmt      = get_post_field( 'post_modified_gmt', $child_id, 'raw' );
 				$result   = wp_update_post(
-					array(
-						'ID'          => $child_id,
-						'post_parent' => $local_id,
-					),
+					self::attach_fields( $child_id, $local_id, (string) get_post_meta( $child_id, self::SLUG_KEY, true ) ),
 					true
 				);
 				if ( is_wp_error( $result ) ) {

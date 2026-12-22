@@ -161,7 +161,7 @@ class Init {
 	 * Initialize helper hooks after WordPress is ready for translations.
 	 */
 	function init_helpers() {
-		// Show 5-star review request notice (plugin pages only, after 1 week).
+		// Ask for a review on plugin pages, after a successful job or a week after installation.
 		\RockStarLab\ImportExport\Helper\Review_Notice::init();
 
 		// Optional hierarchical post-list tree filter.
@@ -379,6 +379,11 @@ class Init {
 			array( 'jquery' ),
 			filemtime( plugin_dir_path( RSL_IE_FILE ) . 'assets/js/review-notice.js' ),
 			true
+		);
+		wp_localize_script(
+			'rsl-ie-review-notice',
+			'rslIeReviewNotice',
+			array( 'nonce' => wp_create_nonce( 'rsl_ie_dismiss_review' ) )
 		);
 
 		// Localize script with AJAX data

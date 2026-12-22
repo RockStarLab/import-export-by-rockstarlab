@@ -782,7 +782,9 @@ class Content_Sync_Service {
 
 		$image_sources = $images;
 		$image_map     = $this->upload_images_to_remote( array_values( $images ), $site );
-		$comments      = $this->replace_comment_acf_media_references( $comments, Site_URL::current_request_site_url(), $site['remote_url'], $image_map, $image_sources );
+		// Only the domain is changed here: the receiver gets image_map and translates the media IDs itself.
+		// Translating them on both sites gave a picture the ID of another one.
+		$comments      = $this->replace_comment_acf_media_references( $comments, Site_URL::current_request_site_url(), $site['remote_url'], array(), array() );
 
 		$result = $this->remote_post(
 			$site,
@@ -2848,7 +2850,7 @@ class Content_Sync_Service {
 				'post_type'         => $post_data['post_type'],
 				'post_name'         => $post_data['post_name'],
 				'post_date'         => $post_data['post_date'],
-				'post_date_gmt'     => isset( $post_data['post_date_gmt'] ) ? $post_data['post_date_gmt'] : '',
+				'post_date_gmt'     => \RockStarLab\ImportExport\Helper\Scheduled_Date::gmt( (array) $post_data ),
 				'post_modified'     => isset( $post_data['post_modified'] ) ? $post_data['post_modified'] : '',
 				'post_modified_gmt' => isset( $post_data['post_modified_gmt'] ) ? $post_data['post_modified_gmt'] : '',
 				'menu_order'        => isset( $post_data['menu_order'] ) ? (int) $post_data['menu_order'] : 0,
@@ -2925,7 +2927,7 @@ class Content_Sync_Service {
 
 				foreach ( $post_data['meta'] as $key => $value ) {
 					// Sync bookkeeping of the other site (older versions sent it) is not this post's.
-					if ( in_array( (string) $key, array( '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY ), true ) ) {
+					if ( in_array( (string) $key, array( '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY ), true ) ) {
 						continue;
 					}
 					$this->save_synced_post_meta( (int) $post_id, (string) $key, $value );
@@ -3098,14 +3100,9 @@ class Content_Sync_Service {
 			$updated_content = \RockStarLab\ImportExport\Helper\Content_Sync_Replacer::fix_local_image_urls_in_content(
 				$post_data['post_content'],
 				$image_map,
-				$remote_images
+				$remote_images,
+				true // replace_post_domains() has translated every ID of the content.
 			);
-
-			foreach ( $image_map as $old_id => $new_id ) {
-				// Also update wp:image block ID.
-				$updated_content = str_replace( '"id":' . (int) $old_id, '"id":' . (int) $new_id, $updated_content );
-			}
-			$updated_content = \RockStarLab\ImportExport\Helper\Content_Sync_Replacer::remap_block_media_ids( $updated_content, $image_map );
 
 			if ( $updated_content !== $post_data['post_content'] ) {
 
@@ -3196,7 +3193,7 @@ class Content_Sync_Service {
 				// Parent not available locally - don't force reset the relationship. Remember it,
 				// so the child is attached when the parent is synced later.
 				if ( empty( $local_parent_id ) ) {
-					Sync_Pending_Parents::remember( $local_id, $remote_parent_id );
+					Sync_Pending_Parents::remember( $local_id, $remote_parent_id, Sync_Pending_Parents::source_slug( $posts_data, $remote_id ) );
 					continue;
 				}
 
@@ -3216,11 +3213,10 @@ class Content_Sync_Service {
 				continue;
 			}
 
+			// The slug was made unique at the top level, before the page had its parent: two pages
+			// "tools" under different parents must not become "tools" and "tools-2".
 			wp_update_post(
-				array(
-					'ID'          => $local_id,
-					'post_parent' => $local_parent_id,
-				),
+				Sync_Pending_Parents::attach_fields( $local_id, $local_parent_id, Sync_Pending_Parents::source_slug( $posts_data, $remote_id ) ),
 				true
 			);
 
@@ -5248,7 +5244,7 @@ class Content_Sync_Service {
 				'_rsl_ie_source_id',
 				\RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META,
 				\RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY,
-				\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY,
+				\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY,
 				\RockStarLab\ImportExport\Helper\Sync_Conflict::META,
 			);
 			foreach ( $meta as $key => $values ) {

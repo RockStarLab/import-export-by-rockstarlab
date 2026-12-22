@@ -85,7 +85,7 @@ class Pro_Addon {
 	public static function get_promo_cta() {
 		return [
 			'url'   => admin_url( 'admin.php?page=import-export-by-rockstarlab-addons' ),
-			'label' => __( 'Buy PRO Addon', 'import-export-by-rockstarlab' ),
+			'label' => __( 'Try PRO free for 30 days', 'import-export-by-rockstarlab' ),
 		];
 	}
 

@@ -50,14 +50,16 @@ class Serialized {
 	 * Serialized values are walked as text: string lengths are recalculated, objects are
 	 * rewritten without unserialize() (no class is loaded, no __wakeup/__destruct runs),
 	 * class names and array keys stay as they are, a serialized value inside a string is
-	 * handled the same way, and JSON with escaped slashes (http:\/\/old.test) is replaced too.
+	 * handled the same way. In JSON (page builders) the text is found in every spelling JSON
+	 * allows (http:\/\/old.test, letters as \u041f), and the replacement is escaped, so the
+	 * JSON stays valid.
 	 * A value that looks serialized but cannot be read, a custom-serialized object (C:) and
 	 * an encrypted secret of this plugin are left untouched and reported in $skipped.
 	 *
 	 * @param string $value          Value from the database.
 	 * @param string $from           Text to find (not empty).
 	 * @param string $to             Replacement.
-	 * @param bool   $case_sensitive Match case (ASCII letters only when false).
+	 * @param bool   $case_sensitive Match case. When false, letters outside ASCII are matched in any case too.
 	 * @param int    $count          Number of replacements made, added to.
 	 * @param string $skipped        Set to the reason when (a part of) the value was left as is.
 	 * @return string
@@ -76,6 +78,107 @@ class Serialized {
 	}
 
 	/**
+	 * How a text can be written inside a JSON string: "/" as is or as "\/", letters outside
+	 * ASCII as is or as \uXXXX, quotes and line breaks escaped.
+	 *
+	 * @param string $text  Text.
+	 * @param int    $first Flags of the spelling to put first.
+	 * @return array JSON flags => spelling. Empty when the text is not valid UTF-8.
+	 */
+	public static function json_spellings( $text, $first = 0 ) {
+		$list = [];
+		foreach ( array_unique( [ $first, 0, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ] ) as $flags ) {
+			$json = wp_json_encode( (string) $text, $flags );
+			if ( is_string( $json ) ) {
+				$list[ $flags ] = substr( $json, 1, -1 );
+			}
+		}
+		return $list;
+	}
+
+	/**
+	 * Regular expression (no delimiters) for a text in any letter case, also outside ASCII.
+	 *
+	 * @param string   $text  Text, valid UTF-8.
+	 * @param int|null $flags JSON spelling, null for plain text.
+	 * @return string
+	 */
+	private static function any_case( $text, $flags = null ) {
+		$pattern = '';
+		foreach ( (array) preg_split( '//u', $text, -1, PREG_SPLIT_NO_EMPTY ) as $letter ) {
+			$forms = [ $letter ];
+			if ( function_exists( 'mb_strtolower' ) ) {
+				$forms = array_unique( [ $letter, mb_strtolower( $letter, 'UTF-8' ), mb_strtoupper( $letter, 'UTF-8' ) ] );
+			}
+			foreach ( $forms as $i => $form ) {
+				$forms[ $i ] = preg_quote( null === $flags ? $form : substr( wp_json_encode( $form, $flags ), 1, -1 ), '~' );
+			}
+			$forms    = array_unique( $forms );
+			$pattern .= count( $forms ) > 1 ? '(?:' . implode( '|', $forms ) . ')' : $forms[0];
+		}
+		return $pattern;
+	}
+
+	/**
+	 * Whether ignoring the letter case needs more than PHP's ASCII-only functions.
+	 *
+	 * @param string $text Text to find.
+	 * @return bool
+	 */
+	private static function has_other_letters( $text ) {
+		return 1 === preg_match( '/[\x80-\xFF]/', $text ) && 1 === preg_match( '//u', $text );
+	}
+
+	/**
+	 * Replace inside JSON text without decoding it, so everything else keeps its spelling.
+	 *
+	 * @param string $value          JSON object or array.
+	 * @param string $from           Text to find.
+	 * @param string $to             Replacement.
+	 * @param bool   $case_sensitive Match case.
+	 * @param int    $count          Replacements, added to.
+	 * @return string|null Null when the value is not JSON or could not be processed.
+	 */
+	private static function replace_json( $value, $from, $to, $case_sensitive, &$count ) {
+		if ( ! preg_match( '/^\s*[\[{]/', $value ) || ! is_array( json_decode( $value, true ) ) ) {
+			return null;
+		}
+		// The replacement is written the way this value already writes slashes and letters.
+		$flags = ( false === strpos( $value, '\\/' ) && false !== strpos( $value, '/' ) ? JSON_UNESCAPED_SLASHES : 0 ) | ( preg_match( '/[\x80-\xFF]/', $value ) ? JSON_UNESCAPED_UNICODE : 0 );
+		$find  = self::json_spellings( $from, $flags );
+		$with  = self::json_spellings( $to, $flags );
+		if ( ! $find || ! $with ) {
+			return null;
+		}
+		$other  = ! $case_sensitive && self::has_other_letters( $from );
+		$groups = [];
+		$seen   = [];
+		foreach ( $find as $key => $spelling ) {
+			if ( ! in_array( $spelling, $seen, true ) ) {
+				$seen[]   = $spelling;
+				$groups[] = [ $other ? self::any_case( $from, $key ) : preg_quote( $spelling, '~' ), $with[ $key ] ];
+			}
+		}
+		// Never start in the middle of an escape sequence such as \n or \u041f.
+		$n   = 0;
+		$out = preg_replace_callback(
+			'~(?<!\\\\)(?:\\\\\\\\)*+\K(?:(' . implode( ')|(', array_column( $groups, 0 ) ) . '))~' . ( $case_sensitive ? '' : 'i' ),
+			static function ( $m ) use ( $groups ) {
+				// The last group set is the spelling that matched.
+				return $groups[ count( $m ) - 2 ][1];
+			},
+			$value,
+			-1,
+			$n
+		);
+		if ( ! is_string( $out ) ) {
+			return null;
+		}
+		$count += $n;
+		return $out;
+	}
+
+	/**
 	 * Whether a value contains the text to find.
 	 *
 	 * @param string $value          Value.
@@ -84,8 +187,20 @@ class Serialized {
 	 * @return bool
 	 */
 	private static function contains( $value, array $plan, $case_sensitive ) {
-		foreach ( $plan as $pair ) {
-			if ( false !== ( $case_sensitive ? strpos( $value, $pair[0] ) : stripos( $value, $pair[0] ) ) ) {
+		$from = $plan[ count( $plan ) - 1 ][0];
+		if ( ! $case_sensitive && self::has_other_letters( $from ) ) {
+			static $cache = [];
+			if ( ! isset( $cache[ $from ] ) ) {
+				$forms = [ self::any_case( $from ) ];
+				foreach ( array_keys( self::json_spellings( $from ) ) as $flags ) {
+					$forms[] = self::any_case( $from, $flags );
+				}
+				$cache = [ $from => '~' . implode( '|', array_unique( $forms ) ) . '~i' ];
+			}
+			return 1 === preg_match( $cache[ $from ], $value );
+		}
+		foreach ( array_merge( array_column( $plan, 0 ), self::json_spellings( $from ) ) as $needle ) {
+			if ( false !== ( $case_sensitive ? strpos( $value, $needle ) : stripos( $value, $needle ) ) ) {
 				return true;
 			}
 		}
@@ -131,6 +246,27 @@ class Serialized {
 			$built  = self::build_node( $node, $plan, $case_sensitive, $local, $skipped, $depth );
 			$count += $local;
 			return $local ? substr( $value, 0, $lead ) . $built . substr( $value, $pos ) : $value;
+		}
+		$plain = $plan[ count( $plan ) - 1 ];
+		$json  = self::replace_json( $value, $plain[0], $plain[1], $case_sensitive, $count );
+		if ( null !== $json ) {
+			return $json;
+		}
+		if ( ! $case_sensitive && self::has_other_letters( $plain[0] ) ) {
+			$n   = 0;
+			$out = preg_replace_callback(
+				'~' . self::any_case( $plain[0] ) . '~i',
+				static function () use ( $plain ) {
+					return $plain[1];
+				},
+				$value,
+				-1,
+				$n
+			);
+			if ( is_string( $out ) ) {
+				$count += $n;
+				return $out;
+			}
 		}
 		foreach ( $plan as $pair ) {
 			$n      = 0;

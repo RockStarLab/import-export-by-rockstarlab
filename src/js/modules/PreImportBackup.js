@@ -36,6 +36,15 @@ const PreImportBackup = {
 	},
 
 	/**
+	 * Whether a supported backup plugin is active, even if this user cannot use it.
+	 *
+	 * @return {boolean} Active.
+	 */
+	hasProvider() {
+		return !! this.$root().data( 'provider' );
+	},
+
+	/**
 	 * Whether the user asked for a backup.
 	 *
 	 * @return {boolean} Checked and available.

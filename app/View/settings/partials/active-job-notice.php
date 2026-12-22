@@ -18,6 +18,11 @@ $rsl_ie_active_job = ( new \RockStarLab\ImportExport\Model\Job() )->get_unfinish
 if ( ! $rsl_ie_active_job ) {
 	return;
 }
+$rsl_ie_active_statuses = [
+	'pending'    => __( 'Pending', 'import-export-by-rockstarlab' ),
+	'processing' => __( 'Processing', 'import-export-by-rockstarlab' ),
+	'paused'     => __( 'Paused', 'import-export-by-rockstarlab' ),
+];
 $rsl_ie_active_page = 'export' === $rsl_ie_notice_type ? 'rsl-ie-export' : 'rsl-ie-import';
 ?>
 <div class="notice notice-info inline rsl-ie-active-job-notice">
@@ -28,7 +33,7 @@ $rsl_ie_active_page = 'export' === $rsl_ie_notice_type ? 'rsl-ie-export' : 'rsl-
 				/* translators: 1: job number, 2: job status (pending, processing or paused) */
 				'export' === $rsl_ie_notice_type ? __( 'Export #%1$d is running in the background (%2$s).', 'import-export-by-rockstarlab' ) : __( 'Import #%1$d is running in the background (%2$s).', 'import-export-by-rockstarlab' ),
 				(int) $rsl_ie_active_job->id,
-				$rsl_ie_active_job->status
+				mb_strtolower( $rsl_ie_active_statuses[ $rsl_ie_active_job->status ] ?? $rsl_ie_active_job->status )
 			)
 		);
 		?>

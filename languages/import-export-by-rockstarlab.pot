@@ -5900,10 +5900,6 @@ msgstr ""
 msgid "Showing the tree for “%1$s”. <a href=\"%2$s\">Show all</a>"
 msgstr ""
 
-#: app/Helper/Pro_Addon.php:88
-msgid "Buy PRO Addon"
-msgstr ""
-
 #: app/Helper/Pro_Addon.php:125
 #: app/Helper/Pro_Addon.php:215
 #: app/Helper/Pro_Addon.php:320
@@ -6177,28 +6173,36 @@ msgstr ""
 msgid "Failed to connect to remote site: %s"
 msgstr ""
 
-#: app/Helper/Review_Notice.php:154
-msgid "Enjoying Content Sync, Media Sync, Import, Export?"
+#: app/Helper/Review_Notice.php
+msgid "Your last job finished without errors"
 msgstr ""
 
-#: app/Helper/Review_Notice.php:157
-msgid "You've been using the plugin for over a week — awesome! If it's been helpful, would you take 2 minutes to leave a ★★★★★ review on WordPress.org? It keeps us motivated and helps others discover the plugin. 🙏"
+#: app/Helper/Review_Notice.php
+msgid "How is the plugin working for you?"
 msgstr ""
 
-#: app/Helper/Review_Notice.php:166
-msgid "Yes, I'd love to! ⭐"
+#: app/Helper/Review_Notice.php
+msgid "If the plugin saved you time, an honest review on WordPress.org helps other people decide. You need a free WordPress.org account for that."
 msgstr ""
 
-#: app/Helper/Review_Notice.php:171
-msgid "Maybe later"
+#: app/Helper/Review_Notice.php
+msgid "Write a review"
 msgstr ""
 
-#: app/Helper/Review_Notice.php:176
-msgid "I've already left a review"
+#: app/Helper/Review_Notice.php
+msgid "Later"
 msgstr ""
 
-#: app/Helper/Review_Notice.php:184
-msgid "Dismiss this notice"
+#: app/Helper/Review_Notice.php
+msgid "Something went wrong?"
+msgstr ""
+
+#: app/Helper/Review_Notice.php
+msgid "Ask on the support forum"
+msgstr ""
+
+#: app/Helper/Review_Notice.php
+msgid "Hide for two weeks"
 msgstr ""
 
 #. translators: %s: error of All in One SEO.
@@ -13066,12 +13070,6 @@ msgstr ""
 msgid "Choose what type of data you want to export"
 msgstr ""
 
-#: app/View/settings/partials/export-step-1.php:29
-#: app/View/settings/partials/import-step-1.php:29
-#: app/View/settings/site_migration.php:146
-msgid "Need more features? Buy PRO addon"
-msgstr ""
-
 #: app/View/settings/partials/export-step-1.php:30
 msgid "Get additional export content types by installing the PRO addon."
 msgstr ""
@@ -13333,14 +13331,6 @@ msgstr ""
 msgid "Step 3: Select Fields"
 msgstr ""
 
-#: app/View/settings/partials/export-step-3.php:23
-msgid "Drag and drop fields to build your export structure. Field transformations are available for selected columns."
-msgstr ""
-
-#: app/View/settings/partials/export-step-3.php:24
-msgid "Drag and drop fields to build your export structure."
-msgstr ""
-
 #: app/View/settings/partials/export-step-3.php:37
 msgid "Export File Structure"
 msgstr ""
@@ -13360,10 +13350,6 @@ msgstr ""
 
 #: app/View/settings/partials/export-step-3.php:46
 msgid "Add Custom"
-msgstr ""
-
-#: app/View/settings/partials/export-step-3.php:56
-msgid "Drag fields here to build your export file"
 msgstr ""
 
 #: app/View/settings/partials/export-step-3.php:57
@@ -13887,10 +13873,6 @@ msgstr ""
 
 #: app/View/settings/partials/import-step-4.php:14
 msgid "Step 4: Field Mapping"
-msgstr ""
-
-#: app/View/settings/partials/import-step-4.php:15
-msgid "Drag columns from your file to WordPress fields"
 msgstr ""
 
 #: app/View/settings/partials/import-step-4.php:22
@@ -15867,10 +15849,6 @@ msgstr ""
 msgid "Extend the plugin with additional workflows and integrations from the separate PRO addon."
 msgstr ""
 
-#: app/View/settings/welcome.php:172
-msgid "Get PRO Addon →"
-msgstr ""
-
 #: app/View/settings/welcome.php:177
 msgid "Limited Time Offer"
 msgstr ""
@@ -16345,71 +16323,6 @@ msgstr ""
 
 #: src/js/modules/ai-url-importer.js:623
 msgid "Warning: the article content was truncated by the AI because it exceeded the token limit. The imported post will contain incomplete content. Consider using a shorter article or a more powerful model."
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:152
-msgid "Important: Create a Backup!"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:159
-msgid "This action can modify or delete existing data"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:170
-msgid "Action may lead to:"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:178
-msgid "Overwriting existing posts, pages, and records"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:185
-msgid "Modifying metadata and taxonomies"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:192
-msgid "Data loss due to incorrect field mapping"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:199
-msgid "Conflicts with existing IDs"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:207
-msgid "Rollback may be impossible, especially for updated data!"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:217
-msgid "Recommended backup methods:"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:233
-#: src/js/modules/BackupWarningModal.js:263
-msgid "RECOMMENDED"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:241
-msgid "Back up your WordPress files and database"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:247
-msgid "View plugin"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:256
-msgid "Hosting Backup"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:271
-msgid "Use built-in backup tools from your hosting provider (cPanel, Plesk, etc.)"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:286
-msgid "I have created a database backup and understand the irreversibility of data updates"
-msgstr ""
-
-#: src/js/modules/BackupWarningModal.js:298
-msgid "Don't show this warning again"
 msgstr ""
 
 #: src/js/modules/content-sync.js:179
@@ -17969,6 +17882,22 @@ msgid "Review Date"
 msgstr ""
 
 #: src/js/modules/import.js:6255
+msgid "Store Reply"
+msgstr ""
+
+#: src/js/modules/import.js:6255
+msgid "Store Reply Date"
+msgstr ""
+
+#: src/js/modules/import.js:6255
+msgid "Store Reply Author"
+msgstr ""
+
+#: src/js/modules/import.js:6255
+msgid "Store Reply Status"
+msgstr ""
+
+#: src/js/modules/import.js:6255
 msgid "Review Meta JSON"
 msgstr ""
 
@@ -18957,4 +18886,87 @@ msgstr ""
 #: src/js/utils/tab-progress.js:82
 #, js-format
 msgid "%s — WP Import Export"
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Free"
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "We highly recommend UpdraftPlus for backups. Once it is active, our plugin can make a backup for you right before the import."
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Get UpdraftPlus"
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "(affiliate link)"
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "A backup made by your hosting provider works too."
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Don't show this again"
+msgstr ""
+
+#: app/Helper/Pro_Addon.php
+msgid "Try PRO free for 30 days"
+msgstr ""
+
+#: app/View/settings/welcome.php
+msgid "Try PRO free for 30 days →"
+msgstr ""
+
+#: app/View/settings/partials/import-step-1.php
+msgid "Need more features? Try the PRO addon"
+msgstr ""
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Click fields or drag them to build your export file. Field transformations are available for selected columns."
+msgstr ""
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Click fields or drag them to build your export file."
+msgstr ""
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Click a field to add it, or drag it here"
+msgstr ""
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Add basic fields"
+msgstr ""
+
+#: app/View/settings/partials/import-step-4.php
+msgid "Columns the plugin recognizes are matched for you. Check them and drag the rest to WordPress fields."
+msgstr ""
+
+#: app/Service/Schedule_Source_Service.php
+msgid "Nothing to send: everything this job pushes was deleted on this site."
+msgstr ""
+
+#. translators: %s: comma-separated titles and IDs.
+#: app/Service/Schedule_Source_Service.php
+#, php-format
+msgid "Not sent, because it was deleted on this site: %s. The copy on the other site was not changed."
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Make a backup first"
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "This changes content that is already on the site: it can overwrite posts, pages and their fields, and this cannot always be undone. With a fresh backup you can always go back."
+msgstr ""
+
+#: src/js/modules/BackupWarningModal.js
+msgid "I have a fresh backup"
+msgstr ""
+
+#. translators: %s: backup plugin name, e.g. UpdraftPlus.
+#: src/js/modules/BackupWarningModal.js
+msgid "%s is active. Tick \"Back up the site before import\" and the plugin will make a backup right before it starts."
 msgstr ""

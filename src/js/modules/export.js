@@ -1,4 +1,5 @@
 import TabProgress from '../utils/tab-progress';
+import scrollToWizard from '../utils/scroll-to-wizard';
 /**
  * Export Module
  *
@@ -789,6 +790,10 @@ const ExportModule = {
 			if ( this.step3Instance ) {
 				this.step3Instance.loadDynamicFields();
 			}
+		}
+
+		if ( step !== previousStep ) {
+			scrollToWizard( '#rsl-ie-export' );
 		}
 	},
 
@@ -5809,6 +5814,11 @@ const ExportModule = {
 							label: window.rslIeData.i18n.fieldCountry,
 							type: 'string',
 						},
+						{
+							value: 'shipping_phone',
+							label: window.rslIeData.i18n.fieldPhone,
+							type: 'string',
+						},
 					],
 				},
 				{
@@ -5918,6 +5928,22 @@ const ExportModule = {
 						{
 							value: 'item_count',
 							label: window.rslIeData.i18n.fieldItemCount,
+							type: 'number',
+						},
+						{
+							value: 'items_to_ship',
+							label: __(
+								'Items to Ship (2 x Name (SKU); ...)',
+								'import-export-by-rockstarlab'
+							),
+							type: 'string',
+						},
+						{
+							value: 'weight_to_ship',
+							label: __(
+								'Weight to Ship',
+								'import-export-by-rockstarlab'
+							),
 							type: 'number',
 						},
 						{

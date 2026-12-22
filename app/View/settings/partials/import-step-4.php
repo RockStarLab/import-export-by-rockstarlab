@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 <div class="rsl-ie-step rsl-ie-step-4" data-step="4">
 	<div class="rsl-ie-step-header">
 		<h2><?php esc_html_e( 'Step 4: Field Mapping', 'import-export-by-rockstarlab' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Drag columns from your file to WordPress fields', 'import-export-by-rockstarlab' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Columns the plugin recognizes are matched for you. Check them and drag the rest to WordPress fields.', 'import-export-by-rockstarlab' ); ?></p>
 	</div>
 
 	<div class="rsl-ie-step-content">

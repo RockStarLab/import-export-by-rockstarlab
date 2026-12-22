@@ -20,8 +20,8 @@ $rsl_ie_field_transformations_enabled = isset( $rsl_ie_field_transformations_ena
 			<?php
 			echo esc_html(
 				$rsl_ie_field_transformations_enabled
-					? __( 'Drag and drop fields to build your export structure. Field transformations are available for selected columns.', 'import-export-by-rockstarlab' )
-					: __( 'Drag and drop fields to build your export structure.', 'import-export-by-rockstarlab' )
+					? __( 'Click fields or drag them to build your export file. Field transformations are available for selected columns.', 'import-export-by-rockstarlab' )
+					: __( 'Click fields or drag them to build your export file.', 'import-export-by-rockstarlab' )
 			);
 			?>
 		</p>
@@ -53,7 +53,8 @@ $rsl_ie_field_transformations_enabled = isset( $rsl_ie_field_transformations_ena
 				<div class="rsl-ie-csv-dropzone" id="rsl-ie-csv-dropzone">
 					<div class="rsl-ie-csv-dropzone-placeholder">
 						<span class="dashicons dashicons-download"></span>
-						<p><?php esc_html_e( 'Drag fields here to build your export file', 'import-export-by-rockstarlab' ); ?></p>
+						<p><?php esc_html_e( 'Click a field to add it, or drag it here', 'import-export-by-rockstarlab' ); ?></p>
+						<button type="button" class="button rsl-ie-add-basic-fields" style="display:none;"><?php esc_html_e( 'Add basic fields', 'import-export-by-rockstarlab' ); ?></button>
 						<span class="rsl-ie-csv-hint"><?php esc_html_e( 'or click "Add Custom" to create a custom column', 'import-export-by-rockstarlab' ); ?></span>
 					</div>
 					

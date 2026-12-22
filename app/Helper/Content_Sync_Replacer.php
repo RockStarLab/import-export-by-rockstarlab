@@ -620,9 +620,13 @@ class Content_Sync_Replacer {
 	 *
 	 * @param string $content   Post content.
 	 * @param array  $image_map Source attachment ID => local attachment ID.
+	 * @param array  $image_sources Source media payloads by source attachment ID.
+	 * @param bool   $translated True when the IDs in the content are local already (the second pass over
+	 *                           a received post). Translating them again gave a picture the ID and the
+	 *                           address of another one when a local ID equals another source ID.
 	 * @return string Updated content.
 	 */
-	public static function fix_local_image_urls_in_content( $content, $image_map = array(), $image_sources = array() ) {
+	public static function fix_local_image_urls_in_content( $content, $image_map = array(), $image_sources = array(), $translated = false ) {
 		if ( empty( $content ) || ! is_string( $content ) ) {
 			return $content;
 		}
@@ -630,8 +634,13 @@ class Content_Sync_Replacer {
 			return self::remap_img_attachment_ids( $content, array() );
 		}
 
-		$content = self::replace_shortcode_attachment_ids( $content, $image_map );
-		$content = self::remap_img_attachment_ids( $content, $image_map );
+		if ( $translated ) {
+			$local_ids = array_filter( array_map( 'intval', array_values( $image_map ) ) );
+			$content   = self::remap_img_attachment_ids( $content, $local_ids ? array_combine( $local_ids, $local_ids ) : array() );
+		} else {
+			$content = self::replace_shortcode_attachment_ids( $content, $image_map );
+			$content = self::remap_img_attachment_ids( $content, $image_map );
+		}
 		if ( self::$sender ) {
 			return $content;
 		}

@@ -80,6 +80,28 @@ class Schedule_Source_Service {
 	}
 
 	/**
+	 * IDs of a push that no longer exist on this site or are in the Trash.
+	 *
+	 * @param array  $ids  Local post IDs.
+	 * @param string $type Post type of the push.
+	 * @return int[]
+	 */
+	private static function gone( array $ids, $type ) {
+		if ( '' === $type || ! post_type_exists( $type ) ) {
+			return [];
+		}
+		return array_values(
+			array_filter(
+				array_map( 'intval', $ids ),
+				static function ( $id ) {
+					$status = get_post_status( $id );
+					return ! $status || 'trash' === $status;
+				}
+			)
+		);
+	}
+
+	/**
 	 * Dispatch to a server-selected workflow.
 	 *
 	 * @param int    $id Source job.
@@ -145,7 +167,7 @@ class Schedule_Source_Service {
 								}
 							}
 						}
-						$types           = array_unique( array_map( 'get_post_type', $local ) );
+						$types           = array_unique( array_filter( array_map( 'get_post_type', $local ) ) );
 						$in['post_type'] = 1 === count( $types ) && reset( $types ) ? reset( $types ) : $job->data_type;
 						// Older rows logged product pushes from the admin screens as free "post" syncs.
 						if ( ! in_array( $in['post_type'], [ 'post', 'page' ], true ) ) {
@@ -171,8 +193,43 @@ class Schedule_Source_Service {
 					'connection_fingerprint' => $service->fingerprint( $site ),
 				];
 			}
+			$gone = [];
+			if ( $start && 'sync-push' === ( $params['operation'] ?? '' ) && is_array( $params['input'] ?? null ) && empty( $params['input']['hierarchy'] ) ) {
+				// Items deleted on this site after the first push must not stop the others.
+				$gone = self::gone( (array) ( $params['input']['post_ids'] ?? [] ), (string) ( $params['input']['post_type'] ?? '' ) );
+				$left = array_values( array_diff( (array) ( $params['input']['post_ids'] ?? [] ), $gone ) );
+				if ( $gone && ! $left ) {
+					return new \WP_Error( 'rsl_ie_schedule_content_gone', __( 'Nothing to send: everything this job pushes was deleted on this site.', 'import-export-by-rockstarlab' ), [ 'status' => 409 ] );
+				}
+				if ( $gone ) {
+					$params['input']['post_ids'] = $left;
+					if ( isset( $params['input']['post_mapping'] ) && is_array( $params['input']['post_mapping'] ) ) {
+						$params['input']['post_mapping'] = array_diff_key( $params['input']['post_mapping'], array_flip( $gone ) );
+						if ( ! $params['input']['post_mapping'] ) {
+							unset( $params['input']['post_mapping'] );
+						}
+					}
+				}
+			}
 			$valid = $service->preflight( $params );
-			return is_wp_error( $valid ) || ! $start ? $valid : $service->execute( $params['operation'] . '-start', $params['input'] + [ 'request_id' => $request_id ], $params['edition'] );
+			if ( is_wp_error( $valid ) || ! $start ) {
+				return $valid;
+			}
+			$result = $service->execute( $params['operation'] . '-start', $params['input'] + [ 'request_id' => $request_id ], $params['edition'] );
+			if ( $gone && is_array( $result ) && ! empty( $result['job_id'] ) ) {
+				$names = [];
+				foreach ( $gone as $gone_id ) {
+					$title   = trim( wp_strip_all_tags( (string) get_post_field( 'post_title', $gone_id, 'raw' ) ) );
+					$names[] = '' !== $title ? sprintf( '%s (ID %d)', $title, $gone_id ) : sprintf( 'ID %d', $gone_id );
+				}
+				Job_Log::write(
+					(int) $result['job_id'],
+					'warning',
+					/* translators: %s: comma-separated titles and IDs. */
+					sprintf( __( 'Not sent, because it was deleted on this site: %s. The copy on the other site was not changed.', 'import-export-by-rockstarlab' ), implode( ', ', $names ) )
+				);
+			}
+			return $result;
 		}
 		if ( Job_Service::supports( $job ) ) {
 			$input = json_decode( (string) ( $job->request_payload ?? '' ), true );

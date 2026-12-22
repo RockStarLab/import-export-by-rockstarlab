@@ -748,7 +748,19 @@ class Trigger_Service {
 	 * @return string
 	 */
 	public static function source_label( $job ) {
-		$object = post_type_exists( (string) $job->data_type ) ? get_post_type_object( (string) $job->data_type ) : null;
+		$what  = self::type_label( (string) $job->data_type );
+		$label = sprintf( '#%d %s · %s', (int) $job->id, 'export' === $job->type ? __( 'Export', 'import-export-by-rockstarlab' ) : __( 'Import', 'import-export-by-rockstarlab' ), $what );
+		return '' !== (string) $job->job_name ? $label . ' — ' . $job->job_name : $label;
+	}
+
+	/**
+	 * Name of a content type in the admin language, such as "Pages".
+	 *
+	 * @param string $type Job data type.
+	 * @return string
+	 */
+	public static function type_label( $type ) {
+		$object = post_type_exists( $type ) ? get_post_type_object( $type ) : null;
 		$names  = [
 			'urls'              => __( 'All Site URLs', 'import-export-by-rockstarlab' ),
 			'taxonomy'          => __( 'Taxonomy Terms', 'import-export-by-rockstarlab' ),
@@ -767,9 +779,7 @@ class Trigger_Service {
 			'woo_shipping_zone' => __( 'WooCommerce Shipping Zones', 'import-export-by-rockstarlab' ),
 			'woo_tax_rate'      => __( 'WooCommerce Tax Rates', 'import-export-by-rockstarlab' ),
 		];
-		$what   = $object ? $object->labels->name : ( $names[ (string) $job->data_type ] ?? ucwords( str_replace( [ 'woo_', '_' ], [ 'WooCommerce ', ' ' ], (string) $job->data_type ) ) );
-		$label  = sprintf( '#%d %s · %s', (int) $job->id, 'export' === $job->type ? __( 'Export', 'import-export-by-rockstarlab' ) : __( 'Import', 'import-export-by-rockstarlab' ), $what );
-		return '' !== (string) $job->job_name ? $label . ' — ' . $job->job_name : $label;
+		return $object ? $object->labels->name : ( $names[ $type ] ?? ucwords( str_replace( [ 'woo_', '_' ], [ 'WooCommerce ', ' ' ], $type ) ) );
 	}
 
 	/**

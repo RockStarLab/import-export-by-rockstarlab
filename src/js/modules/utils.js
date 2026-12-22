@@ -446,7 +446,13 @@ const Utils = {
 	downloadFile( url, filename ) {
 		const link = document.createElement( 'a' );
 		link.href = url;
-		link.download = filename || 'export.csv';
+		// A click on a link with the download attribute goes past a service worker
+		// straight to the network. In WordPress Playground (the "Live Preview" on
+		// wordpress.org) the whole site is that worker, so the file never came. The
+		// server sends Content-Disposition, which is enough there.
+		if ( ! window.navigator.serviceWorker?.controller ) {
+			link.download = filename || 'export.csv';
+		}
 		document.body.appendChild( link );
 		link.click();
 		document.body.removeChild( link );

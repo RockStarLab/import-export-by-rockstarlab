@@ -357,7 +357,7 @@ class Content_Sync_API_Controller {
 			// Image URLs inside the patterns point at the uploaded copies, like post content below.
 			foreach ( $synced_patterns as &$synced_pattern ) {
 				if ( is_array( $synced_pattern ) && isset( $synced_pattern['content'] ) && is_string( $synced_pattern['content'] ) ) {
-					$synced_pattern['content'] = \RockStarLab\ImportExport\Helper\Content_Sync_Replacer::fix_local_image_urls_in_content( $synced_pattern['content'], (array) $image_map, (array) $image_sources );
+					$synced_pattern['content'] = \RockStarLab\ImportExport\Helper\Content_Sync_Replacer::fix_local_image_urls_in_content( $synced_pattern['content'], (array) $image_map, (array) $image_sources, true );
 				}
 			}
 			unset( $synced_pattern );
@@ -422,7 +422,7 @@ class Content_Sync_API_Controller {
 				'post_type'         => $post_data['post_type'],
 				'post_name'         => $post_data['post_name'],
 				'post_date'         => $post_data['post_date'],
-				'post_date_gmt'     => isset( $post_data['post_date_gmt'] ) ? $post_data['post_date_gmt'] : '',
+				'post_date_gmt'     => \RockStarLab\ImportExport\Helper\Scheduled_Date::gmt( (array) $post_data ),
 				'post_modified'     => isset( $post_data['post_modified'] ) ? $post_data['post_modified'] : '',
 				'post_modified_gmt' => isset( $post_data['post_modified_gmt'] ) ? $post_data['post_modified_gmt'] : '',
 				'menu_order'        => isset( $post_data['menu_order'] ) ? (int) $post_data['menu_order'] : 0,
@@ -524,7 +524,7 @@ class Content_Sync_API_Controller {
 			// Fix image URLs in content after import (replace with correct attachment URLs)
 			if ( ! empty( $image_map ) ) {
 				$post_content = get_post_field( 'post_content', $post_id );
-				$new_content  = \RockStarLab\ImportExport\Helper\Content_Sync_Replacer::fix_local_image_urls_in_content( $post_content, (array) $image_map, (array) $image_sources );
+				$new_content  = \RockStarLab\ImportExport\Helper\Content_Sync_Replacer::fix_local_image_urls_in_content( $post_content, (array) $image_map, (array) $image_sources, true );
 
 				// Update post content if URLs were fixed
 				if ( $new_content !== $post_content ) {
@@ -561,7 +561,7 @@ class Content_Sync_API_Controller {
 
 				foreach ( $post_data['meta'] as $key => $value ) {
 					// Skip some internal WordPress meta
-					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY ), true ) ) {
+					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY ), true ) ) {
 						continue;
 					}
 
@@ -778,7 +778,7 @@ class Content_Sync_API_Controller {
 				// Parent not available locally - don't force reset the relationship. Remember it,
 				// so the child is attached when the parent is synced later.
 				if ( empty( $local_parent_id ) ) {
-					\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::remember( $local_id, $source_parent_id );
+					\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::remember( $local_id, $source_parent_id, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::source_slug( $posts_data, $source_id ) );
 					continue;
 				}
 
@@ -798,11 +798,10 @@ class Content_Sync_API_Controller {
 				continue;
 			}
 
+			// The slug was made unique at the top level, before the page had its parent: two pages
+			// "tools" under different parents must not become "tools" and "tools-2".
 			wp_update_post(
-				array(
-					'ID'          => $local_id,
-					'post_parent' => $local_parent_id,
-				)
+				\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::attach_fields( $local_id, $local_parent_id, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::source_slug( $posts_data, $source_id ) )
 			);
 
 			foreach ( $posts_data as $post_data ) {
@@ -3689,7 +3688,7 @@ class Content_Sync_API_Controller {
 				'_rsl_ie_source_id',
 				\RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META,
 				\RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY,
-				\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY,
+				\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY,
 			);
 
 			foreach ( $meta as $key => $values ) {
@@ -3868,6 +3867,9 @@ class Content_Sync_API_Controller {
 				);
 				$post_data += \RockStarLab\ImportExport\Helper\Sync_Post_Author::payload( $post->post_author ); // Portable author identity: email + login.
 				$post_data += \RockStarLab\ImportExport\Helper\Sync_Origin::payload( (int) $post->ID ); // Where this post was copied from, so its origin site updates it instead of creating another.
+				// A post pulled for the first time gets its sync version here too: without it an edit made on this
+				// site after the pull was not noticed, and the next push from the other site overwrote it.
+				\RockStarLab\ImportExport\Helper\Sync_Conflict::ensure( (int) $post->ID );
 				$post_data += \RockStarLab\ImportExport\Helper\Sync_Conflict::payload( (int) $post->ID ); // Its sync version: the receiver keeps a post changed there since the last sync.
 				// Elementor templates the post uses (Template widget, shortcode, global widgets) travel with it.
 				$elementor_templates = \RockStarLab\ImportExport\Helper\Elementor_Templates::records_for_post( (int) $post->ID );

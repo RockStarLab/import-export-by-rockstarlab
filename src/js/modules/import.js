@@ -1,4 +1,5 @@
 import TabProgress from '../utils/tab-progress';
+import scrollToWizard from '../utils/scroll-to-wizard';
 /**
  * Import Module
  *
@@ -420,6 +421,7 @@ const ImportModule = {
 		$wizard.on( 'change', '#rsl-ie-custom-post-type', () => {
 			if ( this.currentStep === 4 ) {
 				this.loadMappingTemplates();
+				this.autoMapOnOpen();
 			}
 		} );
 
@@ -483,6 +485,7 @@ const ImportModule = {
 	 */
 	showStep( step ) {
 		const $wizard = jQuery( '#rsl-ie-import' );
+		const previousStep = this.currentStep;
 
 		// Hide all steps
 		$wizard.find( '.rsl-ie-step' ).removeClass( 'active' );
@@ -562,10 +565,15 @@ const ImportModule = {
 			this.buildFieldMapping();
 			this.showTemplateNotice( '' );
 			this.loadMappingTemplates();
+			this.autoMapOnOpen();
 		} else if ( step === 5 ) {
 			this.populateUniqueFieldOptions();
 			this.handleMediaImportOptions();
 			this.applyPendingTemplateOptions();
+		}
+
+		if ( step !== previousStep ) {
+			scrollToWizard( '#rsl-ie-import' );
 		}
 	},
 
@@ -586,11 +594,9 @@ const ImportModule = {
 						'admin.php?page=rsl-ie-import&import_mode=' + mode;
 					return;
 				}
-				// The plugin makes the backup itself (checkbox on step 5), so do not ask to
-				// confirm a manual one. If the checkbox is cleared later, the warning is shown
-				// at Start Import instead.
-				if ( PreImportBackup.isChecked() ) {
-					this.backupWarningSkipped = true;
+				// UpdraftPlus is active: step 5 has the backup checkbox. If it is off there,
+				// the reminder is shown at Start Import.
+				if ( PreImportBackup.hasProvider() ) {
 					if ( this.validateStep( this.currentStep ) ) {
 						this.showStep( this.currentStep + 1 );
 					}
@@ -598,8 +604,7 @@ const ImportModule = {
 				}
 				BackupWarningModal.show(
 					() => {
-						this.backupWarningSkipped = false;
-						// User confirmed backup - proceed to next step
+						// Proceed to next step
 						if ( this.validateStep( this.currentStep ) ) {
 							this.showStep( this.currentStep + 1 );
 						}
@@ -2060,6 +2065,7 @@ const ImportModule = {
 					this.selectedTableName = '';
 					$select.val( '' );
 					this.buildNewTableTargetFields();
+					this.autoMapOnOpen();
 				} else {
 					if ( $select.val() ) {
 						this.selectedTableName = $select.val();
@@ -2386,6 +2392,7 @@ const ImportModule = {
 
 					// Re-initialize drag & drop
 					this.initializeDragDrop();
+					this.autoMapOnOpen();
 				} else {
 					$container.html(
 						`<div class="rsl-ie-error">${ window.rslIeData.i18n.errorLoadingColumns }</div>`
@@ -5268,6 +5275,15 @@ const ImportModule = {
 							labelEn: 'Country',
 							type: 'string',
 						},
+						{
+							value: 'shipping_phone',
+							label: __(
+								'Phone',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Phone',
+							type: 'string',
+						},
 					],
 				},
 				{
@@ -6266,6 +6282,42 @@ const ImportModule = {
 							),
 							labelEn: 'Verified Owner',
 							type: 'boolean',
+						},
+						{
+							value: 'reply_content',
+							label: __(
+								'Store Reply',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Store Reply',
+							type: 'string',
+						},
+						{
+							value: 'reply_date',
+							label: __(
+								'Store Reply Date',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Store Reply Date',
+							type: 'datetime',
+						},
+						{
+							value: 'reply_author',
+							label: __(
+								'Store Reply Author',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Store Reply Author',
+							type: 'string',
+						},
+						{
+							value: 'reply_approved',
+							label: __(
+								'Store Reply Status',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Store Reply Status',
+							type: 'string',
 						},
 						{
 							value: 'comment_meta',
@@ -8472,6 +8524,99 @@ const ImportModule = {
 	},
 
 	/**
+	 * Current mapping rows as text, to see whether the user changed them.
+	 *
+	 * @return {string} Column index and field of every row.
+	 */
+	mappingSnapshot() {
+		return jQuery( '.rsl-ie-mapping-row' )
+			.toArray()
+			.map(
+				( row ) =>
+					`${ row.dataset.sourceIndex }>${ row.dataset.targetField }`
+			)
+			.join( '|' );
+	},
+
+	/**
+	 * Run Auto Map by itself: once for a file and content type, and again when another post
+	 * type or table is chosen. Never replaces a template or a mapping the user changed.
+	 */
+	async autoMapOnOpen() {
+		const file = this.fileData;
+		if ( ! file?.columns ) {
+			return;
+		}
+		const contentType = jQuery(
+			'input[name="content_type"]:checked'
+		).val();
+		let state = this.autoMapState;
+		if (
+			! state ||
+			state.file !== file ||
+			state.contentType !== contentType
+		) {
+			// Rows left from the previous file are not the user's work on this one.
+			state = {
+				file,
+				contentType,
+				target: null,
+				rows: this.mappingSnapshot(),
+			};
+			this.autoMapState = state;
+		}
+
+		let target = 'fields';
+		if ( 'custom_post_types' === contentType ) {
+			target = jQuery( '#rsl-ie-custom-post-type' ).val();
+		} else if ( 'database_table' === contentType ) {
+			target = jQuery( '#rsl-ie-create-table-if-missing' ).is(
+				':checked'
+			)
+				? 'new table'
+				: jQuery( '#rsl-ie-target-fields .rsl-ie-target-field' )
+						.length && this.selectedTableName;
+		}
+		if ( ! target || state.target === target ) {
+			return;
+		}
+		const isUntouched = () =>
+			this.autoMapState === state &&
+			! this.templateLoading &&
+			this.mappingSnapshot() === state.rows;
+		if ( ! isUntouched() ) {
+			return;
+		}
+		state.target = target;
+
+		// Fields of other plugins arrive by AJAX.
+		this.setAutoMapLoading( true );
+		await Promise.all(
+			[
+				this.fieldProviderRequest,
+				this.yoastFieldsRequest,
+				this.rankMathFieldsRequest,
+				this.eventsCalendarRequest,
+				this.acfFieldsRequest,
+			].map(
+				( request ) =>
+					request?.state?.() === 'pending' &&
+					new Promise( ( resolve ) => request.always( resolve ) )
+			)
+		);
+		if ( state.target !== target && this.autoMapState === state ) {
+			return; // Another post type or table was chosen: its own run is waiting.
+		}
+		this.setAutoMapLoading( false );
+		if ( this.currentStep !== 4 ) {
+			state.target = null; // Left the step meanwhile: run on the next visit.
+		} else if ( isUntouched() ) {
+			this.autoMapStartedItself = true;
+			this.autoMapFields();
+		}
+	},
+
+	/**
 	 * Auto-map fields
 	 */
 	autoMapFields( event ) {
@@ -9165,8 +9310,9 @@ const ImportModule = {
 				}
 				// The column name written as a field name: "Tax class" => tax_class.
 				// post_type is not offered: the content type of the import decides it.
+				// Letters of any alphabet stay: "id_магазина" is not "id".
 				const snake = stripped
-					.replace( /[^a-z0-9]+/g, '_' )
+					.replace( /[^\p{L}\p{N}]+/gu, '_' )
 					.replace( /^_+|_+$/g, '' );
 				if ( snake && 'post_type' !== snake ) {
 					targets.push( snake );
@@ -9377,6 +9523,8 @@ const ImportModule = {
 			// A bare generic word ("Status", "Type", "Total") is too vague to pick a
 			// field such as comment_status, product_type or total_sales by a part of its name.
 			const genericHeaders = aliasData.generic || [
+				'page',
+				'post',
 				'status',
 				'type',
 				'unit',
@@ -9564,12 +9712,19 @@ const ImportModule = {
 				usedSourceIndexes.add( jQuery( this ).data( 'source-index' ) );
 			} );
 			const mappedCount = usedSourceIndexes.size;
+			if ( this.autoMapState ) {
+				this.autoMapState.rows = this.mappingSnapshot();
+			}
 
 			const message = (
 				window.rslIeData.i18n.autoMappedFields ||
 				__( 'Auto-mapped %d fields', 'import-export-by-rockstarlab' )
 			).replace( '%d', mappedCount );
-			Utils.showNotice( message, 'success' );
+			// The user did not ask for this run: say nothing when no column was recognized.
+			if ( mappedCount || ! this.autoMapStartedItself ) {
+				Utils.showNotice( message, 'success' );
+			}
+			this.autoMapStartedItself = false;
 			this.setAutoMapLoading( false );
 		}, 150 );
 	},
@@ -10172,6 +10327,15 @@ const ImportModule = {
 	},
 
 	async loadAndApplyTemplate( templateId ) {
+		this.templateLoading = true;
+		try {
+			await this.fetchAndApplyTemplate( templateId );
+		} finally {
+			this.templateLoading = false;
+		}
+	},
+
+	async fetchAndApplyTemplate( templateId ) {
 		let template;
 		try {
 			template = await Utils.ajax( 'rsl_ie_mapping_template_get', {
@@ -11219,8 +11383,10 @@ const ImportModule = {
 			const data = this.buildImportRequest( contentType, uniqueField );
 			data.backup_before_import = PreImportBackup.preferenceValue();
 
-			if ( ! PreImportBackup.isChecked() && this.backupWarningSkipped ) {
-				// Step 1 skipped the warning because the checkbox was on; it is off now.
+			if (
+				PreImportBackup.hasProvider() &&
+				! PreImportBackup.isChecked()
+			) {
 				const confirmed = await new Promise( ( resolve ) =>
 					BackupWarningModal.show(
 						() => resolve( true ),
@@ -11230,7 +11396,6 @@ const ImportModule = {
 				if ( ! confirmed ) {
 					return;
 				}
-				this.backupWarningSkipped = false;
 			}
 
 			this.setStartImportLoading( true );
@@ -12681,6 +12846,7 @@ const ImportModule = {
 		this.isCancellingImport = false;
 		this.isBatchProcessing = false;
 		this.pendingTemplateOptions = null;
+		this.autoMapState = null;
 		if ( this.batchTimeout ) {
 			clearTimeout( this.batchTimeout );
 			this.batchTimeout = null;
@@ -12730,7 +12896,7 @@ const ImportModule = {
 			return;
 		}
 
-		return jQuery.ajax( {
+		this.acfFieldsRequest = jQuery.ajax( {
 			url: rslIeData.ajaxUrl,
 			method: 'POST',
 			data: {
@@ -12749,6 +12915,7 @@ const ImportModule = {
 			},
 			error: ( xhr, status, error ) => {},
 		} );
+		return this.acfFieldsRequest;
 	},
 
 	/**

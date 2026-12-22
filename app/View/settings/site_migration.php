@@ -143,7 +143,7 @@ $rsl_ie_migration_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::
 					<div class="rsl-ie-pro-addon-header">
 						<div class="rsl-ie-pro-addon-icon"><span class="dashicons dashicons-star-filled" aria-hidden="true"></span></div>
 						<div class="rsl-ie-pro-addon-copy">
-							<h3><?php esc_html_e( 'Need more features? Buy PRO addon', 'import-export-by-rockstarlab' ); ?></h3>
+							<h3><?php esc_html_e( 'Need more features? Try the PRO addon', 'import-export-by-rockstarlab' ); ?></h3>
 							<p><?php esc_html_e( 'Migrate menus, users, taxonomies, custom post types and WooCommerce content with the PRO addon.', 'import-export-by-rockstarlab' ); ?></p>
 						</div>
 					</div>
