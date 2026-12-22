@@ -167,7 +167,7 @@ $rsl_ie_pro_active     = \RockStarLab\ImportExport\Helper\Pro_Addon::is_pro_acti
 								<?php esc_html_e( 'Extend the plugin with additional workflows and integrations from the separate PRO addon.', 'import-export-by-rockstarlab' ); ?>
 							</p>
 							<a href="<?php echo esc_url( admin_url( 'admin.php?page=import-export-by-rockstarlab-addons' ) ); ?>" class="button button-primary rsl-ie-promo-cta">
-								<?php esc_html_e( 'Get PRO Addon →', 'import-export-by-rockstarlab' ); ?>
+								<?php esc_html_e( 'Try PRO free for 30 days →', 'import-export-by-rockstarlab' ); ?>
 							</a>
 							<div class="rsl-ie-card__header rsl-ie-promo-offer-header">
 								<h2 class="rsl-ie-card__title">

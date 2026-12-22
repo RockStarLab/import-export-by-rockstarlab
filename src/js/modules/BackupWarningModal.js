@@ -1,9 +1,11 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import PreImportBackup from './PreImportBackup';
 /**
  * Backup Warning Modal
  *
- * Shows a warning modal before import to ensure users have created a backup
+ * Asks for a backup before an import or a Content Updater / table editor run (PRO uses this
+ * module too). Continue needs the "I have a fresh backup" checkbox. Without a backup plugin it
+ * recommends UpdraftPlus; with one it points to the "Back up the site" checkbox instead.
  */
 
 const BackupWarningModal = {
@@ -12,8 +14,9 @@ const BackupWarningModal = {
 	 *
 	 * @param {Function} onConfirm Callback when user confirms
 	 * @param {Function} onCancel  Callback when user cancels
+	 * @param {Object}   options   providerHint: false when the caller already offered the backup checkbox.
 	 */
-	show( onConfirm, onCancel ) {
+	show( onConfirm, onCancel, { providerHint = true } = {} ) {
 		// Check if user has disabled the warning
 		if ( this.isWarningDisabled() ) {
 			if ( typeof onConfirm === 'function' ) {
@@ -22,8 +25,13 @@ const BackupWarningModal = {
 			return;
 		}
 
+		// Already open (a second click or Enter on the start button): keep the one window.
+		if ( jQuery( '.rsl-ie-backup-warning-overlay' ).length ) {
+			return;
+		}
+
 		// Create modal HTML
-		const modalHtml = this.getModalHtml();
+		const modalHtml = this.getModalHtml( providerHint );
 
 		// Add to DOM
 		jQuery( 'body' ).append( modalHtml );
@@ -33,16 +41,14 @@ const BackupWarningModal = {
 		const $modal = jQuery( '.rsl-ie-backup-warning-modal' );
 		const $confirmBtn = $modal.find( '.rsl-ie-backup-confirm' );
 		const $cancelBtn = $modal.find( '.rsl-ie-backup-cancel' );
-		const $backupCheckbox = $modal.find( '#rsl-ie-backup-created' );
 		const $dontShowCheckbox = $modal.find( '#rsl-ie-backup-dont-show' );
+		const $backupCheckbox = $modal.find( '#rsl-ie-backup-created' );
 
-		// Initially disable confirm button
-		$confirmBtn.prop( 'disabled', true );
-
-		// Enable confirm button only when backup checkbox is checked
-		$backupCheckbox.on( 'change', function () {
-			$confirmBtn.prop( 'disabled', ! jQuery( this ).is( ':checked' ) );
-		} );
+		$backupCheckbox.on( 'change', () =>
+			$confirmBtn.prop( 'disabled', ! $backupCheckbox.is( ':checked' ) )
+		);
+		// Focus inside the window, so Enter no longer reaches the button behind it.
+		$backupCheckbox.trigger( 'focus' );
 
 		// Handle confirm
 		$confirmBtn.on( 'click', () => {
@@ -136,186 +142,100 @@ const BackupWarningModal = {
 	 *
 	 * @return {string}
 	 */
-	getModalHtml() {
-		const i18n =
-			typeof rslIeData !== 'undefined' && rslIeData.i18n
-				? rslIeData.i18n
-				: {};
-
+	getModalHtml( providerHint = true ) {
 		return `
 			<div class="rsl-ie-backup-warning-overlay">
-				<div class="rsl-ie-backup-warning-modal">
+				<div class="rsl-ie-backup-warning-modal" role="dialog" aria-modal="true" aria-labelledby="rsl-ie-backup-warning-title">
 					<div class="rsl-ie-backup-warning-header">
-						<div class="rsl-ie-warning-icon">⚠️</div>
-						<h2>${
-							i18n.backupWarningTitle ||
-							__(
-								'Important: Create a Backup!',
-								'import-export-by-rockstarlab'
-							)
-						}</h2>
-						<p>${
-							i18n.backupWarningSubtitle ||
-							__(
-								'This action can modify or delete existing data',
-								'import-export-by-rockstarlab'
-							)
-						}</p>
+						<div class="rsl-ie-warning-icon"><span class="dashicons dashicons-backup" aria-hidden="true"></span></div>
+						<h2 id="rsl-ie-backup-warning-title">${ __(
+							'Make a backup first',
+							'import-export-by-rockstarlab'
+						) }</h2>
+						<p>${ __(
+							'This changes content that is already on the site: it can overwrite posts, pages and their fields, and this cannot always be undone. With a fresh backup you can always go back.',
+							'import-export-by-rockstarlab'
+						) }</p>
 					</div>
 
 					<div class="rsl-ie-backup-warning-body">
-						<div class="rsl-ie-warning-message">
-							<p><strong>${
-								i18n.backupWarningRisks ||
-								__(
-									'Action may lead to:',
-									'import-export-by-rockstarlab'
-								)
-							}</strong></p>
-							<p>
-								• ${
-									i18n.backupRisk1 ||
-									__(
-										'Overwriting existing posts, pages, and records',
-										'import-export-by-rockstarlab'
-									)
-								}<br>
-								• ${
-									i18n.backupRisk2 ||
-									__(
-										'Modifying metadata and taxonomies',
-										'import-export-by-rockstarlab'
-									)
-								}<br>
-								• ${
-									i18n.backupRisk3 ||
-									__(
-										'Data loss due to incorrect field mapping',
-										'import-export-by-rockstarlab'
-									)
-								}<br>
-								• ${
-									i18n.backupRisk4 ||
-									__(
-										'Conflicts with existing IDs',
-										'import-export-by-rockstarlab'
-									)
-								}
-							</p>
-							<p><strong>${
-								i18n.backupWarningImportant ||
-								__(
-									'Rollback may be impossible, especially for updated data!',
-									'import-export-by-rockstarlab'
-								)
-							}</strong></p>
+						<div class="rsl-ie-backup-checkbox rsl-ie-checkbox-required">
+							<input type="checkbox" id="rsl-ie-backup-created">
+							<label for="rsl-ie-backup-created">${ __(
+								'I have a fresh backup',
+								'import-export-by-rockstarlab'
+							) }</label>
 						</div>
-
-						<div class="rsl-ie-backup-recommendations">
-							<h3>${
-								i18n.backupRecommendations ||
-								__(
-									'Recommended backup methods:',
-									'import-export-by-rockstarlab'
-								)
-							}</h3>
-							
-							<div class="rsl-ie-backup-options">
-								${
-									PreImportBackup.$root().data( 'provider' )
-										? ''
-										: `								<div class="rsl-ie-backup-option">
-									<h4>
-										<span>UpdraftPlus</span>
-										<span class="rsl-ie-badge rsl-ie-badge-free">FREE</span>
-										<span class="rsl-ie-badge">${
-											i18n.recommended ||
-											__(
-												'RECOMMENDED',
-												'import-export-by-rockstarlab'
-											)
-										}</span>
-									</h4>
-									<p>${
-										i18n.backupUpdraftPlus ||
-										__(
-											'Back up your WordPress files and database',
-											'import-export-by-rockstarlab'
-										)
-									}</p>
-									<a href="https://teamupdraft.com/ref/3832/" target="_blank" class="rsl-ie-backup-link">
-										${ i18n.viewPlugin || __( 'View plugin', 'import-export-by-rockstarlab' ) }
-									</a>
-								</div>`
-								}
-
-								<div class="rsl-ie-backup-option">
-									<h4>
-										<span>${
-											i18n.hostingBackup ||
-											__(
-												'Hosting Backup',
-												'import-export-by-rockstarlab'
-											)
-										}</span>
-										<span class="rsl-ie-badge">${
-											i18n.recommended ||
-											__(
-												'RECOMMENDED',
-												'import-export-by-rockstarlab'
-											)
-										}</span>
-									</h4>
-									<p>${
-										i18n.hostingBackupDesc ||
-										__(
-											'Use built-in backup tools from your hosting provider (cPanel, Plesk, etc.)',
-											'import-export-by-rockstarlab'
-										)
-									}</p>
-								</div>
-							</div>
-						</div>
-
-						<div class="rsl-ie-backup-checkboxes">
-							<div class="rsl-ie-backup-checkbox rsl-ie-checkbox-required">
-								<input type="checkbox" id="rsl-ie-backup-created">
-								<label for="rsl-ie-backup-created">
-									<strong>${
-										i18n.backupConfirm ||
-										__(
-											'I have created a database backup and understand the irreversibility of data updates',
-											'import-export-by-rockstarlab'
-										)
-									}</strong>
-								</label>
-							</div>
-							<div class="rsl-ie-backup-checkbox">
-								<input type="checkbox" id="rsl-ie-backup-dont-show">
-								<label for="rsl-ie-backup-dont-show">
-									${
-										i18n.backupDontShow ||
-										__(
-											"Don't show this warning again",
-											'import-export-by-rockstarlab'
-										)
-									}
-								</label>
-							</div>
+						${ this.getBackupOptionHtml( providerHint ) }
+						<div class="rsl-ie-backup-checkbox">
+							<input type="checkbox" id="rsl-ie-backup-dont-show">
+							<label for="rsl-ie-backup-dont-show">${ __(
+								"Don't show this again",
+								'import-export-by-rockstarlab'
+							) }</label>
 						</div>
 					</div>
 
 					<div class="rsl-ie-backup-warning-footer">
 						<button type="button" class="rsl-ie-button rsl-ie-button-secondary rsl-ie-backup-cancel">
-							${ i18n.cancel || __( 'Cancel', 'import-export-by-rockstarlab' ) }
+							${ __( 'Cancel', 'import-export-by-rockstarlab' ) }
 						</button>
 						<button type="button" class="rsl-ie-button rsl-ie-button-primary rsl-ie-backup-confirm" disabled>
-							✓ ${ i18n.backupContinue || __( 'Continue', 'import-export-by-rockstarlab' ) }
+							${ __( 'Continue', 'import-export-by-rockstarlab' ) }
 						</button>
 					</div>
 				</div>
 			</div>
 		`;
+	},
+
+	/**
+	 * UpdraftPlus card: what to do with it when it is active, a recommendation otherwise.
+	 *
+	 * @param {boolean} providerHint Point to the backup checkbox when a backup plugin is active.
+	 * @return {string} HTML.
+	 */
+	getBackupOptionHtml( providerHint ) {
+		if ( PreImportBackup.$root().data( 'provider' ) ) {
+			if ( ! providerHint ) {
+				return '';
+			}
+			return `<div class="rsl-ie-backup-option">
+				<p>${ sprintf(
+					/* translators: %s: backup plugin name, e.g. UpdraftPlus. */
+					__(
+						'%s is active. Tick "Back up the site before import" and the plugin will make a backup right before it starts.',
+						'import-export-by-rockstarlab'
+					),
+					PreImportBackup.providerName()
+				) }</p>
+			</div>`;
+		}
+		return `<div class="rsl-ie-backup-option">
+			<h4>
+				<span>UpdraftPlus</span>
+				<span class="rsl-ie-badge rsl-ie-badge-free">${ __(
+					'Free',
+					'import-export-by-rockstarlab'
+				) }</span>
+			</h4>
+			<p>${ __(
+				'We highly recommend UpdraftPlus for backups. Once it is active, our plugin can make a backup for you right before the import.',
+				'import-export-by-rockstarlab'
+			) }</p>
+			<a href="https://teamupdraft.com/ref/3832/" target="_blank" rel="sponsored noopener" class="rsl-ie-backup-link">${ __(
+				'Get UpdraftPlus',
+				'import-export-by-rockstarlab'
+			) }</a>
+			<span class="rsl-ie-backup-link-note">${ __(
+				'(affiliate link)',
+				'import-export-by-rockstarlab'
+			) }</span>
+		</div>
+		<p class="rsl-ie-backup-hosting-note">${ __(
+			'A backup made by your hosting provider works too.',
+			'import-export-by-rockstarlab'
+		) }</p>`;
 	},
 };
 

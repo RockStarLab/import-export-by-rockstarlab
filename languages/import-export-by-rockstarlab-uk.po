@@ -634,11 +634,11 @@ msgstr "Записів не знайдено"
 
 #: app/Controller/Content_Sync_Controller.php:465
 msgid "child"
-msgstr "дочірній елемент"
+msgstr "вкладена"
 
 #: app/Controller/Content_Sync_Controller.php:466
 msgid "children"
-msgstr "дочірніх елементів"
+msgstr "вкладених"
 
 #: app/Controller/Content_Sync_Controller.php:467
 #: src/js/post-sync-standalone.js:1870
@@ -5586,10 +5586,6 @@ msgstr "Показати дерево"
 msgid "Showing the tree for “%1$s”. <a href=\"%2$s\">Show all</a>"
 msgstr "Показано дерево для «%1$s». <a href=\"%2$s\">Показати все</a>"
 
-#: app/Helper/Pro_Addon.php:88
-msgid "Buy PRO Addon"
-msgstr "Придбати доповнення PRO"
-
 #: app/Helper/Pro_Addon.php:125 app/Helper/Pro_Addon.php:215
 #: app/Helper/Pro_Addon.php:320 app/Service/Trigger_Service.php:760
 #: src/js/modules/jobs-log.js:1561
@@ -5844,35 +5840,37 @@ msgstr "%1$s Подробиці: %2$s"
 msgid "Failed to connect to remote site: %s"
 msgstr "Не вдалося підключитися до віддаленого сайту: %s"
 
-#: app/Helper/Review_Notice.php:154
-msgid "Enjoying Content Sync, Media Sync, Import, Export?"
-msgstr "Подобається Content Sync, Media Sync, Import, Export?"
+#: app/Helper/Review_Notice.php
+msgid "Your last job finished without errors"
+msgstr "Останнє завдання виконано без помилок"
 
-#: app/Helper/Review_Notice.php:157
-msgid ""
-"You've been using the plugin for over a week — awesome! If it's been "
-"helpful, would you take 2 minutes to leave a ★★★★★ review on WordPress.org? "
-"It keeps us motivated and helps others discover the plugin. 🙏"
-msgstr ""
-"Ви користуєтеся плагіном понад тиждень — чудово! Якщо він вам допоміг, "
-"приділіть 2 хвилини, щоб залишити відгук ★★★★★ на WordPress.org. Це нас "
-"мотивує і допомагає іншим знайти плагін. 🙏"
+#: app/Helper/Review_Notice.php
+msgid "How is the plugin working for you?"
+msgstr "Як вам плагін?"
 
-#: app/Helper/Review_Notice.php:166
-msgid "Yes, I'd love to! ⭐"
-msgstr "Так, із задоволенням! ⭐"
+#: app/Helper/Review_Notice.php
+msgid "If the plugin saved you time, an honest review on WordPress.org helps other people decide. You need a free WordPress.org account for that."
+msgstr "Якщо плагін заощадив вам час, напишіть чесний відгук на WordPress.org: він допоможе іншим визначитися. Потрібен безкоштовний акаунт WordPress.org."
 
-#: app/Helper/Review_Notice.php:171
-msgid "Maybe later"
-msgstr "Можливо, пізніше"
+#: app/Helper/Review_Notice.php
+msgid "Write a review"
+msgstr "Написати відгук"
 
-#: app/Helper/Review_Notice.php:176
-msgid "I've already left a review"
-msgstr "Я вже залишив відгук"
+#: app/Helper/Review_Notice.php
+msgid "Later"
+msgstr "Пізніше"
 
-#: app/Helper/Review_Notice.php:184
-msgid "Dismiss this notice"
-msgstr "Сховати це сповіщення"
+#: app/Helper/Review_Notice.php
+msgid "Something went wrong?"
+msgstr "Щось не вийшло?"
+
+#: app/Helper/Review_Notice.php
+msgid "Ask on the support forum"
+msgstr "Запитайте на форумі підтримки"
+
+#: app/Helper/Review_Notice.php
+msgid "Hide for two weeks"
+msgstr "Сховати на два тижні"
 
 #. translators: %s: error of All in One SEO.
 #: app/Helper/Seo_Aioseo_Fields.php:235
@@ -13624,12 +13622,6 @@ msgstr "Крок 1: виберіть тип контенту"
 msgid "Choose what type of data you want to export"
 msgstr "Виберіть, які дані ви хочете експортувати"
 
-#: app/View/settings/partials/export-step-1.php:29
-#: app/View/settings/partials/import-step-1.php:29
-#: app/View/settings/site_migration.php:146
-msgid "Need more features? Buy PRO addon"
-msgstr "Потрібно більше можливостей? Придбайте доповнення PRO"
-
 #: app/View/settings/partials/export-step-1.php:30
 msgid "Get additional export content types by installing the PRO addon."
 msgstr "Встановіть доповнення PRO, щоб експортувати більше типів контенту."
@@ -13833,18 +13825,6 @@ msgstr "Видалити фільтр"
 msgid "Step 3: Select Fields"
 msgstr "Крок 3: виберіть поля"
 
-#: app/View/settings/partials/export-step-3.php:23
-msgid ""
-"Drag and drop fields to build your export structure. Field transformations "
-"are available for selected columns."
-msgstr ""
-"Перетягуйте поля, щоб зібрати структуру експорту. Для вибраних стовпців "
-"доступні перетворення полів."
-
-#: app/View/settings/partials/export-step-3.php:24
-msgid "Drag and drop fields to build your export structure."
-msgstr "Перетягуйте поля, щоб зібрати структуру експорту."
-
 #: app/View/settings/partials/export-step-3.php:37
 msgid "Export File Structure"
 msgstr "Структура файлу експорту"
@@ -13865,10 +13845,6 @@ msgstr "Додати власний стовпець"
 #: app/View/settings/partials/export-step-3.php:46
 msgid "Add Custom"
 msgstr "Додати власний"
-
-#: app/View/settings/partials/export-step-3.php:56
-msgid "Drag fields here to build your export file"
-msgstr "Перетягніть сюди поля, щоб зібрати файл експорту"
 
 #: app/View/settings/partials/export-step-3.php:57
 msgid "or click \"Add Custom\" to create a custom column"
@@ -14470,10 +14446,6 @@ msgstr "Показано перші 5 рядків."
 #: app/View/settings/partials/import-step-4.php:14
 msgid "Step 4: Field Mapping"
 msgstr "Крок 4: зіставлення полів"
-
-#: app/View/settings/partials/import-step-4.php:15
-msgid "Drag columns from your file to WordPress fields"
-msgstr "Перетягніть стовпці з файлу на поля WordPress"
 
 #: app/View/settings/partials/import-step-4.php:22
 msgid "Choose post type:"
@@ -16806,10 +16778,6 @@ msgstr ""
 "Розширте плагін додатковими сценаріями та інтеграціями з окремого доповнення "
 "PRO."
 
-#: app/View/settings/welcome.php:172
-msgid "Get PRO Addon →"
-msgstr "Отримати доповнення PRO →"
-
 #: app/View/settings/welcome.php:177
 msgid "Limited Time Offer"
 msgstr "Обмежена пропозиція"
@@ -17315,77 +17283,6 @@ msgstr ""
 "Увага: ШІ обрізав текст статті, бо він перевищив ліміт токенів. Імпортований "
 "запис міститиме неповний текст. Використайте коротшу статтю або потужнішу "
 "модель."
-
-#: src/js/modules/BackupWarningModal.js:152
-msgid "Important: Create a Backup!"
-msgstr "Важливо: створіть резервну копію!"
-
-#: src/js/modules/BackupWarningModal.js:159
-msgid "This action can modify or delete existing data"
-msgstr "Ця дія може змінити або видалити наявні дані"
-
-#: src/js/modules/BackupWarningModal.js:170
-msgid "Action may lead to:"
-msgstr "Дія може призвести до:"
-
-#: src/js/modules/BackupWarningModal.js:178
-msgid "Overwriting existing posts, pages, and records"
-msgstr "перезапису наявних записів, сторінок і даних"
-
-#: src/js/modules/BackupWarningModal.js:185
-msgid "Modifying metadata and taxonomies"
-msgstr "зміни метаданих і таксономій"
-
-#: src/js/modules/BackupWarningModal.js:192
-msgid "Data loss due to incorrect field mapping"
-msgstr "втрати даних через неправильне зіставлення полів"
-
-#: src/js/modules/BackupWarningModal.js:199
-msgid "Conflicts with existing IDs"
-msgstr "конфліктів із наявними ID"
-
-#: src/js/modules/BackupWarningModal.js:207
-msgid "Rollback may be impossible, especially for updated data!"
-msgstr "Відкат може виявитися неможливим, особливо для оновлених даних!"
-
-#: src/js/modules/BackupWarningModal.js:217
-msgid "Recommended backup methods:"
-msgstr "Рекомендовані способи резервного копіювання:"
-
-#: src/js/modules/BackupWarningModal.js:233
-#: src/js/modules/BackupWarningModal.js:263
-msgid "RECOMMENDED"
-msgstr "РЕКОМЕНДОВАНО"
-
-#: src/js/modules/BackupWarningModal.js:241
-msgid "Back up your WordPress files and database"
-msgstr "Резервна копія файлів і бази даних WordPress"
-
-#: src/js/modules/BackupWarningModal.js:247
-msgid "View plugin"
-msgstr "Відкрити плагін"
-
-#: src/js/modules/BackupWarningModal.js:256
-msgid "Hosting Backup"
-msgstr "Резервна копія хостингу"
-
-#: src/js/modules/BackupWarningModal.js:271
-msgid ""
-"Use built-in backup tools from your hosting provider (cPanel, Plesk, etc.)"
-msgstr ""
-"Використовуйте вбудовані інструменти резервного копіювання вашого хостингу "
-"(cPanel, Plesk тощо)"
-
-#: src/js/modules/BackupWarningModal.js:286
-msgid ""
-"I have created a database backup and understand the irreversibility of data "
-"updates"
-msgstr ""
-"Я створив резервну копію бази даних і розумію, що зміни даних незворотні"
-
-#: src/js/modules/BackupWarningModal.js:298
-msgid "Don't show this warning again"
-msgstr "Більше не показувати це попередження"
 
 #. translators: %d: number of transformations assigned to a column.
 #: src/js/modules/export-step-3.js:283
@@ -18745,6 +18642,22 @@ msgstr "Кількість термінів"
 #: src/js/modules/import.js:6183
 msgid "Review Date"
 msgstr "Дата відгуку"
+
+#: src/js/modules/import.js:6255
+msgid "Store Reply"
+msgstr "Відповідь магазину"
+
+#: src/js/modules/import.js:6255
+msgid "Store Reply Date"
+msgstr "Дата відповіді магазину"
+
+#: src/js/modules/import.js:6255
+msgid "Store Reply Author"
+msgstr "Хто відповів від магазину"
+
+#: src/js/modules/import.js:6255
+msgid "Store Reply Status"
+msgstr "Статус відповіді магазину"
 
 #: src/js/modules/import.js:6255
 msgid "Review Meta JSON"
@@ -20566,3 +20479,86 @@ msgstr "Довільне поле %1$s пропущено: «%2$s» не озн�
 #, php-format
 msgid "The custom field %1$s was skipped: \"%2$s\" is not a date. Write it as 2027-01-31."
 msgstr "Довільне поле %1$s пропущено: «%2$s» не дата. Напишіть її так: 2027-01-31."
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Free"
+msgstr "Безкоштовно"
+
+#: src/js/modules/BackupWarningModal.js
+msgid "We highly recommend UpdraftPlus for backups. Once it is active, our plugin can make a backup for you right before the import."
+msgstr "Дуже радимо плагін UpdraftPlus. Коли він активний, наш плагін може сам зробити бекап просто перед імпортом."
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Get UpdraftPlus"
+msgstr "Завантажити UpdraftPlus"
+
+#: src/js/modules/BackupWarningModal.js
+msgid "(affiliate link)"
+msgstr "(партнерське посилання)"
+
+#: src/js/modules/BackupWarningModal.js
+msgid "A backup made by your hosting provider works too."
+msgstr "Бекап від вашого хостингу теж підійде."
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Don't show this again"
+msgstr "Більше не показувати"
+
+#: app/Helper/Pro_Addon.php
+msgid "Try PRO free for 30 days"
+msgstr "Спробувати PRO безкоштовно 30 днів"
+
+#: app/View/settings/welcome.php
+msgid "Try PRO free for 30 days →"
+msgstr "Спробувати PRO безкоштовно 30 днів →"
+
+#: app/View/settings/partials/import-step-1.php
+msgid "Need more features? Try the PRO addon"
+msgstr "Потрібно більше можливостей? Спробуйте доповнення PRO"
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Click fields or drag them to build your export file. Field transformations are available for selected columns."
+msgstr "Натискайте на поля або перетягуйте їх, щоб зібрати файл експорту. Для доданих стовпців доступні перетворення."
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Click fields or drag them to build your export file."
+msgstr "Натискайте на поля або перетягуйте їх, щоб зібрати файл експорту."
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Click a field to add it, or drag it here"
+msgstr "Натисніть на поле, щоб додати його, або перетягніть сюди"
+
+#: app/View/settings/partials/export-step-3.php
+msgid "Add basic fields"
+msgstr "Додати основні поля"
+
+#: app/View/settings/partials/import-step-4.php
+msgid "Columns the plugin recognizes are matched for you. Check them and drag the rest to WordPress fields."
+msgstr "Знайомі стовпці плагін уже зіставив сам. Перевірте їх, а решту перетягніть на поля WordPress."
+
+#: app/Service/Schedule_Source_Service.php
+msgid "Nothing to send: everything this job pushes was deleted on this site."
+msgstr "Надсилати нічого: усе, що надсилає це завдання, видалено на цьому сайті."
+
+#. translators: %s: comma-separated titles and IDs.
+#: app/Service/Schedule_Source_Service.php
+#, php-format
+msgid "Not sent, because it was deleted on this site: %s. The copy on the other site was not changed."
+msgstr "Не надіслано, бо видалено на цьому сайті: %s. Копія на іншому сайті не змінилася."
+
+#: src/js/modules/BackupWarningModal.js
+msgid "Make a backup first"
+msgstr "Спершу зробіть бекап"
+
+#: src/js/modules/BackupWarningModal.js
+msgid "This changes content that is already on the site: it can overwrite posts, pages and their fields, and this cannot always be undone. With a fresh backup you can always go back."
+msgstr "Далі плагін змінить те, що вже є на сайті: може перезаписати записи, сторінки та їхні поля, і скасувати це вдасться не завжди. Зі свіжим бекапом завжди можна повернути все, як було."
+
+#: src/js/modules/BackupWarningModal.js
+msgid "I have a fresh backup"
+msgstr "У мене є свіжий бекап"
+
+#. translators: %s: backup plugin name, e.g. UpdraftPlus.
+#: src/js/modules/BackupWarningModal.js
+msgid "%s is active. Tick \"Back up the site before import\" and the plugin will make a backup right before it starts."
+msgstr "%s активний. Поставте галочку «Зробити бекап сайту перед імпортом», і плагін сам зробить бекап просто перед запуском."

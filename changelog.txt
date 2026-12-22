@@ -1,5 +1,27 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.33 =
+* New: WooCommerce reviews import saves the store's reply under the review (Loox and Yotpo exports); unpublished or rejected reviews wait for moderation.
+* New: order export columns for couriers: Shipping Phone, Items to Ship and Weight to Ship.
+* New: export step 3: click a field to add it, or add the basic fields with one button.
+* Improved: Auto Map runs by itself when you reach the mapping step; your manual changes are kept.
+* Improved: Auto Map, WP-CLI and AI agents recognise Russian and Ukrainian column names and WooCommerce's own Russian and Ukrainian product export.
+* Improved: a calmer backup reminder before import, with a required "I have a fresh backup" checkbox; with UpdraftPlus active it only appears if the backup checkbox is off.
+* Improved: the wizard scrolls to the top after Next.
+* Improved: the plugin asks for a review after a successful import, export or sync instead of by date.
+* Improved: schedule source list shows Content Sync jobs by site and content.
+* Improved: AI Agent Connection names the config file and line when it has a typo.
+* Fix: Content Sync keeps the address of child pages with the same slug under different parents.
+* Fix: Content Sync no longer shows a wrong image when media IDs of the two sites cross.
+* Fix: Content Sync notices edits on the other site for posts first received by Pull, and names who edited them, also across three sites.
+* Fix: deleting one post no longer stops a scheduled Content Sync push of the others.
+* Fix: scheduled posts from a site in another time zone are published at the hour shown.
+* Fix: post dates with a time zone are imported in the site's own time.
+* Fix: Search & Replace finds non-Latin text in Elementor and other JSON data, ignores the case of non-Latin letters and no longer cuts letters in the preview.
+* Fix: Auto Map no longer sends "id_..." columns to the post ID, or "page" and "post" columns to unrelated fields.
+* Fix: "Download Export File" works in WordPress Playground and Live Preview.
+* Fix: translated status texts in the background job line and in the remote posts list.
+
 = 2.3.32 =
 * New: AI agents can create an import file from plain text in one call (ability upload-text), also for tables in Cyrillic and other alphabets
 * Fix: Content Sync no longer turns off stock counting in the receiving store, and pull keeps the store's own sales count and ratings

@@ -1981,6 +1981,18 @@ const getActionNonce = ( action ) =>
 
 			const date = new Date( post.post_modified );
 			const formattedDate = date.toLocaleDateString();
+			// The filter on the left already has the status names in the admin's language.
+			const statusLabel =
+				$( '.rsl-ie-filter-item' )
+					.filter(
+						( i, el ) => el.dataset.status === post.post_status
+					)
+					.clone()
+					.children()
+					.remove()
+					.end()
+					.text()
+					.trim() || post.post_status;
 
 			const $wrapper = $( '<div class="rsl-ie-post-wrapper"></div>' );
 
@@ -2013,9 +2025,9 @@ const getActionNonce = ( action ) =>
 								)
 						) }</div>
 						<div class="rsl-ie-post-meta">
-							<span class="rsl-ie-post-status ${ post.post_status }">${
-								post.post_status
-							}</span>
+							<span class="rsl-ie-post-status ${ post.post_status }">${ this.escapeHtml(
+								statusLabel
+							) }</span>
 							<span class="rsl-ie-post-date">${ formattedDate }</span>
 							${
 								hasChildren

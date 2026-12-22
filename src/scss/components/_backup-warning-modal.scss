@@ -53,6 +53,19 @@
 		animation: rslIeBackupPulse 2s ease infinite;
 	}
 
+	// A recommendation, not an alarm: brand color, no pulse.
+	.rsl-ie-warning-icon .dashicons {
+		color: #fff;
+		width: 32px;
+		height: 32px;
+		font-size: 32px;
+	}
+
+	.rsl-ie-warning-icon:has(.dashicons) {
+		background: var(--rsl-brand-accent, #2271b1);
+		animation: none;
+	}
+
 	h2 {
 		margin: 0 0 10px;
 		font-size: 24px;
@@ -196,6 +209,26 @@
 			content: "→";
 		}
 	}
+}
+
+.rsl-ie-backup-link-note {
+	margin-left: 6px;
+	font-size: 12px;
+	color: #666;
+}
+
+.rsl-ie-backup-warning-body .rsl-ie-backup-option {
+	margin: 15px 0;
+}
+
+.rsl-ie-backup-warning-body .rsl-ie-backup-checkbox {
+	margin-bottom: 10px;
+}
+
+.rsl-ie-backup-warning-body .rsl-ie-backup-hosting-note {
+	margin: 15px 0 20px;
+	font-size: 13px;
+	color: #666;
 }
 
 .rsl-ie-backup-checkboxes {

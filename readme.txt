@@ -1,186 +1,85 @@
 === Content Sync, Media Sync, Import, Export with AI Agents Support ===
 Contributors: RockstarLab
-Tags: content-migration, content-sync, ai-agents, abilities, synchronization
+Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.32
+Stable tag: 2.3.33
 Requires PHP: 7.4
 License: GPL v2 or later
 
-Push and pull posts, pages, media and ACF between WordPress sites. Import and export CSV, XML, JSON, Excel. From WP Admin or your AI agent.
+Push and pull posts, pages, media and ACF between WordPress sites, from staging to live. Import and export CSV, Excel, XML and JSON files.
 
 == Description ==
 
-**Sync content and media between WordPress sites: staging, production, client sites. No full migration needed.**
+**Move the content you changed from one WordPress site to another, without a full migration.**
 
-Pick the posts or pages you changed and push them to the live site, or pull them back. Images and featured images, ACF fields (repeaters, groups, flexible content, galleries, clones), Elementor and Gutenberg layouts, synced patterns, categories, authors and comments come along. Links and media addresses are rewritten for the target site, and nothing else on it is touched.
+Pick the posts or pages you edited and push them to the live site, or pull them back. Images, ACF fields, Elementor and Gutenberg layouts, synced patterns, categories, authors and comments come along. Links and media addresses are rewritten for the target site, and nothing else on it is touched.
 
 https://www.youtube.com/watch?v=fMw7GKmmdf8
 
-Need files instead? Import and export posts, pages, comments and media as CSV, XML (including WordPress export files), JSON, XLSX or ODS, with field mapping, previews and background jobs. Move a whole site's content with Content Migration, or register files uploaded by FTP in the Media Library with Media Folder Sync.
+You can try the plugin before installing it: open the Live Preview on this page to get a temporary WordPress site with sample content.
 
-**Works with AI agents.** Connect Claude, Cursor, Codex or another MCP client and ask it to sync pages, prepare an import, export content or check a job. The plugin exposes its operations through the WordPress Abilities API and the official WordPress MCP Adapter. AI is optional: every workflow also works in WP Admin and WP-CLI, without an AI account or API key.
+= Sync content from staging to live =
 
-Read [how to sync content between two WordPress websites without export files](https://wpimportexport.com/how-to-sync-content-between-two-wordpress-websites-without-export-files/) and [how to use the plugin with AI agents like Claude, Codex and Cursor](https://wpimportexport.com/how-to-use-the-wordpress-abilities-api-with-ai-agents-exports-imports-content-sync-and-backups/).
+Edit a page on staging, press Push, and only that page goes to the live site. New orders and comments on the live site stay where they are. Pull works the other way, so you can refresh staging without cloning the whole site.
 
-**Multilingual sites with Polylang or WPML.** Content Sync, import and export keep the language of every post, page, product, term, menu and media file and its links to the translations, so a German page updates the German page on the other site. The free plugin filters exports by language; languages and translation links travel with the PRO addon.
+* Connect two sites once with an API key. Both sites need this plugin.
+* Push or pull from the editor, the Posts and Pages lists, or the Content Sync screen.
+* Choose which post on the other site to update, or create a new one. Posts with the same title are matched for you.
+* If a page was changed on the other site after the last sync, you get a warning and it is not overwritten until you confirm.
+* Media files are matched, so the same image is not uploaded twice.
+* ACF repeaters, groups, flexible content, galleries and clones are supported.
 
-**Test: AI browser agent vs Content Sync.** We had an AI agent copy a WordPress page between two sites by clicking through wp-admin, then did the same with Content Sync. [See the time, the steps and what went missing](https://wpimportexport.com/ai-browser-agent-vs-content-sync-move-wordpress-page/).
+Step by step: [how to sync content between two WordPress websites without export files](https://wpimportexport.com/how-to-sync-content-between-two-wordpress-websites-without-export-files/).
 
-**Agent Skills.** Four ready-made [Agent Skills](https://github.com/RockStarLab/wp-import-export-content-sync-skills) teach Claude Code, Codex and Cursor to sync content, import, export and migrate sites with this plugin's abilities. [How to install and use them](https://wpimportexport.com/wordpress-agent-skills-content-sync-import-export/).
+= Import and export CSV, Excel, XML and JSON =
 
-The free plugin includes Content Sync for posts, pages and media; import/export for posts, pages, comments and media; Content Migration; All Site URLs export; Media Folder Sync; WP-CLI and background jobs. The optional PRO addon adds custom post types, menus, users, taxonomy terms, WooCommerce data, database tables, Content Updater and field transformations, for both the admin tools and connected agents.
+Upload a file or paste a Google Sheets link, check the preview, match the columns to WordPress fields and start the import. Export posts, pages, comments and media to CSV, XML, JSON, XLSX or ODS, with filters.
+
+* Columns with familiar names are matched to WordPress fields for you.
+* A dry run shows what an import of posts or pages would do before anything is saved.
+* WordPress export files (WXR) from Tools → Export are supported.
+* Large files are processed in the background in batches.
+* Jobs Log keeps the results, and you can run a job again.
+
+= Media, site migration and URL lists =
+
+* **Media Folder Sync** adds files uploaded by FTP or SFTP to the Media Library and skips duplicates.
+* **Content Migration** moves the content of a whole site to a new one.
+* **All Site URLs** exports the public addresses of your site to CSV or JSON, for example for an SEO audit.
+* **AI URL Importer** turns a public web page into a draft post. It needs an AI provider, such as OpenAI.
+
+= WP-CLI and AI agents =
+
+Run imports and exports from the command line with `wp rsl-ie import` and `wp rsl-ie export`.
+
+You can also connect Claude, Cursor, Codex or another MCP client and ask it to sync pages, prepare an import or check a job. Agent access is off by default, works through the WordPress Abilities API and follows WordPress permissions. Every task can be done in WP Admin without AI. [How to connect an AI agent](https://wpimportexport.com/how-to-use-the-wordpress-abilities-api-with-ai-agents-exports-imports-content-sync-and-backups/).
+
+There are also four ready-made [Agent Skills](https://github.com/RockStarLab/wp-import-export-content-sync-skills) for Claude Code, Codex and Cursor.
+
+= Free and PRO =
+
+The free plugin works with posts, pages, comments and media, in Content Sync as well as in import and export. AI agent access and WP-CLI are included.
+
+The optional PRO addon adds:
+
+* Custom post types, taxonomy terms, menus, users and database tables
+* WooCommerce products, orders, coupons, refunds, customers, reviews and attributes
+* Content Updater and Table Editor for changing many records at once
+* Functions that clean or change values during import and export
+* Polylang and WPML: languages and links between translations are kept
+
+New users can try PRO free for 1 month, no credit card required. We also give lifetime PRO licenses to people who [help us test the plugin](https://wpimportexport.com/get-pro-for-free/).
+
+= Works with =
+
+ACF and ACF Pro, Elementor, Gutenberg, Yoast SEO, Rank Math SEO, Real Media Library. With the PRO addon also WooCommerce, Polylang and WPML.
+
+= Help =
+
+Ask a question on the [support forum](https://wordpress.org/support/plugin/import-export-by-rockstarlab/). Guides and videos are on [wpimportexport.com](https://wpimportexport.com/).
 
 Formerly named "Import Export by RockStarLab": same plugin, same settings, same updates.
-
-🌐 Website: [wpimportexport.com](https://wpimportexport.com/)
-📖 Video Tutorials: [wpimportexport.com/import-export-video-tutorials-for-wordpress](https://wpimportexport.com/import-export-video-tutorials-for-wordpress/)
-📰 Blog: [wpimportexport.com/blog](https://wpimportexport.com/blog/)
-🚀 PRO version: New users can try PRO free for 1 month, no credit card required.
-⏳ **LIMITED OFFER:** [Get PRO For Free](https://wpimportexport.com/get-pro-for-free/)
-
-Want to try it before installing? Open the Live Plugin Preview on WordPress.org to explore the admin screens in a temporary WordPress Playground site with sample content.
-
-== Work with AI Agents ==
-
-Describe the task in your connected AI assistant and let it use the plugin's available actions. For example:
-
-* "Export my published posts to CSV, including titles, URLs, and SEO metadata."
-* "Preview this CSV and suggest a field mapping before importing it as draft pages."
-* "Sync these selected pages from staging to my connected production site."
-* "Show the progress and errors for my latest import job."
-
-Send requests like these from your connected agent's interface. Available actions depend on your plugin edition, installed integrations, and WordPress permissions.
-
-= Connect your agent =
-
-1. Open **Plugin Options → AI Agent Connection** in WP Admin and turn on **Enable Abilities API**.
-2. Follow the setup wizard to check your site and enable the official WordPress MCP Adapter.
-3. Create a WordPress Application Password for an account with administrator permissions.
-4. Add the displayed MCP endpoint and credentials to your compatible agent or MCP bridge, then ask it to list the plugin's available actions.
-
-For step-by-step instructions and workflow examples, read the [WordPress Abilities API guide for AI agents: exports, imports, content sync, and backups](https://wpimportexport.com/how-to-use-the-wordpress-abilities-api-with-ai-agents-exports-imports-content-sync-and-backups/).
-
-Agent access requires the WordPress Abilities API and a client that can reach your site and authenticate with its MCP endpoint. The connection screen checks the site's requirements. Client setup varies; some assistants need an MCP bridge for the supported authentication method. Developers can also use the Abilities REST API directly.
-
-**You choose when to enable agent access.** It is off by default and can be turned off independently of the admin tools. Agent operations check WordPress permissions, and premium operations require an active PRO license.
-
-**AI agent access and AI URL Importer are separate features.** Connecting an agent does not require an OpenAI API key in this plugin. The AI URL Importer uses a configured AI provider to extract content from public URLs; your external AI assistant uses its own account and service settings.
-
-== Common Use Cases ==
-
-* 🔄 Push edited pages and posts from staging to production, and pull them back
-* 🌐 Keep several sites in step: copy posts, pages and media between them
-* 🖼️ Sync media with its titles, alt texts and ACF fields, without duplicates
-* 🚚 Move content to a new site with media, ACF, Elementor and SEO data
-* 📄 Import and export CSV, XML, JSON, XLSX and ODS files with field mapping
-* 💬 Run sync, import and export tasks from a connected AI agent
-* 🌍 Move multilingual Polylang or WPML content between sites with its languages and translations (PRO addon)
-* 🔎 Build a full public URL inventory for SEO audits
-* 🧾 Re-run imports, exports and sync jobs from history
-* 🤖 Convert public URLs into draft WordPress content with AI
-* 🚀 Use PRO for custom post types, users, menus, taxonomy terms, WooCommerce data, transformations and bulk content updates
-
-== Features ==
-
-Choose the WordPress admin interface or a connected AI agent for your data workflows:
-
-* 🔗 **Site-to-Site Content Sync**: Connect WordPress sites with API keys, then push or pull selected posts, pages and media with their images, ACF fields, Elementor/Gutenberg layouts and synced patterns.
-* 💬 **AI Agent Access**: Connect compatible agents through MCP to discover and run supported plugin operations.
-* 🖱️ **Visual Admin Tools**: Upload files, map fields, preview data, and manage jobs directly in WordPress.
-* ⌨️ **WP-CLI Commands**: Run imports, exports, schedules and triggers from the command line or CI with `wp rsl-ie import` and `wp rsl-ie export`, without waiting for WP-Cron.
-* 📥 **CSV, XML, JSON, XLSX, and ODS Import/Export**: Move posts, pages, comments, and media with flexible field mapping, previews, validation, and background processing.
-* 🌍 **All Site URLs Export**: Export a clean CSV or JSON list of public frontend URLs from posts, pages, custom post types, taxonomies, archives, feeds, and REST API endpoints.
-* 🖼️ **Media Folder Sync**: Scan server folders and register uploaded files in the WordPress Media Library with duplicate detection.
-* 🤖 **AI URL Importer**: Extract structured content from public URLs with a configured AI provider, including OpenAI.
-* 🧾 **Jobs Log**: Re-run previous imports, exports, and sync jobs without rebuilding the whole setup.
-* 🧪 **Live Plugin Preview**: Try the plugin in a temporary WordPress Playground demo powered by the included blueprint.
-* 🧩 **Metadata-Aware Workflows**: Designed for custom fields, SEO metadata, media references, and builder-heavy sites.
-* 🌍 **Polylang and WPML Support**: Filter Polylang exports by language; with PRO (also for WPML), sync, import and export keep languages and translation links (Polylang, Polylang for WooCommerce, WPML and WooCommerce Multilingual).
-
-== PRO Addon ==
-
-Start free with posts, pages, comments, media, URLs, and core content sync workflows, using WP Admin or a connected AI agent. Choose PRO when you need custom content types, WooCommerce data, bulk updates, or transformations. AI agent access is included in free; PRO expands what your agent can work with.
-
-New users can try the PRO version free for 1 month, no credit card required. Want PRO for lifetime? See how to get it for free here: [wpimportexport.com/get-pro-for-free](https://wpimportexport.com/get-pro-for-free/)
-
-PRO adds:
-
-* 🧱 Import/export for Custom Post Types, Menus, Taxonomy Terms, Users, Database Tables, and WooCommerce Products, Orders, Coupons, Refunds, Customers, Reviews, and Attributes
-* ✏️ Content Updater for changing existing content in bulk without doing a full import cycle
-* 🪄 Transformation functions for cleaning, combining, changing, or normalizing values during workflows
-* 🧬 Advanced custom-field and metadata workflows for ACF, SEO plugins, builders, and WooCommerce stores
-* 🔄 More site-to-site sync coverage for custom content models
-* 🌍 Polylang and WPML support: Content Sync, import and export keep the language of every post, page, product, term, menu and media file and link it to its translations
-* 💬 Premium agent operations for supported PRO import, export, sync, Content Updater, and transformation workflows
-* 🏢 Workflow tools built for agencies, WooCommerce teams, content teams, and developers managing staging-to-production releases
-
-== Affiliate Program ==
-
-Love Content Sync, Media Sync, Import, Export? Join our affiliate program and earn commissions by recommending the plugin to WordPress agencies, WooCommerce stores, content teams, and site owners who need reliable import, export, migration, and sync workflows.
-
-Affiliate details are available on our website: [wpimportexport.com](https://wpimportexport.com/)
-
-== Why Choose This Plugin? ==
-
-Manage content, metadata, media, sync, jobs, and URL audits in one plugin. Start with visual admin tools, connect an AI agent when it suits your workflow, and add PRO when you need more data types or bulk editing tools.
-
-* **Built for Real WordPress Sites**: Works with posts, pages, media, metadata, ACF, Elementor, Yoast SEO, Rank Math SEO, and WooCommerce workflows.
-* **Background Processing**: Large jobs run in batches, with progress tracking and logs.
-* **Repeatable Operations**: Save time by re-running jobs from history.
-* **Human-Friendly Mapping**: Preview source data and map it to WordPress fields before the job runs.
-* **Built for Humans and AI Agents**: Work in WP Admin or use a connected assistant to run supported data operations.
-* **Optional AI Content Extraction**: Turn public URLs into WordPress content with the separate AI URL Importer.
-* **Free to Start, PRO When You Grow**: Start with core migration and sync tools, then upgrade when you need custom content types, transformations, WooCommerce data, or Content Updater.
-
-= All Site URLs =
-
-Create a clean inventory of public frontend URLs from your WordPress site:
-
-* **Content URLs**: Posts, Pages, Media, and public Custom Post Types
-* **Taxonomy URLs**: Categories, Tags, WooCommerce taxonomies, and other public term archives
-* **Archive URLs**: Post type archives, author archives, date archives, homepage/front page, and search results URL
-* **Technical URLs**: Optional RSS feeds, Atom feeds, comments feed, post type feeds, REST API root, and REST post type endpoints
-* **Simple Output**: CSV or JSON file with a single URL column
-* **Bulk Selection**: Quickly select or deselect Posts, Taxonomies, REST endpoints, RSS feeds, Atom feeds, and Comments feeds
-* **Jobs Log Support**: Re-run URL export jobs or download completed files from the Jobs Log
-
-= Site-to-Site Content Sync =
-
-Synchronize content between two WordPress sites with secure API-based connection:
-
-* **API Key Connection**: Connect sites with secure 64-character API keys
-* **Bidirectional Sync**: Pull from remote site or push to it
-* **Content Types**: Posts and Pages (additional content types via the optional PRO addon)
-* **Selective Sync**: Filter by ID, date, author, status, taxonomy
-* **Conflict Resolution**: Skip, Update, or Duplicate strategies
-* **Media Sync**: Automatically download and sync media files
-
-= Media Folder Sync =
-
-Easily synchronize files from server folders (uploaded via FTP/SFTP) to your WordPress Media Library:
-
-* **Scan Server Folders**: Browse and select folders with recursive scanning
-* **File Type Filters**: Choose specific file types or all WordPress-allowed types
-* **Duplicate Detection**: Three methods (Hash, Filename, Filesize) to skip duplicates
-* **Preserve Structure**: Maintain original folder hierarchy
-* **Batch Processing**: Handle large numbers of files efficiently
-* **Auto Alt Text**: Generate alt text from filenames
-* **Real Media Library**: Automatically create folder structure in Real Media Library plugin (the plugin is not included)
-
-== Works With ==
-
-* 🧱 WordPress
-* 🧩 ACF (Advanced Custom Fields) and ACF Pro (Flexible content, repeaters)
-* 🌍 Polylang and Polylang for WooCommerce (languages and translation links with the PRO addon)
-* 🌍 WPML and WooCommerce Multilingual (languages and translation links with the PRO addon)
-* 🛒 WooCommerce (PRO addon)
-* 🎨 Elementor
-* 🔎 Yoast SEO
-* 📈 RankMath SEO
-* 🗂️ Real Media Library
-* 🤖 OpenAI (AI URL Importer)
-* 💬 Compatible MCP clients, including Claude Code, Cursor, and Codex (connection setup required)
 
 == External services ==
 
@@ -220,6 +119,14 @@ Learn how to use the plugin in real WordPress workflows:
 = Can I sync just one page from staging to the live site? =
 
 Yes. Connect the two sites once with an API key, then use Sync on the page (in the editor or in the Pages list) and choose Push. Only that page, its images and the fields it uses are sent; the rest of the live site is not touched. Pull works the other way.
+
+= Does Content Sync overwrite the whole live site? =
+
+No. It sends only the posts, pages and media you choose. Everything else on the other site stays as it is, including new comments and orders.
+
+= How is it different from a migration or cloning plugin? =
+
+A cloning plugin copies the whole site, database included, and replaces what was there. Content Sync moves selected content between two sites that both keep working.
 
 = Can I import a WordPress export (WXR) file from Tools → Export? =
 
@@ -269,10 +176,6 @@ Yes. The optional PRO addon includes field transformations for import, export, a
 
 Use the Media Folder Sync feature with duplicate detection. Choose from three methods: Hash (most accurate), Filename (fastest), or Filesize (balanced).
 
-= Can I sync content between two WordPress sites? =
-
-Yes! Use the Site-to-Site Content Sync feature. Connect two sites with API keys and sync supported core content in free, with expanded custom content workflows available through the optional PRO addon. Choose between Pull (import from remote) or Push (send to remote) operations.
-
 = Does it work with Polylang? =
 
 Yes. The free plugin exports and imports Polylang sites and can filter an export by language. With the PRO addon, Content Sync sends the selected posts, pages or products together with their translations, each item gets its language on the receiving site, and the translation links are kept. Export files get Language and Translation group columns, so a translator can work in a spreadsheet and the import links the new rows to their translations. Categories, tags, menus, media files, ACF fields and WooCommerce variations go to the version of their own language.
@@ -281,7 +184,44 @@ Yes. The free plugin exports and imports Polylang sites and can filter an export
 
 Yes, with the PRO addon. Content Sync sends the selected posts, pages or products together with their WPML translations, each item gets its language on the receiving site, and the translations stay linked. Pages and terms that share a slug across languages keep it, menus arrive as translations of each other, and media files get their translated copies. Export files get Language and Translation group columns, and the export can be filtered by language. Without PRO, the plugin exports and imports a WPML site but does not keep languages and translation links.
 
+= Where can I get help? =
+
+Open a topic on the [support forum](https://wordpress.org/support/plugin/import-export-by-rockstarlab/). Tell us what you wanted to do, what happened and which plugin version you use.
+
+== Screenshots ==
+
+1. Push a page from staging to the live site, or pull it back.
+2. Choose which posts to sync between two WordPress sites.
+3. Connect two sites with an API key.
+4. Import a file: preview the rows before anything is saved.
+5. Match file columns to WordPress fields, by hand or with Auto Map.
+6. Export posts and pages: choose the fields for the file.
+7. Add files uploaded by FTP to the Media Library.
+8. Jobs Log: check the results and run a job again.
+
 == Changelog ==
+
+= 2.3.33 =
+* New: WooCommerce reviews import saves the store's reply under the review (Loox and Yotpo exports); unpublished or rejected reviews wait for moderation.
+* New: order export columns for couriers: Shipping Phone, Items to Ship and Weight to Ship.
+* New: export step 3: click a field to add it, or add the basic fields with one button.
+* Improved: Auto Map runs by itself when you reach the mapping step; your manual changes are kept.
+* Improved: Auto Map, WP-CLI and AI agents recognise Russian and Ukrainian column names and WooCommerce's own Russian and Ukrainian product export.
+* Improved: a calmer backup reminder before import, with a required "I have a fresh backup" checkbox; with UpdraftPlus active it only appears if the backup checkbox is off.
+* Improved: the wizard scrolls to the top after Next.
+* Improved: the plugin asks for a review after a successful import, export or sync instead of by date.
+* Improved: schedule source list shows Content Sync jobs by site and content.
+* Improved: AI Agent Connection names the config file and line when it has a typo.
+* Fix: Content Sync keeps the address of child pages with the same slug under different parents.
+* Fix: Content Sync no longer shows a wrong image when media IDs of the two sites cross.
+* Fix: Content Sync notices edits on the other site for posts first received by Pull, and names who edited them, also across three sites.
+* Fix: deleting one post no longer stops a scheduled Content Sync push of the others.
+* Fix: scheduled posts from a site in another time zone are published at the hour shown.
+* Fix: post dates with a time zone are imported in the site's own time.
+* Fix: Search & Replace finds non-Latin text in Elementor and other JSON data, ignores the case of non-Latin letters and no longer cuts letters in the preview.
+* Fix: Auto Map no longer sends "id_..." columns to the post ID, or "page" and "post" columns to unrelated fields.
+* Fix: "Download Export File" works in WordPress Playground and Live Preview.
+* Fix: translated status texts in the background job line and in the remote posts list.
 
 = 2.3.32 =
 * New: AI agents can create an import file from plain text in one call (ability upload-text), also for tables in Cyrillic and other alphabets
@@ -314,17 +254,5 @@ Yes, with the PRO addon. Content Sync sends the selected posts, pages or product
 * Improved: spacing, buttons, icons, tables and dialogs are aligned on all plugin screens, on desktop and on phones.
 * Fix: dialogs open exactly in the centre of the screen.
 * Fix: missing Russian and Ukrainian translations added, including the Failed status in Schedules.
-
-= 2.3.28 =
-* New: Content Sync carries Formidable Forms forms with the pages that show them: fields, repeaters and actions. Entries are not sent.
-* New: Content Sync carries Ultimate Member forms and member directories with the pages that show them.
-* New: Content Sync carries Mailchimp for WP and HappyForms forms with the pages that show them.
-* New: Content Sync carries Visualizer charts, WP Table Builder tables and HurryTimer countdowns with the pages that show them.
-* New: Content Sync carries Ninja Tables tables with their columns, settings and rows.
-* New: Content Sync carries Advanced Ads ads shown on a page, with their images and options.
-* New: Content Sync carries Smart Slider 3 sliders with the pages that show them; a later sync updates the same slider.
-* New: Content Sync carries WP Go Maps maps with their markers and shapes.
-* Fix: Content Sync sends GreenShift block images and points them at the local copies.
-* Fix: Site Reviews categories set by Content Sync are counted in summaries and filters after the first push.
 
 Older versions: see changelog.txt in the plugin folder.

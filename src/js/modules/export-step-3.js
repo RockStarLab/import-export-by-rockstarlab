@@ -3,6 +3,107 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  * Export Step 3: Field Selection with Drag & Drop
  */
 
+/**
+ * Fields the "Add basic fields" button adds, by content type. A type without a list has
+ * no button; a field missing from the library is skipped.
+ */
+const POST_BASICS = [
+	'ID',
+	'post_title',
+	'post_content',
+	'post_status',
+	'post_date',
+	'permalink',
+];
+const BASIC_FIELDS = {
+	post: [ ...POST_BASICS, 'taxonomy_category' ],
+	page: POST_BASICS,
+	custom_post_types: POST_BASICS,
+	comment: [
+		'comment_ID',
+		'comment_author',
+		'comment_author_email',
+		'comment_content',
+		'comment_approved',
+		'comment_date',
+		'post_title',
+	],
+	media: [
+		'ID',
+		'post_title',
+		'alt_text',
+		'file_url',
+		'post_mime_type',
+		'post_date',
+	],
+	links: [ 'post_title', 'permalink', 'link_url', 'link_text', 'link_type' ],
+	user: [
+		'ID',
+		'user_login',
+		'user_email',
+		'display_name',
+		'role',
+		'user_registered',
+	],
+	taxonomy: [
+		'term_id',
+		'name',
+		'slug',
+		'taxonomy',
+		'description',
+		'parent_slug',
+	],
+	woo_product: [
+		'ID',
+		'post_title',
+		'sku',
+		'post_status',
+		'regular_price',
+		'sale_price',
+		'stock_status',
+		'stock_quantity',
+		'product_cat',
+	],
+	woo_order: [
+		'ID',
+		'order_number',
+		'order_status',
+		'order_date',
+		'order_total',
+		'currency',
+		'billing_first_name',
+		'billing_last_name',
+		'billing_email',
+	],
+	woo_coupon: [
+		'ID',
+		'post_title',
+		'discount_type',
+		'coupon_amount',
+		'date_expires',
+		'usage_count',
+		'post_status',
+	],
+	woo_customer: [
+		'customer_id',
+		'email',
+		'first_name',
+		'last_name',
+		'order_count',
+		'total_spent',
+		'date_created',
+	],
+	woo_review: [
+		'comment_ID',
+		'product_title',
+		'rating',
+		'comment_author',
+		'comment_content',
+		'comment_approved',
+		'comment_date',
+	],
+};
+
 export default class ExportStep3 {
 	constructor() {
 		this.selectedFields = [];
@@ -46,6 +147,7 @@ export default class ExportStep3 {
 		}
 
 		this.initDragAndDrop();
+		this.initClickToAdd();
 		this.initFieldSearch();
 		this.initCsvBuilderActions();
 		if ( this.areFieldTransformationsEnabled() ) {
@@ -196,6 +298,65 @@ export default class ExportStep3 {
 				this.updateColumnOrder();
 			}
 		} );
+	}
+
+	/**
+	 * A click on a library field adds it, the same as dragging it to the file.
+	 */
+	initClickToAdd() {
+		document
+			.querySelector( '#rsl-ie-export .rsl-ie-fields-library-body' )
+			?.addEventListener( 'click', ( e ) => {
+				const item = e.target.closest( '.rsl-ie-field-item' );
+				if ( item ) {
+					this.addLibraryField( item );
+				}
+			} );
+		document
+			.querySelector( '.rsl-ie-add-basic-fields' )
+			?.addEventListener( 'click', () => this.addBasicFields() );
+	}
+
+	/**
+	 * Add a library field once and highlight its column.
+	 *
+	 * @param {HTMLElement} item Library field.
+	 */
+	addLibraryField( item ) {
+		const { field, label, type } = item.dataset;
+		if ( ! this.selectedFields.some( ( f ) => f.field === field ) ) {
+			this.addFieldToCSV( { field, label, type } );
+		}
+		const { key } = this.selectedFields.find( ( f ) => f.field === field );
+		const column = document.querySelector(
+			`.rsl-ie-csv-column[data-field-key="${ CSS.escape( key ) }"]`
+		);
+		column?.classList.add( 'rsl-ie-just-added' );
+		setTimeout(
+			() => column?.classList.remove( 'rsl-ie-just-added' ),
+			900
+		);
+	}
+
+	/**
+	 * Add the main fields of the chosen content type (BASIC_FIELDS).
+	 */
+	addBasicFields() {
+		if ( this.dynamicFieldsLoading ) {
+			// Categories arrive by AJAX: add everything when they are here.
+			this.pendingBasicFields = true;
+			return;
+		}
+		( BASIC_FIELDS[ this.getCurrentRealContentType() ] || [] ).forEach(
+			( field ) => {
+				const item = document.querySelector(
+					`#rsl-ie-export .rsl-ie-field-item[data-field="${ field }"]`
+				);
+				if ( item ) {
+					this.addLibraryField( item );
+				}
+			}
+		);
 	}
 
 	/**
@@ -964,7 +1125,11 @@ export default class ExportStep3 {
 
 		this.dynamicFieldsLoading = true;
 		this.dynamicFieldsLoadToken = loadToken;
+		this.pendingBasicFields = false;
 		this.toggleNextButton();
+		jQuery( '.rsl-ie-add-basic-fields' ).toggle(
+			!! BASIC_FIELDS[ contentType ]
+		);
 
 		// Load static fields based on content type
 		this.loadStaticFields();
@@ -1117,6 +1282,10 @@ export default class ExportStep3 {
 			}
 			this.dynamicFieldsLoading = false;
 			this.toggleNextButton();
+			if ( this.pendingBasicFields ) {
+				this.pendingBasicFields = false;
+				this.addBasicFields();
+			}
 		} );
 	}
 

@@ -27,7 +27,7 @@ class Import_Header_Aliases {
 	 * Lowercase column names that only describe a value in general ("Total", "Status"):
 	 * the fuzzy pass in the admin never picks a field by a part of these names.
 	 */
-	const GENERIC = [ 'status', 'type', 'unit', 'value', 'code', 'count', 'total', 'sum', 'amount', 'number', 'num', 'qty', 'data', 'item', 'items', 'info', 'text', 'note', 'notes', 'sales', 'level', 'size', 'list', 'row', 'key', 'label' ];
+	const GENERIC = [ 'page', 'post', 'status', 'type', 'unit', 'value', 'code', 'count', 'total', 'sum', 'amount', 'number', 'num', 'qty', 'data', 'item', 'items', 'info', 'text', 'note', 'notes', 'sales', 'level', 'size', 'list', 'row', 'key', 'label' ];
 
 	/**
 	 * Aliases that lose to any other column of the file aiming at the same field:
@@ -37,7 +37,7 @@ class Import_Header_Aliases {
 	 * "United States (US)") and by code ("Billing: Country (prefix)", "US"); the code wins.
 	 * A "Description" column is the content only when no "Content" / "content:encoded" column fills it.
 	 */
-	const WEAK = [ 'permalink', 'parent', 'billing: country', 'billing: state', 'shipping: country', 'shipping: state', 'description' ];
+	const WEAK = [ 'permalink', 'parent', 'billing: country', 'billing: state', 'shipping: country', 'shipping: state', 'description', 'описание', 'опис', 'родительский', 'предок' ];
 
 	/**
 	 * Target field => column names (lowercase, without record prefix). The first field
@@ -46,7 +46,7 @@ class Import_Header_Aliases {
 	 * @return array<string, string[]>
 	 */
 	public static function headers() {
-		return [
+		$headers = [
 			// "Event name", "Название"...: event spreadsheets (Events Manager, T-098).
 			'post_title'             => [ 'name', 'title', 'product name', 'product title', 'post title', 'page title', 'title.rendered', 'g:title', 'event name', 'event title', 'название', 'название события', 'назва', 'назва події' ],
 			// "wp:.." columns come from WordPress export (WXR) files.
@@ -153,6 +153,104 @@ class Import_Header_Aliases {
 			'parent_slug'            => [ 'parent slug', 'parent category', 'parent name' ],
 			'image_url'              => [ 'image', 'thumbnail', 'category image', 'image url', 'image src' ],
 		] + self::seo_plugin_headers() + self::events_manager_headers();
+		return self::merge_names( $headers, self::local_headers() );
+	}
+
+	/**
+	 * Add the names of one table to another without changing the order of its targets.
+	 *
+	 * @param array<string, string[]> $table Target field => names.
+	 * @param array<string, string[]> $more  Target field => names to append.
+	 * @return array<string, string[]>
+	 */
+	private static function merge_names( array $table, array $more ) {
+		foreach ( $more as $target => $names ) {
+			$table[ $target ] = array_merge( $table[ $target ] ?? [], $names );
+		}
+		return $table;
+	}
+
+	/**
+	 * Russian and Ukrainian column names of ordinary spreadsheets and price lists, for any admin language.
+	 *
+	 * @return array<string, string[]>
+	 */
+	private static function local_headers() {
+		return [
+			'post_title'         => [ 'заголовок', 'наименование', 'найменування', 'название товара', 'назва товару', 'наименование товара', 'найменування товару' ],
+			'name'               => [ 'название', 'назва', 'наименование', 'найменування' ],
+			'post_name'          => [ 'ярлык', 'слаг', 'ярлик' ],
+			'slug'               => [ 'ярлык', 'слаг', 'ярлик' ],
+			'post_content'       => [ 'текст', 'содержимое', 'содержание', 'контент', 'полное описание', 'описание', 'вміст', 'зміст', 'повний опис', 'опис' ],
+			'description'        => [ 'описание', 'опис' ],
+			'post_excerpt'       => [ 'анонс', 'отрывок', 'краткое описание', 'уривок', 'короткий опис' ],
+			'post_date'          => [ 'дата', 'дата публикации', 'дата публікації' ],
+			'post_status'        => [ 'статус', 'опубликован', 'опубліковано' ],
+			'order_status'       => [ 'статус', 'статус заказа', 'статус замовлення' ],
+			// An author column holds a name or a login; author_name accepts both.
+			'author_name'        => [ 'author', 'author name', 'автор' ],
+			'product_cat'        => [ 'рубрика', 'рубрики', 'раздел', 'категория', 'категории', 'розділ', 'категорія', 'категорії' ],
+			'product_tag'        => [ 'метка', 'метки', 'теги', 'мітка', 'мітки', 'позначки' ],
+			'product_brand'      => [ 'бренд', 'бренды', 'производитель', 'бренди', 'виробник' ],
+			'featured_image_url' => [ 'картинка', 'изображение', 'фото', 'миниатюра', 'обложка', 'зображення', 'мініатюра', 'обкладинка' ],
+			'product_images'     => [ 'изображения', 'картинки' ],
+			'sku'                => [ 'артикул', 'код товара', 'код товару' ],
+			'global_unique_id'   => [ 'штрихкод', 'штрих-код', 'gtin, upc, ean или isbn', 'gtin, upc, ean або isbn' ],
+			'regular_price'      => [ 'цена', 'базовая цена', 'обычная цена', 'ціна', 'звичайна ціна' ],
+			'sale_price'         => [ 'цена со скидкой', 'акционная цена', 'ціна зі знижкою', 'акційна ціна' ],
+			'stock_quantity'     => [ 'остаток', 'остатки', 'количество', 'запасы', 'залишок', 'залишки', 'кількість', 'запаси' ],
+			'weight'             => [ 'вес', 'вес (кг)', 'вес, кг', 'вага', 'вага (кг)', 'вага, кг' ],
+			'length'             => [ 'длина', 'длина (см)', 'длина, см', 'довжина', 'довжина (см)', 'довжина, см' ],
+			'width'              => [ 'ширина', 'ширина (см)', 'ширина, см' ],
+			'height'             => [ 'высота', 'высота (см)', 'высота, см', 'висота', 'висота (см)', 'висота, см' ],
+			'first_name'         => [ 'имя', "ім'я" ],
+			'last_name'          => [ 'фамилия', 'прізвище' ],
+			'email'              => [ 'почта', 'электронная почта', 'пошта', 'електронна пошта' ],
+			'user_email'         => [ 'почта', 'электронная почта', 'пошта', 'електронна пошта' ],
+			'billing_phone'      => [ 'телефон' ],
+			'billing_city'       => [ 'город', 'місто' ],
+			'billing_address_1'  => [ 'адрес', 'адреса' ],
+			'billing_postcode'   => [ 'индекс', 'індекс' ],
+			'billing_country'    => [ 'страна', 'країна' ],
+			'billing_company'    => [ 'компания', 'компанія' ],
+		];
+	}
+
+	/**
+	 * The header row of WooCommerce's own product export on a Russian or Ukrainian site
+	 * (names not covered by local_headers()).
+	 *
+	 * @return array<string, string[]>
+	 */
+	private static function local_product_headers() {
+		return [
+			'post_title'        => [ 'имя' ],
+			'product_type'      => [ 'тип' ],
+			'featured'          => [ 'рекомендуемый?', 'рекомендовано?' ],
+			'visibility'        => [ 'видимость в каталоге', 'видимість в каталозі' ],
+			'date_on_sale_from' => [ 'дата начала действия скидки', 'початок акції' ],
+			'date_on_sale_to'   => [ 'дата окончания действия скидки', 'завершення акції' ],
+			'tax_status'        => [ 'статус налога', 'статус податку' ],
+			'tax_class'         => [ 'налоговый класс', 'клас податку' ],
+			'stock_status'      => [ 'наличие', 'в наличии', 'в наявності?', 'наявність' ],
+			'low_stock_amount'  => [ 'величина малых запасов', 'низька кількість запасів' ],
+			'backorders'        => [ 'возможен ли предзаказ?', 'дозволити резервування?' ],
+			'sold_individually' => [ 'продано индивидуально?', 'продавати окремо?' ],
+			'comment_status'    => [ 'разрешить отзывы от клиентов?', 'дозволити відгуки?' ],
+			'purchase_note'     => [ 'примечание к покупке', 'нотатка до покупки' ],
+			'shipping_class'    => [ 'класс доставки', 'клас доставки' ],
+			// Ukrainian has one word for "image" and "images"; a product cell may hold several.
+			'product_images'    => [ 'зображення' ],
+			'download_limit'    => [ 'лимит скачивания', 'ліміт завантажень' ],
+			'download_expiry'   => [ 'дней срока скачивания', 'число днів до закінчення завантаження' ],
+			'parent_sku'        => [ 'родительский', 'предок' ],
+			'grouped_products'  => [ 'сгруппированные товары', 'згруповані товари' ],
+			'upsell_skus'       => [ 'апсэлы', 'пропозиція товарів' ],
+			'crosssell_skus'    => [ 'кросселы', 'перехресні продажі' ],
+			'product_url'       => [ 'внешний url', 'зовнішній url' ],
+			'button_text'       => [ 'текст кнопки' ],
+			'menu_order'        => [ 'позиция', 'розташування' ],
+		];
 	}
 
 	/**
@@ -241,7 +339,7 @@ class Import_Header_Aliases {
 	 * @return array<string, string[]>
 	 */
 	public static function product_headers() {
-		return [
+		$headers = [
 			'post_content'                       => [ 'description' ],
 			'post_excerpt'                       => [ 'short description' ],
 			'featured'                           => [ 'is featured?', 'featured' ],
@@ -278,6 +376,7 @@ class Import_Header_Aliases {
 			'_yoast_wpseo_twitter-image'         => [ 'wordpress seo - twitter image' ],
 			'yoast_wpseo_twitter-image'          => [ 'wordpress seo - twitter image' ],
 		];
+		return self::merge_names( $headers, self::local_product_headers() );
 	}
 
 	/**
@@ -289,18 +388,25 @@ class Import_Header_Aliases {
 		return [
 			'source_comment_id'    => [ 'review id', 'review_id', 'id', 'source review id' ],
 			'product_sku'          => [ 'product sku', 'sku', 'variant sku' ],
-			'product_slug'         => [ 'product handle', 'handle', 'product slug', 'slug' ],
-			'product_title'        => [ 'product name', 'product title', 'product' ],
+			'product_slug'         => [ 'product handle', 'product_handle', 'handle', 'product slug', 'slug' ],
+			'product_title'        => [ 'product name', 'product title', 'product', 'товар' ],
 			'product_id'           => [ 'product id', 'product_id' ],
-			'comment_author'       => [ 'reviewer name', 'reviewer', 'author', 'author name', 'name', 'customer name', 'display name' ],
-			'comment_author_email' => [ 'reviewer email', 'email', 'author email', 'customer email' ],
-			'comment_content'      => [ 'review', 'review text', 'review body', 'body', 'content', 'comment', 'message' ],
-			'comment_date'         => [ 'review date', 'date', 'created at', 'submitted at', 'date created' ],
-			'rating'               => [ 'rating', 'stars', 'score', 'star rating' ],
-			'verified'             => [ 'verified', 'verified buyer', 'verified purchase', 'verified owner' ],
-			'comment_approved'     => [ 'status', 'approved', 'published', 'review status' ],
+			'comment_author'       => [ 'reviewer name', 'reviewer', 'author', 'author name', 'name', 'customer name', 'display name', 'reviewer_name', 'reviewer display name', 'автор', 'имя', "ім'я" ],
+			'comment_author_email' => [ 'reviewer email', 'reviewer_email', 'email', 'author email', 'customer email' ],
+			'comment_content'      => [ 'review', 'review text', 'review body', 'review content', 'body', 'content', 'comment', 'comment content', 'message', 'отзыв', 'комментарий', 'текст', 'відгук', 'коментар' ],
+			'comment_date'         => [ 'review date', 'review_date', 'review creation date', 'date', 'created at', 'created_at', 'submitted at', 'date created', 'comment date', 'comment created at', 'дата' ],
+			'rating'               => [ 'rating', 'stars', 'score', 'star rating', 'review score', 'оценка', 'рейтинг', 'оцінка' ],
+			'verified'             => [ 'verified', 'verified buyer', 'verified purchase', 'verified_purchase', 'verified owner' ],
+			'comment_approved'     => [ 'status', 'approved', 'published', 'review status', 'статус' ],
 			'comment_parent'       => [ 'reply to', 'parent', 'parent id', 'parent review id', 'in reply to', 'source_comment_parent_id' ],
 			'comment_author_IP'    => [ 'ip', 'ip address' ],
+			// Review apps keep the shop's answer in the row of the review (Loox: reply, replied_at; Yotpo: Comment
+			// Content, Comment Date, Comment Public). The "comment" names go to the review first: a file without
+			// another text column means the review by them.
+			'reply_content'        => [ 'reply', 'store reply', 'shop reply', 'reply text', 'reply content', 'merchant reply', 'owner reply', 'reply_content', 'comment content', 'ответ', 'ответ магазина', 'відповідь', 'відповідь магазину' ],
+			'reply_date'           => [ 'replied_at', 'replied at', 'reply date', 'reply_date', 'comment date', 'comment created at', 'дата ответа', 'дата відповіді' ],
+			'reply_author'         => [ 'reply author', 'reply_author', 'replied by' ],
+			'reply_approved'       => [ 'comment public', 'reply public', 'reply status' ],
 		];
 	}
 
@@ -313,7 +419,7 @@ class Import_Header_Aliases {
 	public static function comment_headers() {
 		$out = [];
 		foreach ( self::review_headers() as $target => $names ) {
-			if ( 0 !== strpos( $target, 'product_' ) && ! in_array( $target, [ 'rating', 'verified', 'source_comment_id' ], true ) ) {
+			if ( 0 !== strpos( $target, 'product_' ) && 0 !== strpos( $target, 'reply_' ) && ! in_array( $target, [ 'rating', 'verified', 'source_comment_id' ], true ) ) {
 				$out[ $target ] = $names;
 			}
 		}
@@ -566,7 +672,8 @@ class Import_Header_Aliases {
 				}
 				// The column name written as a field name: "Tax class" => tax_class, "Comment Status" => comment_status.
 				// post_type is not offered: the content type of the import decides it.
-				$snake = trim( (string) preg_replace( '/[^a-z0-9]+/', '_', $stripped ), '_' );
+				// Letters of any alphabet stay: "id_магазина" is not "id".
+				$snake = trim( (string) preg_replace( '/[^\p{L}\p{N}]+/u', '_', $stripped ), '_' );
 				if ( 'post_type' !== $snake ) {
 					$targets[] = $snake;
 				}

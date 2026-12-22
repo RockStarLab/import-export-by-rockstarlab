@@ -55,6 +55,7 @@ function rsl_ie_uninstall_site() {
 	delete_option( 'rsl_ie_sync_key_identity' );
 	delete_option( 'rsl_ie_openai_api_key' );
 	delete_option( 'rsl_ie_review_dismissed' );
+	delete_option( 'rsl_ie_review_snoozed' );
 	delete_option( 'rsl_ie_agent_pointer_dismissed' );
 	delete_option( 'rsl_ie_install_date' );
 	delete_option( 'rsl_ie_connection_settings' );

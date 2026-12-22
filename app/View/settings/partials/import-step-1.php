@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
 		$rsl_ie_promo_cta       = \RockStarLab\ImportExport\Helper\Pro_Addon::get_promo_cta();
 		$rsl_ie_promo_dismissed = (bool) get_user_meta( get_current_user_id(), 'rsl_ie_dismiss_pro_promo_import', true );
 
-		$rsl_ie_promo_title = __( 'Need more features? Buy PRO addon', 'import-export-by-rockstarlab' );
+		$rsl_ie_promo_title = __( 'Need more features? Try the PRO addon', 'import-export-by-rockstarlab' );
 		$rsl_ie_promo_desc  = __( 'Get additional import content types by installing the PRO addon.', 'import-export-by-rockstarlab' );
 
 			$rsl_ie_promo_features = \RockStarLab\ImportExport\Helper\Pro_Addon::get_promo_features( 'import' );

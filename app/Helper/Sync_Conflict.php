@@ -8,6 +8,7 @@
  *   base – the version this site last exchanged with another site (sent or received);
  *   seen – the versions of this post that left or reached this site (newest last, at most SEEN_MAX);
  *   edit – who changed the post here after the last sync and when (user ID, Unix time);
+ *   last – the edit that was sent on to another site; a post received by a sync has none;
  *   sync – when the post was last received by a sync (Unix time).
  *
  * The sender sends its v, base and seen. The receiver keeps its post when its own version is none of
@@ -367,6 +368,11 @@ class Sync_Conflict {
 		} elseif ( empty( $state['edit'] ) ) {
 			return null; // The sender knows no exchange: only a change made here counts.
 		}
+		if ( empty( $state['edit'] ) && empty( $state['base'] ) && empty( $state['sync'] ) && empty( $state['last'] ) ) {
+			// Only versioned when it was read for another site (ensure()), never received or changed here since:
+			// nothing on this site is newer than what the sender has.
+			return null;
+		}
 		return array( 'target_id' => $local_id ) + self::describe( $local_id, $state );
 	}
 
@@ -378,10 +384,11 @@ class Sync_Conflict {
 	 * @return array changed_at (Unix time), changed_by (display name, '' for a program), via (edit|sync|'').
 	 */
 	private static function describe( $local_id, array $state ) {
-		if ( ! empty( $state['edit'] ) && is_array( $state['edit'] ) ) {
-			$user = ! empty( $state['edit']['user'] ) ? get_userdata( (int) $state['edit']['user'] ) : false;
+		$edit = ! empty( $state['edit'] ) ? $state['edit'] : ( $state['last'] ?? array() );
+		if ( ! empty( $edit ) && is_array( $edit ) ) {
+			$user = ! empty( $edit['user'] ) ? get_userdata( (int) $edit['user'] ) : false;
 			return array(
-				'changed_at' => (int) ( $state['edit']['time'] ?? 0 ),
+				'changed_at' => (int) ( $edit['time'] ?? 0 ),
 				'changed_by' => $user ? (string) $user->display_name : '',
 				'via'        => 'edit',
 			);
@@ -434,6 +441,9 @@ class Sync_Conflict {
 				continue;
 			}
 			$state['base'] = $state['v'];
+			if ( ! empty( $state['edit'] ) ) {
+				$state['last'] = $state['edit']; // Who made the version that was sent on: a chain of sites names this person in the warning.
+			}
 			unset( $state['edit'] );
 			update_post_meta( $post_id, self::META, self::seen( $state, $state['v'] ) );
 		}

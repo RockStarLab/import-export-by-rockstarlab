@@ -91,6 +91,8 @@
 			}
 			const script = [
 				'import os,sys,json,base64,tempfile',
+				// A short message instead of a traceback, which would print the whole command with the credential.
+				'sys.excepthook=lambda t,e,b: print("Nothing was changed. Check "+str(globals().get("p","your config"))+": "+str(e)+". Or use Custom config.",file=sys.stderr)',
 				codex ? 'sys.version_info >= (3,11) or sys.exit("Codex One command requires Python 3.11 or newer. Choose Custom config to connect without Python, or run this command with Python 3.11+.")' : '',
 				codex ? 'import tomllib' : '',
 				'from pathlib import Path',

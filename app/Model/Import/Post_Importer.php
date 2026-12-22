@@ -2471,6 +2471,8 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		if ( ! $local_dt && ! empty( $post_data['post_date'] ) ) {
 			$local_dt = $this->parse_imported_datetime( (string) $post_data['post_date'], $timezone );
 			if ( $local_dt ) {
+				// "…T21:30:00Z" or "+02:00" (JSON from an API) names a moment: show it in the site's time.
+				$local_dt = $local_dt->setTimezone( $timezone );
 				$gmt_dt = $local_dt->setTimezone( new \DateTimeZone( 'UTC' ) );
 			}
 		}
@@ -2488,6 +2490,11 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			if ( $gmt_dt->getTimestamp() > $now_gmt->getTimestamp() + MINUTE_IN_SECONDS ) {
 				$post_data['post_status'] = 'future';
 			}
+		}
+
+		// A scheduled post goes out at the time shown: GMT of another time zone published it hours late.
+		if ( 'future' === ( $post_data['post_status'] ?? '' ) ) {
+			$gmt_dt = $local_dt->setTimezone( new \DateTimeZone( 'UTC' ) );
 		}
 
 		$post_data['post_date']     = $local_dt->format( 'Y-m-d H:i:s' );

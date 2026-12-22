@@ -744,10 +744,15 @@ class Search_Replace_Service {
 		$likes = [];
 		$largs = [];
 		foreach ( $this->needles( $request ) as $needle ) {
+			$like = '%' . $wpdb->esc_like( $needle ) . '%';
+			if ( ! $request['case_sensitive'] ) {
+				// Upper and lower case letters have different \uXXXX codes: any code passes here.
+				$like = preg_replace( '/(\\\\\\\\u)[0-9a-f]{4}/i', '$1____', $like );
+			}
 			foreach ( $cols as $col ) {
 				$likes[] = $request['case_sensitive'] ? '%i LIKE %s' : 'LOWER(%i) LIKE %s';
 				$largs[] = $col;
-				$largs[] = '%' . $wpdb->esc_like( $needle ) . '%';
+				$largs[] = $like;
 			}
 		}
 		$select = array_merge( $pk, $cols );
@@ -845,10 +850,7 @@ class Search_Replace_Service {
 	 * @return string[]
 	 */
 	private function needles( array $request ) {
-		$needles = [ $request['search'] ];
-		if ( false !== strpos( $request['search'], '/' ) ) {
-			$needles[] = str_replace( '/', '\\/', $request['search'] );
-		}
+		$needles = array_merge( [ $request['search'] ], array_values( Serialized::json_spellings( $request['search'] ) ) );
 		if ( ! $request['case_sensitive'] ) {
 			$needles = array_map(
 				static function ( $needle ) {
@@ -903,6 +905,21 @@ class Search_Replace_Service {
 		if ( isset( $row['option_name'] ) ) {
 			$key[] = 'option_name=' . $row['option_name'];
 		}
+		// Page builders store letters as \u041f: show them readable.
+		if ( preg_match( '/^\s*[\[{]/', $before ) ) {
+			$readable = static function ( $text ) {
+				return (string) preg_replace_callback(
+					'/(?<!\\\\)(?:\\\\u(?!00[0-7])[0-9a-f]{4})+/i',
+					static function ( $m ) {
+						$letters = json_decode( '"' . $m[0] . '"' );
+						return is_string( $letters ) ? $letters : $m[0];
+					},
+					$text
+				);
+			};
+			$before   = $readable( $before );
+			$after    = $readable( $after );
+		}
 		// Long values: the same window of both values, from just before the first difference.
 		$same = 0;
 		$max  = min( strlen( $before ), strlen( $after ) );
@@ -913,6 +930,13 @@ class Search_Replace_Service {
 		$width = self::EXAMPLE_CONTEXT * 2 + max( strlen( $request['search'] ), strlen( $request['replace'] ) ) + 20;
 		$cut   = static function ( $text ) use ( $start, $width ) {
 			$part = substr( $text, $start, $width );
+			// The window counts bytes: drop a letter cut in half at either end.
+			if ( $start > 0 ) {
+				$part = preg_replace( '/^[\x80-\xBF]{1,3}/', '', $part );
+			}
+			if ( $start + $width < strlen( $text ) ) {
+				$part = preg_replace( '/(?:[\xC0-\xDF]|[\xE0-\xEF][\x80-\xBF]?|[\xF0-\xF7][\x80-\xBF]{0,2})$/D', '', $part );
+			}
 			if ( function_exists( 'mb_scrub' ) ) {
 				$part = mb_scrub( $part, 'UTF-8' );
 			}

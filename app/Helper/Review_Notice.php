@@ -2,8 +2,9 @@
 /**
  * Review Notice Helper
  *
- * Shows a beautiful notice asking users to leave a 5-star review on WordPress.org.
- * Appears only on plugin pages, 1 week after installation.
+ * Asks for an honest review on WordPress.org, only on plugin pages: after the first
+ * import, export or sync that finished without errors, or a week after installation.
+ * "Later" hides it for two weeks and until the next successful job.
  *
  * @package RockStarLab\ImportExport\Helper
  */
@@ -25,6 +26,21 @@ class Review_Notice {
 	const OPTION_INSTALL_DATE = 'rsl_ie_install_date';
 
 	/**
+	 * Option key: "Later" was pressed. Array with `until` (timestamp) and `job` (last job ID then).
+	 */
+	const OPTION_SNOOZED = 'rsl_ie_review_snoozed';
+
+	/**
+	 * How long "Later" hides the notice.
+	 */
+	const SNOOZE_SECONDS = 2 * WEEK_IN_SECONDS;
+
+	/**
+	 * WordPress.org support forum of this plugin.
+	 */
+	const SUPPORT_URL = 'https://wordpress.org/support/plugin/import-export-by-rockstarlab/#new-topic-0';
+
+	/**
 	 * WordPress.org review URL for this plugin.
 	 */
 	const REVIEW_URL = 'https://wordpress.org/support/plugin/import-export-by-rockstarlab/reviews/#new-post';
@@ -43,6 +59,11 @@ class Review_Notice {
 		'rsl-ie-media-sync',
 		'rsl-ie-ai-url-importer',
 		'rsl-ie-plugin-options',
+		'rsl-ie-site-migration',
+		'rsl-ie-content-updater',
+		'rsl-ie-table-editor',
+		'rsl-ie-schedules',
+		'rsl-ie-tools',
 	];
 
 	/**
@@ -51,6 +72,7 @@ class Review_Notice {
 	public static function init(): void {
 		add_action( 'admin_notices', [ __CLASS__, 'maybe_show_notice' ] );
 		add_action( 'wp_ajax_rsl_ie_dismiss_review_notice', [ __CLASS__, 'handle_dismiss' ] );
+		add_action( 'wp_ajax_rsl_ie_review_notice_after_job', [ __CLASS__, 'handle_after_job' ] );
 	}
 
 	/**
@@ -82,16 +104,60 @@ class Review_Notice {
 	}
 
 	/**
-	 * Check if enough time has passed.
+	 * Whether the notice may be shown to the current user at all.
 	 */
-	private static function is_ready_to_show(): bool {
-		$install_date = (int) get_option( self::OPTION_INSTALL_DATE, 0 );
+	private static function is_allowed(): bool {
+		return current_user_can( 'manage_options' ) && ! get_option( self::OPTION_DISMISSED );
+	}
 
-		if ( ! $install_date ) {
-			return false;
+	/**
+	 * The current user's latest finished import, export or sync, when it is newer than $after_id.
+	 *
+	 * @param int $after_id Only look at jobs newer than this one.
+	 * @return string 'success' (something done, no errors), 'other' (errors, cancelled, nothing done), '' for no job.
+	 */
+	private static function last_job_outcome( int $after_id = 0 ): string {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin table, one indexed lookup on plugin screens only.
+		$job = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT status, success_items, failed_items, error_items FROM %i WHERE user_id = %d AND id > %d AND status IN ('completed','failed','cancelled') AND type IN ('import','export','content_sync_push','content_sync_pull') ORDER BY id DESC LIMIT 1",
+				$wpdb->prefix . 'rsl_ie_jobs',
+				get_current_user_id(),
+				$after_id
+			)
+		);
+		if ( ! $job ) {
+			return '';
 		}
 
-		return ( time() - $install_date ) >= WEEK_IN_SECONDS;
+		return 'completed' === $job->status && $job->success_items > 0 && ! (int) $job->failed_items && ! (int) $job->error_items ? 'success' : 'other';
+	}
+
+	/**
+	 * Why the notice should be shown now.
+	 *
+	 * @return string 'success' after a job without errors, 'week' a week after installation when there are no jobs, '' to stay hidden.
+	 */
+	private static function reason(): string {
+		$snoozed = get_option( self::OPTION_SNOOZED );
+
+		if ( is_array( $snoozed ) ) {
+			if ( time() < (int) ( $snoozed['until'] ?? 0 ) ) {
+				return '';
+			}
+			return 'success' === self::last_job_outcome( (int) ( $snoozed['job'] ?? 0 ) ) ? 'success' : '';
+		}
+
+		$outcome = self::last_job_outcome();
+		if ( '' !== $outcome ) {
+			return 'success' === $outcome ? 'success' : '';
+		}
+
+		$install_date = (int) get_option( self::OPTION_INSTALL_DATE, 0 );
+
+		return $install_date && ( time() - $install_date ) >= WEEK_IN_SECONDS ? 'week' : '';
 	}
 
 	// ── Public callbacks ──────────────────────────────────────────────────────
@@ -100,33 +166,61 @@ class Review_Notice {
 	 * Conditionally render the notice.
 	 */
 	public static function maybe_show_notice(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! self::is_allowed() || ! self::is_plugin_page() ) {
 			return;
 		}
 
-		if ( get_option( self::OPTION_DISMISSED ) ) {
-			return;
+		$reason = self::reason();
+		if ( '' !== $reason ) {
+			self::render( $reason );
 		}
-
-		if ( ! self::is_plugin_page() ) {
-			return;
-		}
-
-		if ( ! self::is_ready_to_show() ) {
-			return;
-		}
-
-		self::render();
 	}
 
 	/**
-	 * AJAX handler — saves the dismissed flag and sends JSON success.
+	 * AJAX handler: an import or export just finished on this screen. Returns the notice
+	 * HTML when that job finished without errors, else an empty string.
+	 */
+	public static function handle_after_job(): void {
+		check_ajax_referer( 'rsl_ie_dismiss_review', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( [ 'message' => 'Unauthorized' ], 403 );
+			return;
+		}
+
+		$html = '';
+		if ( self::is_allowed() && 'success' === self::reason() ) {
+			ob_start();
+			self::render( 'success' );
+			$html = ob_get_clean();
+		}
+		wp_send_json_success( [ 'html' => $html ] );
+	}
+
+	/**
+	 * AJAX handler — hides the notice for good, or until later, and sends JSON success.
 	 */
 	public static function handle_dismiss(): void {
 		check_ajax_referer( 'rsl_ie_dismiss_review', 'nonce' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( [ 'message' => 'Unauthorized' ], 403 );
+			return;
+		}
+
+		if ( isset( $_POST['mode'] ) && 'later' === sanitize_key( wp_unslash( $_POST['mode'] ) ) ) {
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin table, one primary key lookup on click.
+			$last_job = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i', $wpdb->prefix . 'rsl_ie_jobs' ) );
+			update_option(
+				self::OPTION_SNOOZED,
+				[
+					'until' => time() + self::SNOOZE_SECONDS,
+					'job'   => $last_job,
+				],
+				false
+			);
+			wp_send_json_success();
 			return;
 		}
 
@@ -142,46 +236,51 @@ class Review_Notice {
 
 	/**
 	 * Output the notice HTML.
+	 *
+	 * @param string $reason 'success' or 'week'.
 	 */
-	public static function render(): void {
+	public static function render( string $reason = 'week' ): void {
 		$nonce = wp_create_nonce( 'rsl_ie_dismiss_review' );
+		$title = 'success' === $reason
+			? __( 'Your last job finished without errors', 'import-export-by-rockstarlab' )
+			: __( 'How is the plugin working for you?', 'import-export-by-rockstarlab' );
 		?>
 		<div class="rsl-ie-review-notice" id="rsl-ie-review-notice" data-nonce="<?php echo esc_attr( $nonce ); ?>">
 
 			<div class="rsl-ie-review-notice__body">
-				<span class="rsl-ie-review-notice__rating-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-				<h3 class="rsl-ie-review-notice__title">
-					<?php esc_html_e( 'Enjoying Content Sync, Media Sync, Import, Export?', 'import-export-by-rockstarlab' ); ?>
-				</h3>
+				<h3 class="rsl-ie-review-notice__title"><?php echo esc_html( $title ); ?></h3>
 				<p class="rsl-ie-review-notice__text">
-					<?php esc_html_e( "You've been using the plugin for over a week — awesome! If it's been helpful, would you take 2 minutes to leave a ★★★★★ review on WordPress.org? It keeps us motivated and helps others discover the plugin. 🙏", 'import-export-by-rockstarlab' ); ?>
+					<?php esc_html_e( 'If the plugin saved you time, an honest review on WordPress.org helps other people decide. You need a free WordPress.org account for that.', 'import-export-by-rockstarlab' ); ?>
 				</p>
 				<div class="rsl-ie-review-notice__actions">
 					<a href="<?php echo esc_url( self::REVIEW_URL ); ?>"
 						target="_blank"
 						rel="noopener noreferrer"
-						class="rsl-ie-review-notice__btn rsl-ie-review-notice__btn--primary rsl-ie-review-dismiss"
-						data-nonce="<?php echo esc_attr( $nonce ); ?>">
-						<span class="dashicons dashicons-external" aria-hidden="true"></span>
-						<?php esc_html_e( 'Yes, I\'d love to! ⭐', 'import-export-by-rockstarlab' ); ?>
+						class="rsl-ie-review-notice__btn rsl-ie-review-notice__btn--primary rsl-ie-review-dismiss">
+						<?php esc_html_e( 'Write a review', 'import-export-by-rockstarlab' ); ?>
 					</a>
 					<button type="button"
 							class="rsl-ie-review-notice__btn rsl-ie-review-notice__btn--secondary rsl-ie-review-dismiss"
-							data-nonce="<?php echo esc_attr( $nonce ); ?>">
-						<?php esc_html_e( 'Maybe later', 'import-export-by-rockstarlab' ); ?>
+							data-mode="later">
+						<?php esc_html_e( 'Later', 'import-export-by-rockstarlab' ); ?>
 					</button>
 					<button type="button"
-							class="rsl-ie-review-notice__btn rsl-ie-review-notice__btn--link rsl-ie-review-dismiss"
-							data-nonce="<?php echo esc_attr( $nonce ); ?>">
-						<?php esc_html_e( 'I\'ve already left a review', 'import-export-by-rockstarlab' ); ?>
+							class="rsl-ie-review-notice__btn rsl-ie-review-notice__btn--secondary rsl-ie-review-dismiss">
+						<?php esc_html_e( "Don't show again", 'import-export-by-rockstarlab' ); ?>
 					</button>
 				</div>
+				<p class="rsl-ie-review-notice__text">
+					<?php esc_html_e( 'Something went wrong?', 'import-export-by-rockstarlab' ); ?>
+					<a href="<?php echo esc_url( self::SUPPORT_URL ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php esc_html_e( 'Ask on the support forum', 'import-export-by-rockstarlab' ); ?>
+					</a>
+				</p>
 			</div>
 
 			<button type="button"
 					class="rsl-ie-review-notice__close rsl-ie-review-dismiss"
-					data-nonce="<?php echo esc_attr( $nonce ); ?>"
-					aria-label="<?php esc_attr_e( 'Dismiss this notice', 'import-export-by-rockstarlab' ); ?>">
+					data-mode="later"
+					aria-label="<?php esc_attr_e( 'Hide for two weeks', 'import-export-by-rockstarlab' ); ?>">
 				<span class="dashicons dashicons-no-alt" aria-hidden="true"></span>
 			</button>
 

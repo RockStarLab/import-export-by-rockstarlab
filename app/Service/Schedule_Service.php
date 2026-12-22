@@ -10,6 +10,7 @@ namespace RockStarLab\ImportExport\Service;
 use RockStarLab\ImportExport\Abilities\Access_Policy;
 use RockStarLab\ImportExport\Abilities\Schedule_Catalog;
 use RockStarLab\ImportExport\Helper\Job_Scheduler;
+use RockStarLab\ImportExport\Model\Connected_Site;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -258,7 +259,7 @@ class Schedule_Service {
 		if ( in_array( (string) $job->type, [ 'export', 'import' ], true ) ) {
 			$label = Trigger_Service::source_label( $job );
 		} else {
-			$label = sprintf( '#%d %s · %s', (int) $job->id, (string) $job->type, (string) $job->data_type );
+			$label = self::sync_label( $job );
 			$label = '' !== trim( (string) ( $job->job_name ?? '' ) ) ? $label . ' — ' . trim( (string) $job->job_name ) : $label;
 		}
 		if ( ! $with_status ) {
@@ -270,6 +271,41 @@ class Schedule_Service {
 			'cancelled' => __( 'cancelled', 'import-export-by-rockstarlab' ),
 		];
 		return sprintf( '%1$s (%2$s)', $label, $statuses[ (string) $job->status ] ?? (string) $job->status );
+	}
+
+	/**
+	 * Label of a Content Sync job: "#12 Push to River Pool · Pages: Prices +2".
+	 *
+	 * @param object $job Job row (id, type, data_type, optional parameters).
+	 * @return string
+	 */
+	private static function sync_label( $job ) {
+		$types = [ 'content_sync_push', 'content_sync_pull', 'sync_background' ];
+		if ( ! in_array( (string) $job->type, $types, true ) ) {
+			return sprintf( '#%d %s · %s', (int) $job->id, (string) $job->type, (string) $job->data_type );
+		}
+		$raw    = $job->parameters ?? ( rsl_ie()->Model->job->find( (int) $job->id )->parameters ?? '' );
+		$params = is_array( $raw ) ? $raw : json_decode( (string) $raw, true );
+		$params = is_array( $params ) ? $params : [];
+		$input  = isset( $params['input'] ) && is_array( $params['input'] ) ? $params['input'] : [];
+		$pull   = 'content_sync_pull' === $job->type || 'pull' === ( $params['direction'] ?? '' ) || 0 === strpos( (string) ( $params['operation'] ?? '' ), 'sync-pull' );
+		$site   = Connected_Site::get_by_id( (int) ( $params['site_id'] ?? $input['site_id'] ?? 0 ) );
+		$name   = $site ? (string) $site['name'] : '';
+		$name   = '' !== $name ? $name : (string) wp_parse_url( (string) ( $params['remote_url'] ?? '' ), PHP_URL_HOST );
+		if ( '' === $name ) {
+			$name = '?';
+		}
+		/* translators: %s: name of the connected site. */
+		$action = $pull ? sprintf( __( 'Pull from %s', 'import-export-by-rockstarlab' ), $name ) : sprintf( __( 'Push to %s', 'import-export-by-rockstarlab' ), $name );
+		$label  = sprintf( '#%d %s · %s', (int) $job->id, $action, Trigger_Service::type_label( (string) $job->data_type ) );
+
+		// The IDs of a pull belong to the other site, so only a push can name its content.
+		$ids   = $pull || ! post_type_exists( (string) $job->data_type ) ? [] : (array) ( $params['post_ids'] ?? $input['post_ids'] ?? [] );
+		$title = $ids ? trim( wp_strip_all_tags( html_entity_decode( get_the_title( (int) reset( $ids ) ), ENT_QUOTES, 'UTF-8' ) ) ) : '';
+		if ( '' !== $title ) {
+			$label .= ': ' . $title . ( count( $ids ) > 1 ? ' +' . ( count( $ids ) - 1 ) : '' );
+		}
+		return $label;
 	}
 
 	/**

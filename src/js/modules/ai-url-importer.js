@@ -1,4 +1,5 @@
 import TabProgress from '../utils/tab-progress';
+import scrollToWizard from '../utils/scroll-to-wizard';
 /**
  * AI URL Importer Module
  *
@@ -258,6 +259,10 @@ const AIURLImporter = {
 			this.setStartImportLoading( false );
 			jQuery( '#rsl-ie-start-import-btn' ).prop( 'disabled', true );
 			jQuery( '#rsl-ie-preview-url' ).text( this.urls[ 0 ] );
+		}
+
+		if ( step !== prevStep ) {
+			scrollToWizard( '#rsl-ie-ai-url-importer' );
 		}
 	},
 
