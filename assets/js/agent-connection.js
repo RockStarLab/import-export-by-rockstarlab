@@ -71,19 +71,19 @@
 				// Name and URL go before --header: the header option accepts several values and would swallow them.
 				return client.value + ' mcp add --transport http --scope user wordpress ' + quote( entry.url ) + ' --header ' + quote( 'Authorization: ' + entry.headers.Authorization );
 			}
-			if ( client.value === 'copilot' ) {
-				const json = JSON.stringify( Object.assign( { name: 'wordpress', type: 'http' }, entry ) );
-				// code.cmd uses Windows legacy native argument passing, including in PowerShell 7.
-				const argument = windows ? json.replace( /(\\*)"/g, function ( match, slashes ) { return slashes + slashes + '\\"'; } ) : json;
-				return ( windows ? "& { $PSNativeCommandArgumentPassing = 'Legacy'; " : '' ) + 'code --add-mcp ' + quote( argument ) + ( windows ? ' }' : '' );
-			}
 			// These clients have no native add command accepting our Basic auth header.
 			// Parse before writing; never overwrite an existing WordPress connection.
 			const codex = client.value === 'codex';
 			const desktop = client.value === 'claude-desktop';
+			if ( client.value === 'copilot' ) {
+				// VS Code 1.143+ runs agents in the Copilot harness, which reads ~/.copilot/mcp-config.json (COPILOT_HOME if set).
+				entry = Object.assign( { type: 'http' }, entry );
+			}
 			const payload = base64( codex ? config : JSON.stringify( entry ) );
 			let target = 'Path.home()/".cursor"/"mcp.json"';
-			if ( codex ) {
+			if ( client.value === 'copilot' ) {
+				target = 'Path(os.environ.get("COPILOT_HOME") or Path.home()/".copilot")/"mcp-config.json"';
+			} else if ( codex ) {
 				target = 'Path(os.environ.get("CODEX_HOME") or Path.home()/".codex")/"config.toml"';
 			} else if ( desktop ) {
 				// Claude Desktop's config folder per system.
@@ -145,8 +145,8 @@
 				entry.type = 'http';
 				output.value = JSON.stringify( entry, null, 2 );
 			} else if ( client.value === 'copilot' ) {
-				entry.type = 'http';
-				output.value = JSON.stringify( { servers: { wordpress: entry } }, null, 2 );
+				entry = Object.assign( { type: 'http' }, entry );
+				output.value = JSON.stringify( { mcpServers: { wordpress: entry } }, null, 2 );
 			} else if ( client.value === 'gemini' ) {
 				output.value = JSON.stringify( { mcpServers: { wordpress: { httpUrl: endpoint.value, headers: entry.headers } } }, null, 2 );
 			} else {

@@ -187,6 +187,61 @@ class File_Store {
 	}
 
 	/**
+	 * Remove private directories that lost their record, for example after a database
+	 * backup was restored or the site's database was replaced from another copy.
+	 * Without a record no request can reach them, so they would stay forever.
+	 * A directory is kept while anything still claims it, and for a week after its
+	 * last change. At most 100 directories are removed per pass.
+	 *
+	 * @param int $grace Seconds since the last change before a directory counts as abandoned.
+	 * @return int Removed directories.
+	 */
+	public static function sweep_orphans( $grace = WEEK_IN_SECONDS ) {
+		global $wpdb;
+		$root = self::root();
+		if ( is_wp_error( $root ) ) {
+			return 0; }
+		$removed = 0;
+		$cutoff  = time() - $grace;
+		foreach ( new \FilesystemIterator( $root, \FilesystemIterator::SKIP_DOTS ) as $entry ) {
+			$id = $entry->getFilename();
+			if ( $entry->isLink() || ! $entry->isDir() || ! self::valid_id( $id ) || $entry->getMTime() > $cutoff ) {
+				continue; }
+			$dir = $entry->getPathname();
+			// Other stores keep their own records or markers in the same directory.
+			if ( file_exists( $dir . '/.archive-owner' ) || file_exists( $dir . '/media-move.json' ) || file_exists( $dir . '/migration.zip' ) || file_exists( $dir . '/package.tmp' ) ) {
+				continue; }
+			$fresh = false;
+			foreach ( new \FilesystemIterator( $dir, \FilesystemIterator::SKIP_DOTS ) as $item ) {
+				if ( $item->isLink() || $item->isDir() || $item->getMTime() > $cutoff ) {
+					$fresh = true;
+					break; }
+			}
+			if ( $fresh ) {
+				continue; }
+			wp_cache_delete( 'rsl_ie_file_' . $id, 'options' );
+			wp_cache_delete( 'rsl_ie_media_chunk_' . $id, 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+			if ( false !== get_option( 'rsl_ie_file_' . $id ) || false !== get_option( 'rsl_ie_media_chunk_' . $id ) ) {
+				continue; }
+			$job = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE file_path LIKE %s OR parameters LIKE %s OR settings LIKE %s LIMIT 1', $wpdb->prefix . 'rsl_ie_jobs', '%' . $wpdb->esc_like( $id ) . '%', '%' . $wpdb->esc_like( $id ) . '%', '%' . $wpdb->esc_like( $id ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Keep files a job still points to.
+			if ( $wpdb->last_error || $job ) {
+				continue; }
+			$lock = Job_Lock::acquire_resource( 'file', $id );
+			if ( ! $lock || is_wp_error( $lock ) ) {
+				continue; }
+			try {
+				if ( true === self::remove( $id ) ) {
+					++$removed; }
+			} finally {
+				Job_Lock::release( $lock ); }
+			if ( $removed >= 100 ) {
+				break; }
+		}
+		return $removed;
+	}
+
+	/**
 	 * Walk direct regular files without materializing the directory listing.
 	 *
 	 * @param string $directory Private resource directory.

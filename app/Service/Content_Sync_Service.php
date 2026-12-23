@@ -546,7 +546,7 @@ class Content_Sync_Service {
 		$post_type = $post ? (string) $post->post_type : '';
 
 		if ( 'review' === sanitize_key( (string) $comment_type ) ) {
-			return 'review' === (string) $comment->comment_type && 'product' === $post_type;
+			return in_array( (string) $comment->comment_type, array( 'review', 'comment', '' ), true ) && 'product' === $post_type;
 		}
 
 		return 'review' !== (string) $comment->comment_type && 'product' !== $post_type;
@@ -809,9 +809,20 @@ class Content_Sync_Service {
 		if ( isset( $input['comment_user_mapping'] ) && 1 !== ( $result['comment_users_version'] ?? null ) ) {
 			return Migration_Sync_Maps::error();
 		}
+		$message = isset( $result['message'] ) ? $result['message'] : __( 'Comments pushed successfully.', 'import-export-by-rockstarlab' );
+		if ( 'review' === sanitize_key( (string) ( $input['comment_type'] ?? '' ) ) ) {
+			// Written here, in the language of the person who pushed, not in the other site's language.
+			$message = sprintf(
+				/* translators: 1: created reviews, 2: updated reviews, 3: failed reviews. */
+				__( 'Reviews pushed. Created: %1$d, Updated: %2$d, Failed: %3$d', 'import-export-by-rockstarlab' ),
+				(int) ( $result['created'] ?? 0 ),
+				(int) ( $result['updated'] ?? 0 ),
+				(int) ( $result['failed'] ?? 0 )
+			);
+		}
 		return $this->success(
 			array(
-				'message' => isset( $result['message'] ) ? $result['message'] : __( 'Comments pushed successfully.', 'import-export-by-rockstarlab' ),
+				'message' => $message,
 				'created' => isset( $result['created'] ) ? (int) $result['created'] : 0,
 				'updated' => isset( $result['updated'] ) ? (int) $result['updated'] : 0,
 				'failed'  => isset( $result['failed'] ) ? (int) $result['failed'] : 0,
@@ -891,8 +902,11 @@ class Content_Sync_Service {
 			return $result; }
 
 		$message = sprintf(
-			/* translators: 1: created comments, 2: updated comments, 3: failed comments. */
-			__( 'Comments pulled. Created: %1$d, Updated: %2$d, Failed: %3$d', 'import-export-by-rockstarlab' ),
+			'review' === $comment_type
+				/* translators: 1: created reviews, 2: updated reviews, 3: failed reviews. */
+				? __( 'Reviews pulled. Created: %1$d, Updated: %2$d, Failed: %3$d', 'import-export-by-rockstarlab' )
+				/* translators: 1: created comments, 2: updated comments, 3: failed comments. */
+				: __( 'Comments pulled. Created: %1$d, Updated: %2$d, Failed: %3$d', 'import-export-by-rockstarlab' ),
 			$result['created'],
 			$result['updated'],
 			$result['failed']

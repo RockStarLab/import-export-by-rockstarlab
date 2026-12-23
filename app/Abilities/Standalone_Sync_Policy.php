@@ -74,6 +74,9 @@ class Standalone_Sync_Policy {
 	 * @return bool
 	 */
 	public static function comment_type( $actual, $requested ) {
+		// WooCommerce saves a shop reply to a review as an ordinary comment on the product; it belongs to the reviews.
+		if ( 'review' === $requested ) {
+			return in_array( $actual, [ 'review', 'comment', '' ], true ); }
 		return '' === $requested ? in_array( $actual, [ '', 'comment', 'pingback', 'trackback' ], true ) : ( 'comment' === $requested ? in_array( $actual, [ '', 'comment' ], true ) : $actual === $requested ); }
 	/**
 	 * Require exactly the selected source IDs without duplicates.

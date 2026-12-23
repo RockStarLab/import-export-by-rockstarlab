@@ -17825,6 +17825,10 @@ msgstr ""
 msgid "Order Notes (JSON)"
 msgstr ""
 
+#: src/js/modules/import.js:5485
+msgid "Note to Customer (tracking number)"
+msgstr ""
+
 #: src/js/modules/import.js:5451
 msgid "Refunds (JSON)"
 msgstr ""
@@ -18975,4 +18979,12 @@ msgstr ""
 #: src/js/admin-object-quick-actions.js:2246
 #, javascript-format
 msgid "This site has no post titled \"%s\". Choose the post in Map to post by hand."
+msgstr ""
+
+#: src/js/modules/export.js:5936
+msgid "Items to Ship (2 x Name (SKU); ...)"
+msgstr ""
+
+#: src/js/modules/export.js:5944
+msgid "Weight to Ship"
 msgstr ""

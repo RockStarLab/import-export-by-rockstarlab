@@ -2512,7 +2512,7 @@ class Content_Sync_API_Controller {
 		$post_type = $post ? (string) $post->post_type : '';
 
 		if ( 'review' === sanitize_key( (string) $comment_type ) ) {
-			$matches_context = 'review' === (string) $comment->comment_type && 'product' === $post_type;
+			$matches_context = in_array( (string) $comment->comment_type, array( 'review', 'comment', '' ), true ) && 'product' === $post_type;
 		} else {
 			$matches_context = 'review' !== (string) $comment->comment_type && 'product' !== $post_type;
 		}
@@ -2818,7 +2818,8 @@ class Content_Sync_API_Controller {
 		);
 
 		if ( 'review' === $comment_type ) {
-			$args['type'] = 'review';
+			// Reviews and the shop replies to them (WooCommerce saves those as comments on the product).
+			$args['type__in'] = array( 'review', 'comment' );
 		} elseif ( '' !== $comment_type ) {
 			$args['type'] = $comment_type;
 		} else {

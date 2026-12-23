@@ -1,5 +1,5 @@
 <?php
-/** Carry posts that a page shows by ID (Mailchimp for WP and HappyForms forms, Visualizer charts, WP Table Builder tables, HurryTimer countdowns) with the page (Content Sync push and pull). */
+/** Carry posts that a page shows by ID (Contact Form 7, Mailchimp for WP and HappyForms forms, Visualizer charts, WP Table Builder tables, HurryTimer countdowns) with the page (Content Sync push and pull). */
 namespace RockStarLab\ImportExport\Service;
 
 use RockStarLab\ImportExport\Helper\Sync_Origin;
@@ -57,6 +57,13 @@ class Sync_Shortcode_Posts {
 			// The block names its ad as "ad_<id>" (groups and placements are not posts).
 			'blocks'     => array( 'advads/gblock' => 'itemID:ad_' ),
 		),
+		'wpcf7_contact_form'   => array(
+			// Since Contact Form 7 5.8 the shortcode names the form by the start of its _hash meta,
+			// which is sent with the form, so a hash keeps working; numeric IDs are re-pointed.
+			'shortcodes' => array( 'contact-form-7' => 'id' ),
+			'blocks'     => array( 'contact-form-7/contact-form-selector' => 'id' ),
+			'hash'       => '_hash',
+		),
 		'ninja-table'          => array(
 			'shortcodes' => array( 'ninja_tables' => 'id' ),
 			'blocks'     => array( 'ninja-tables/guten-block' => 'tableId' ),
@@ -66,6 +73,12 @@ class Sync_Shortcode_Posts {
 			'rows'       => true,
 		),
 	);
+
+	/** Form hashes received in this request (Contact Form 7): shortcode IDs that start one of them are left as they are. */
+	private static $hashes = array();
+
+	/** Form hashes that another local form already uses: full hash => local copy ID, so shortcodes name the copy by its ID. */
+	private static $rehash = array();
 
 	/** Most rows of one Ninja Tables table sent with a page. */
 	const MAX_ROWS = 5000;
@@ -112,6 +125,16 @@ class Sync_Shortcode_Posts {
 				if ( false === strpos( $content, '[' . $tag ) ) {
 					continue;
 				}
+				if ( ! empty( $how['hash'] ) ) {
+					preg_match_all( '/\[' . preg_quote( $tag, '/' ) . '\s[^\]]*\b' . preg_quote( $attr, '/' ) . '\s*=\s*["\']?([0-9a-zA-Z]+)/', $content, $m );
+					foreach ( $m[1] as $token ) {
+						$id = self::hash_to_id( $token, $type );
+						if ( $id ) {
+							$out[ $type . ':' . $id ] = array( $id, $type );
+						}
+					}
+					continue;
+				}
 				preg_match_all( '/\[' . preg_quote( $tag, '/' ) . '\s[^\]]*\b' . preg_quote( $attr, '/' ) . '\s*=\s*["\']?(\d+)/', $content, $m );
 				foreach ( $m[1] as $id ) {
 					$out[ $type . ':' . (int) $id ] = array( (int) $id, $type );
@@ -129,6 +152,34 @@ class Sync_Shortcode_Posts {
 			}
 		}
 		return array_values( array_filter( $out, static function ( $r ) { return $r[0] > 0; } ) );
+	}
+
+	/**
+	 * Post ID a shortcode token names: a form hash prefix (as Contact Form 7 looks it up first), else a numeric ID.
+	 *
+	 * @param string $token Shortcode ID value.
+	 * @param string $type  Post type.
+	 * @return int
+	 */
+	private static function hash_to_id( $token, $type ) {
+		$key = (string) ( self::TYPES[ $type ]['hash'] ?? '' );
+		if ( '' !== $key && 1 === preg_match( '/^[0-9a-f]{7,}$/', $token ) ) {
+			$found = get_posts(
+				array(
+					'post_type'        => $type,
+					'post_status'      => 'any',
+					'posts_per_page'   => 1,
+					'fields'           => 'ids',
+					'no_found_rows'    => true,
+					'suppress_filters' => true,
+					'meta_query'       => array( array( 'key' => $key, 'compare' => 'REGEXP', 'value' => '^' . $token ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+				)
+			);
+			if ( $found ) {
+				return (int) $found[0];
+			}
+		}
+		return ctype_digit( $token ) ? (int) $token : 0;
 	}
 
 	/**
@@ -238,8 +289,22 @@ class Sync_Shortcode_Posts {
 				Sync_Origin::remember( $local, $site );
 			}
 			$meta = is_array( $item['meta'] ?? null ) ? $item['meta'] : array();
+			$hash = (string) ( self::TYPES[ $type ]['hash'] ?? '' );
+			if ( '' !== $hash ) {
+				// A copy keeps the source hash only if no other form here uses it.
+				$value = isset( $meta[ $hash ] ) && is_string( $meta[ $hash ] ) && 1 === preg_match( '/^[0-9a-f]{7,}$/', $meta[ $hash ] ) ? $meta[ $hash ] : '';
+				$other = '' === $value ? 0 : self::hash_to_id( substr( $value, 0, 7 ), $type );
+				if ( '' === $value || ( $other && $other !== $local ) ) {
+					unset( $meta[ $hash ] );
+					if ( '' !== $value ) {
+						self::$rehash[ $value ] = $local;
+					}
+				} else {
+					self::$hashes[] = $value;
+				}
+			}
 			foreach ( array_keys( get_post_meta( $local ) ) as $key ) {
-				if ( ! self::skip_meta( $key, $type ) && ! array_key_exists( $key, $meta ) ) {
+				if ( ! self::skip_meta( $key, $type ) && ! array_key_exists( $key, $meta ) && $key !== $hash ) {
 					delete_post_meta( $local, $key );
 				}
 			}
@@ -500,6 +565,28 @@ class Sync_Shortcode_Posts {
 			}
 			$swap = static function ( $id ) use ( $ids ) { return isset( $ids[ (int) $id ] ) ? (string) $ids[ (int) $id ] : $id; };
 			foreach ( self::TYPES[ $type ]['shortcodes'] as $tag => $attr ) {
+				if ( ! empty( self::TYPES[ $type ]['hash'] ) ) {
+					$hashes  = self::$hashes;
+					$rehash  = self::$rehash;
+					$content = preg_replace_callback(
+						'/(\[' . preg_quote( $tag, '/' ) . '\s[^\]]*\b' . preg_quote( $attr, '/' ) . '\s*=\s*["\']?)([0-9a-zA-Z]+)/',
+						static function ( $m ) use ( $swap, $hashes, $rehash ) {
+							foreach ( $rehash as $hash => $local ) {
+								if ( strlen( $m[2] ) >= 7 && 0 === strpos( (string) $hash, $m[2] ) ) {
+									return $m[1] . $local;
+								}
+							}
+							foreach ( $hashes as $hash ) {
+								if ( strlen( $m[2] ) >= 7 && 0 === strpos( $hash, $m[2] ) ) {
+									return $m[0];
+								}
+							}
+							return ctype_digit( $m[2] ) ? $m[1] . $swap( $m[2] ) : $m[0];
+						},
+						$content
+					);
+					continue;
+				}
 				$content = preg_replace_callback( '/(\[' . preg_quote( $tag, '/' ) . '\s[^\]]*\b' . preg_quote( $attr, '/' ) . '\s*=\s*["\']?)(\d+)/', static function ( $m ) use ( $swap ) { return $m[1] . $swap( $m[2] ); }, $content );
 			}
 			foreach ( self::TYPES[ $type ]['blocks'] as $block => $attr ) {
