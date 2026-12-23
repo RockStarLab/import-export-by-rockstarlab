@@ -69,7 +69,9 @@ class Comment_Sync_Importer {
 				$existing_parent = $this->existing( $comment['_sync_target'], $parent );
 				if ( ! $existing_parent && $allow_missing_parents ) {
 					// A selective pull imports only the chosen records, not their ancestors.
-					$comment['comment_parent'] = 0;
+					// The source parent is remembered so the reply is attached when that parent arrives later.
+					$comment['_sync_detached_parent'] = $parent;
+					$comment['comment_parent']        = 0;
 					continue;
 				}
 				$record          = $existing_parent ? get_comment( $existing_parent ) : null;
@@ -157,6 +159,12 @@ class Comment_Sync_Importer {
 				++$result[ $existing ? 'updated' : 'created' ];
 				$result['mapping'][ $source ] = (int) $id;
 				update_comment_meta( $id, '_rsl_ie_original_comment_id', $source );
+				if ( ! empty( $comment['_sync_detached_parent'] ) ) {
+					update_comment_meta( $id, '_rsl_ie_original_parent_id', (int) $comment['_sync_detached_parent'] );
+				} elseif ( $parent ) {
+					delete_comment_meta( $id, '_rsl_ie_original_parent_id' );
+				}
+				$this->attach_waiting_replies( (int) $post, $source, (int) $id );
 				( $this->helpers['acf'] )( $id, $comment );
 				foreach ( $comment['meta'] ?? [] as $key => $value ) {
 					if ( '_rsl_ie_original_comment_id' === $key || ( $this->helpers['acf_meta'] )( $key, $comment ) ) {
@@ -175,6 +183,40 @@ class Comment_Sync_Importer {
 			}
 		}
 		return $result;
+	}
+	/**
+	 * Replies pulled before their parent arrived as top comments; put them under the parent now.
+	 *
+	 * @param int $post   Local post.
+	 * @param int $source Source ID of the comment just saved.
+	 * @param int $local  Its local ID.
+	 * @return void
+	 */
+	private function attach_waiting_replies( $post, $source, $local ) {
+		$waiting = get_comments(
+			[
+				'post_id'    => $post,
+				'status'     => 'any',
+				'parent'     => 0,
+				'fields'     => 'ids',
+				'meta_key'   => '_rsl_ie_original_parent_id',
+				'meta_value' => (int) $source,
+			]
+		); // phpcs:ignore WordPress.DB.SlowDBQuery -- Scoped source identity lookup.
+		foreach ( $waiting as $reply ) {
+			if ( (int) $reply === $local ) {
+				continue; }
+			$saved = \RockStarLab\ImportExport\Helper\Comment_Update::update(
+				[
+					'comment_ID'     => (int) $reply,
+					'comment_parent' => $local,
+				],
+				true
+			);
+			if ( false !== $saved && ! is_wp_error( $saved ) ) {
+				delete_comment_meta( (int) $reply, '_rsl_ie_original_parent_id' );
+			}
+		}
 	}
 	/**
 	 * Scope source identity to the receiving post.

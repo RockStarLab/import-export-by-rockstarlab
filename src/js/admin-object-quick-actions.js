@@ -2235,16 +2235,19 @@ import { __, sprintf } from '@wordpress/i18n';
 							String( post.title || post.post_title || '' )
 								.trim()
 								.toLowerCase() === remoteTitle
-					) ||
-					posts[ 0 ];
+					);
 
+				// Only an exact title match is safe: comments must not land on a post that merely appeared in the search.
 				if ( ! match ) {
 					alert(
-						config.i18n?.noItemsFound ||
+						sprintf(
+							/* translators: %s: post title on the other site */
 							__(
-								'No items found.',
+								'This site has no post titled "%s". Choose the post in Map to post by hand.',
 								'import-export-by-rockstarlab'
-							)
+							),
+							remotePost.title
+						)
 					);
 					return;
 				}

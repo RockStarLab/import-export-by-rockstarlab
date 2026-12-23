@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.33
+Stable tag: 2.3.34
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -198,8 +198,20 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 6. Export posts and pages: choose the fields for the file.
 7. Add files uploaded by FTP to the Media Library.
 8. Jobs Log: check the results and run a job again.
+9. A page edited on the live site after the last sync is not overwritten until you confirm.
+10. Dry run: see what an import would create, update or skip before anything is saved.
+11. Export posts, pages, comments, media, all site URLs, links in content and site settings.
+12. Content Migration: move the content of a whole site in one ZIP file.
+13. Search & Replace in the database, safe for serialized data and page builders.
+14. Schedules: run an import, export or sync every hour, day, week or month.
+15. AI Agent Connection: let Claude, Cursor or another MCP client work with the plugin.
 
 == Changelog ==
+
+= 2.3.34 =
+* Fix: CSV export keeps phone numbers like +1 617 555 0142 as plain text, without the formula apostrophe; real formulas stay protected.
+* Fix: Automap in comment and review pull picks only a post with exactly the same title, and says so when there is none.
+* Fix: a reply pulled before its parent comment moves under the parent when the parent arrives.
 
 = 2.3.33 =
 * New: WooCommerce reviews import saves the store's reply under the review (Loox and Yotpo exports); unpublished or rejected reviews wait for moderation.
@@ -247,12 +259,5 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 
 = 2.3.30 =
 * Improved: The Welcome screen has a new blue design, and links, titles, icons and buttons on all plugin screens now share one blue. Other admin color schemes keep their own accent color.
-
-= 2.3.29 =
-* New: "Recent trigger runs" and "Recent notifications" show 20 rows per page and load the other pages without reloading the screen. The last 200 entries are kept.
-* Improved: Transfer settings has two clear columns, download and upload, with a drag and drop file picker that shows the chosen file.
-* Improved: spacing, buttons, icons, tables and dialogs are aligned on all plugin screens, on desktop and on phones.
-* Fix: dialogs open exactly in the centre of the screen.
-* Fix: missing Russian and Ukrainian translations added, including the Failed status in Schedules.
 
 Older versions: see changelog.txt in the plugin folder.
