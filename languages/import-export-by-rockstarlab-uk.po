@@ -20562,3 +20562,9 @@ msgstr "У мене є свіжий бекап"
 #: src/js/modules/BackupWarningModal.js
 msgid "%s is active. Tick \"Back up the site before import\" and the plugin will make a backup right before it starts."
 msgstr "%s активний. Поставте галочку «Зробити бекап сайту перед імпортом», і плагін сам зробить бекап просто перед запуском."
+
+#. translators: %s: post title on the other site
+#: src/js/admin-object-quick-actions.js:2246
+#, javascript-format
+msgid "This site has no post titled \"%s\". Choose the post in Map to post by hand."
+msgstr "На цьому сайті немає запису із заголовком «%s». Виберіть запис вручну в полі «Зіставити із записом»."

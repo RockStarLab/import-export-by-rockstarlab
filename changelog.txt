@@ -1,5 +1,10 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.34 =
+* Fix: CSV export keeps phone numbers like +1 617 555 0142 as plain text, without the formula apostrophe; real formulas stay protected.
+* Fix: Automap in comment and review pull picks only a post with exactly the same title, and says so when there is none.
+* Fix: a reply pulled before its parent comment moves under the parent when the parent arrives.
+
 = 2.3.33 =
 * New: WooCommerce reviews import saves the store's reply under the review (Loox and Yotpo exports); unpublished or rejected reviews wait for moderation.
 * New: order export columns for couriers: Shipping Phone, Items to Ship and Weight to Ship.

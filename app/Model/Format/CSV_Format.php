@@ -725,6 +725,11 @@ class CSV_Format implements File_Format_Interface {
 		if ( ! is_string( $value ) || '' === $value || ! in_array( $value[0], self::FORMULA_START, true ) || is_numeric( $value ) ) {
 			return $value;
 		}
+		// Phone numbers (+1 617 555 0142, +1 (617) 555-0142): digits and separators only, no function,
+		// reference or command a spreadsheet could run, and couriers need them without the apostrophe.
+		if ( preg_match( '/^\+[\d\s().-]*\d[\d\s().-]*$/', $value ) ) {
+			return $value;
+		}
 		return "'" . $value;
 	}
 
