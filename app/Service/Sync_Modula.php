@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
 class Sync_Modula {
 	const TYPE         = 'modula-gallery';
 	const META         = 'modula-images';
+	const META_V2      = 'modula_images_v2';
 	const PENDING_META = '_rsl_ie_modula_pending'; // Post: source gallery IDs in its content that are not local yet.
 	const MAX_PENDING  = 100;
 	const MAX_IMAGES   = 500;
@@ -104,6 +105,7 @@ class Sync_Modula {
 					$local[] = $item;
 				}
 				update_post_meta( $post_id, self::META, wp_slash( $local ) );
+				self::fix_v2( $post_id, $image_map );
 			}
 			self::fix_links( $post_id, self::ids_in_content( (string) get_post_field( 'post_content', $post_id ) ), $map );
 		}
@@ -122,6 +124,55 @@ class Sync_Modula {
 			if ( ! in_array( $waiting_id, $posts, true ) ) {
 				self::fix_links( $waiting_id, array_map( 'intval', (array) get_post_meta( $waiting_id, self::PENDING_META, true ) ), $map );
 			}
+		}
+	}
+
+	/**
+	 * Modula 3 also keeps the images as JSON in modula_images_v2 (an envelope with "items", or a bare list),
+	 * which the meta sync copies as text with the attachment IDs of the source site. Point image rows at the
+	 * local copies, drop images that did not travel, keep embedded rows (content blocks, shortcodes) as they are.
+	 *
+	 * @param int   $post_id   Local gallery.
+	 * @param array $image_map Source attachment ID => local attachment ID.
+	 */
+	private static function fix_v2( $post_id, array $image_map ) {
+		if ( ! metadata_exists( 'post', $post_id, self::META_V2 ) ) {
+			return;
+		}
+		$raw  = get_post_meta( $post_id, self::META_V2, true );
+		$data = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+		if ( ! is_array( $data ) ) {
+			return;
+		}
+		$envelope = isset( $data['items'] ) && is_array( $data['items'] );
+		$rows     = $envelope ? $data['items'] : $data;
+		$local    = array();
+		$copies   = array_flip( array_map( 'intval', $image_map ) );
+		foreach ( array_slice( array_values( $rows ), 0, self::MAX_IMAGES ) as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$is_image = ! isset( $row['type'] ) || in_array( $row['type'], array( '', 'image', 'attachment' ), true );
+			if ( $is_image && isset( $row['id'] ) && is_numeric( $row['id'] ) ) {
+				$id = (int) $row['id'];
+				if ( isset( $copies[ $id ] ) ) {
+					$row['id'] = $id; // Modula already rebuilt this row from the local modula-images.
+				} elseif ( ! empty( $image_map[ $id ] ) ) {
+					$row['id'] = (int) $image_map[ $id ];
+				} else {
+					continue;
+				}
+			}
+			$local[] = $row;
+		}
+		if ( $envelope ) {
+			$data['items'] = $local;
+		} else {
+			$data = $local;
+		}
+		$json = wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		if ( false !== $json ) {
+			update_post_meta( $post_id, self::META_V2, wp_slash( is_string( $raw ) ? $json : $data ) );
 		}
 	}
 

@@ -1,5 +1,19 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.35 =
+* New: Content Sync carries Contact Form 7 forms with the pages that show them, so the shortcode keeps working on the other site.
+* New: Pulling comments or reviews with Map to post empty sends each one to the post or product with the same title, several products at once.
+* New: Shop replies to WooCommerce reviews are listed, pulled and pushed with the reviews and land under their review.
+* New: Import > WooCommerce Orders can import Note to Customer, for example tracking numbers.
+* Improved: GitHub Copilot in AI Agent Connection writes the config used by current VS Code Copilot.
+* Improved: Reviews pull and push report "Reviews pulled" and "Reviews pushed" in the admin's language.
+* Fix: Content Sync no longer fails on pages with a Fluent Forms form.
+* Fix: Popup Maker popups keep their theme after a push.
+* Fix: Modula 3 galleries show the local copies of their images after a push.
+* Fix: Spectra image blocks keep the right image class after a push.
+* Fix: Daily cleanup removes private upload folders that lost their database record.
+* Fix: ru and uk translations for order export fields and the Connectors screen name.
+
 = 2.3.34 =
 * Fix: CSV export keeps phone numbers like +1 617 555 0142 as plain text, without the formula apostrophe; real formulas stay protected.
 * Fix: Automap in comment and review pull picks only a post with exactly the same title, and says so when there is none.

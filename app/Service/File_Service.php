@@ -1704,7 +1704,7 @@ class File_Service {
 		Migration_Entry_Index::cleanup();
 		Archive_Step_Store::cleanup();
 		XML_Row_Spool::cleanup();
-		$removed = Media_Chunk_Store::cleanup();
+		$removed = Media_Chunk_Store::cleanup() + File_Store::sweep_orphans();
 		$cursor  = (int) get_option( 'rsl_ie_file_cleanup_cursor', 0 );
 		$visited = 0;
 		foreach ( File_Store::record_keys( $cursor ) as $option_id => $key ) {

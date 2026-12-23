@@ -2187,6 +2187,41 @@ import { __, sprintf } from '@wordpress/i18n';
 		return item?.post || null;
 	}
 
+	// The local post whose title equals the remote post title (same type first), or null.
+	function findLocalPostByTitle( remotePost ) {
+		const result = $.Deferred();
+		request( 'content_sync_search_local_posts', {
+			post_type: remotePost.post_type || 'any',
+			comment_type: config.objectSubtype || '',
+			commentable_only: 1,
+			search: remotePost.title,
+			page: 1,
+			per_page: 10,
+		} )
+			.done( ( data ) => {
+				const remoteTitle = String( remotePost.title || '' )
+					.trim()
+					.toLowerCase();
+				const posts = data.posts || [];
+				const sameTitle = ( post ) =>
+					String( post.title || post.post_title || '' )
+						.trim()
+						.toLowerCase() === remoteTitle;
+				result.resolve(
+					posts.find(
+						( post ) =>
+							String( post.post_type || '' ) ===
+								String( remotePost.post_type || '' ) &&
+							sameTitle( post )
+					) ||
+						posts.find( sameTitle ) ||
+						null
+				);
+			} )
+			.fail( () => result.resolve( null ) );
+		return result.promise();
+	}
+
 	function automapCommentPost() {
 		const remotePost = getAutomapRemotePost();
 		if ( ! remotePost?.title ) {
@@ -2208,35 +2243,8 @@ import { __, sprintf } from '@wordpress/i18n';
 					__( 'Loading...', 'import-export-by-rockstarlab' )
 			);
 
-		request( 'content_sync_search_local_posts', {
-			post_type: remotePost.post_type || 'any',
-			comment_type: config.objectSubtype || '',
-			commentable_only: 1,
-			search: remotePost.title,
-			page: 1,
-			per_page: 10,
-		} )
-			.done( ( data ) => {
-				const remoteTitle = String( remotePost.title || '' )
-					.trim()
-					.toLowerCase();
-				const posts = data.posts || [];
-				const match =
-					posts.find(
-						( post ) =>
-							String( post.post_type || '' ) ===
-								String( remotePost.post_type || '' ) &&
-							String( post.title || post.post_title || '' )
-								.trim()
-								.toLowerCase() === remoteTitle
-					) ||
-					posts.find(
-						( post ) =>
-							String( post.title || post.post_title || '' )
-								.trim()
-								.toLowerCase() === remoteTitle
-					);
-
+		findLocalPostByTitle( remotePost )
+			.done( ( match ) => {
 				// Only an exact title match is safe: comments must not land on a post that merely appeared in the search.
 				if ( ! match ) {
 					alert(
@@ -2888,16 +2896,59 @@ import { __, sprintf } from '@wordpress/i18n';
 			$( '#rsl-ie-pro-comment-map-post' ).val() || ''
 		);
 		if ( config.objectType === 'comment' && ! mappedPostId ) {
-			alert(
-				config.i18n?.mapCommentPostsRequired ||
-					__(
-						'Please select a destination post before pulling comments.',
-						'import-export-by-rockstarlab'
-					)
+			// No Map to post: comments of several posts each go to the local post with the same title.
+			const remotePosts = {};
+			ids.forEach( ( id ) => {
+				const post = remoteObjectsById[ id ]?.post;
+				if ( post?.ID ) {
+					remotePosts[ post.ID ] = post;
+				}
+			} );
+			const list = Object.values( remotePosts );
+			if ( ! list.length ) {
+				alert(
+					config.i18n?.mapCommentPostsRequired ||
+						__(
+							'Please select a destination post before pulling comments.',
+							'import-export-by-rockstarlab'
+						)
+				);
+				return;
+			}
+			$.when( ...list.map( findLocalPostByTitle ) ).done(
+				( ...matches ) => {
+					const missing = list.find( ( post, i ) => ! matches[ i ] );
+					if ( missing ) {
+						alert(
+							sprintf(
+								/* translators: %s: post title on the other site */
+								__(
+									'This site has no post titled "%s". Choose the post in Map to post by hand.',
+									'import-export-by-rockstarlab'
+								),
+								missing.title
+							)
+						);
+						return;
+					}
+					const mapping = {};
+					list.forEach( ( post, i ) => {
+						mapping[ post.ID ] = String( matches[ i ].ID );
+					} );
+					sendCommentPull( siteId, ids, '', mapping );
+				}
 			);
 			return;
 		}
+		sendCommentPull(
+			siteId,
+			ids,
+			mappedPostId,
+			getSelectedCommentPostMapping( ids, mappedPostId )
+		);
+	}
 
+	function sendCommentPull( siteId, ids, mappedPostId, mapping ) {
 		const $button = $( '#rsl-ie-pro-object-pull-selected-btn' );
 		const stopButtonBusy = syncButtonBusy(
 			$button,
@@ -2908,9 +2959,7 @@ import { __, sprintf } from '@wordpress/i18n';
 		request( getPullAction(), {
 			...getPullPayload( siteId, ids ),
 			target_post_id: mappedPostId,
-			post_mapping: JSON.stringify(
-				getSelectedCommentPostMapping( ids, mappedPostId )
-			),
+			post_mapping: JSON.stringify( mapping ),
 		} )
 			.done( ( data ) => {
 				$( `#${ browseModalId }` ).hide();

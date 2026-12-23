@@ -73,14 +73,16 @@ class Sync_Peer_Policy {
 		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'moderate_comments' ) || ! in_array( $type, [ '', 'comment', 'pingback', 'trackback', 'review' ], true ) || ! $post_id ) {
 			return self::denied(); }
 		$actual = get_post_type( $post_id );
-		if ( ( 'review' === $type ) !== ( 'product' === $actual ) ) {
+		// A shop reply to a review is an ordinary comment on the product.
+		$review = 'product' === $actual && in_array( $type, [ 'review', 'comment', '' ], true );
+		if ( ( 'review' === $type && ! $review ) || ( 'product' === $actual && ! $review ) ) {
 			return self::denied(); }
 		// An explicit ordinary-comment mapping may move between posts and pages.
 		$source_type = $comment['post']['post_type'] ?? '';
 		$mapped_standard_post = $explicit_mapping && in_array( $source_type, [ 'post', 'page' ], true ) && in_array( $actual, [ 'post', 'page' ], true );
 		if ( $source_type && $source_type !== $actual && ! $mapped_standard_post ) {
 			return self::denied(); }
-		$access = Access_Policy::check_content_type( 'review' === $type ? 'woo_review' : 'comment', 'sync_pull' );
+		$access = Access_Policy::check_content_type( $review ? 'woo_review' : 'comment', 'sync_pull' );
 		if ( is_wp_error( $access ) ) {
 			return $access; }
 		return self::destination( $post_id, $actual );

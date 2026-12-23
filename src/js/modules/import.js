@@ -5480,6 +5480,15 @@ const ImportModule = {
 							type: 'json',
 						},
 						{
+							value: 'customer_order_note',
+							label: __(
+								'Note to Customer (tracking number)',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Note to Customer (tracking number)',
+							type: 'text',
+						},
+						{
 							value: 'refunds',
 							label: __(
 								'Refunds (JSON)',

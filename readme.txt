@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.34
+Stable tag: 2.3.35
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -208,6 +208,20 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 
 == Changelog ==
 
+= 2.3.35 =
+* New: Content Sync carries Contact Form 7 forms with the pages that show them, so the shortcode keeps working on the other site.
+* New: Pulling comments or reviews with Map to post empty sends each one to the post or product with the same title, several products at once.
+* New: Shop replies to WooCommerce reviews are listed, pulled and pushed with the reviews and land under their review.
+* New: Import > WooCommerce Orders can import Note to Customer, for example tracking numbers.
+* Improved: GitHub Copilot in AI Agent Connection writes the config used by current VS Code Copilot.
+* Improved: Reviews pull and push report "Reviews pulled" and "Reviews pushed" in the admin's language.
+* Fix: Content Sync no longer fails on pages with a Fluent Forms form.
+* Fix: Popup Maker popups keep their theme after a push.
+* Fix: Modula 3 galleries show the local copies of their images after a push.
+* Fix: Spectra image blocks keep the right image class after a push.
+* Fix: Daily cleanup removes private upload folders that lost their database record.
+* Fix: ru and uk translations for order export fields and the Connectors screen name.
+
 = 2.3.34 =
 * Fix: CSV export keeps phone numbers like +1 617 555 0142 as plain text, without the formula apostrophe; real formulas stay protected.
 * Fix: Automap in comment and review pull picks only a post with exactly the same title, and says so when there is none.
@@ -256,8 +270,5 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 * Fix: ACF choice fields of the same content accept labels, and true/false fields accept Yes and No
 * Fix: an ACF user field that returns a user array exports the right person
 * Improved: Russian and Ukrainian translations
-
-= 2.3.30 =
-* Improved: The Welcome screen has a new blue design, and links, titles, icons and buttons on all plugin screens now share one blue. Other admin color schemes keep their own accent color.
 
 Older versions: see changelog.txt in the plugin folder.

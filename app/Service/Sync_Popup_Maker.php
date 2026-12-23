@@ -14,21 +14,52 @@ class Sync_Popup_Maker {
 	const SOURCE_META  = '_rsl_ie_pum_source';  // Popup: conditions as received, while some IDs are not local yet.
 	const PENDING_META = '_rsl_ie_pum_pending'; // Post: source popup IDs in its content that are not local yet.
 	const MAX_PENDING  = 100;
+	const THEME_KEY    = 'rsl_ie_pum_theme_name'; // Payload: title of the popup's theme on the source site.
+	const THEME_META   = '_rsl_ie_pum_theme_name'; // Popup: that title, to find the same theme here.
 
 	/** @var int[] Local post IDs received in this batch. */
 	private static $received = array();
 
 	public static function register() {
-		add_action( 'rsl_ie_sync_post_received', array( __CLASS__, 'received' ), 10, 1 );
+		add_action( 'rsl_ie_sync_post_received', array( __CLASS__, 'received' ), 10, 2 );
+		add_filter( 'rsl_ie_sync_post_payload', array( __CLASS__, 'payload' ), 10, 2 );
 	}
 
 	private static function active() {
 		return post_type_exists( 'popup' ) && ( class_exists( 'Popup_Maker' ) || function_exists( 'pum' ) );
 	}
 
-	/** Receiver: remember the post until the batch is saved. */
-	public static function received( $post_id ) {
+	/**
+	 * Sender: name the popup's theme. Theme IDs differ between sites, while the stock themes
+	 * (Light Box, Enterprise Blue, ...) have the same titles everywhere.
+	 *
+	 * @param array    $post_data Outgoing post.
+	 * @param \WP_Post $post      Source post.
+	 * @return array
+	 */
+	public static function payload( $post_data, $post ) {
+		if ( ! $post instanceof \WP_Post || 'popup' !== $post->post_type || ! self::active() ) {
+			return $post_data;
+		}
+		$settings = get_post_meta( $post->ID, 'popup_settings', true );
+		$theme    = is_array( $settings ) ? (int) ( $settings['theme_id'] ?? 0 ) : 0;
+		if ( $theme > 0 && 'popup_theme' === get_post_type( $theme ) ) {
+			$post_data[ self::THEME_KEY ] = get_the_title( $theme );
+		}
+		return $post_data;
+	}
+
+	/**
+	 * Receiver: remember the post until the batch is saved.
+	 *
+	 * @param int   $post_id   Local post.
+	 * @param array $post_data Received post.
+	 */
+	public static function received( $post_id, $post_data = array() ) {
 		self::$received[] = (int) $post_id;
+		if ( is_array( $post_data ) && isset( $post_data[ self::THEME_KEY ] ) && 'popup' === get_post_type( (int) $post_id ) ) {
+			update_post_meta( (int) $post_id, self::THEME_META, sanitize_text_field( (string) $post_data[ self::THEME_KEY ] ) );
+		}
 	}
 
 	/**
@@ -144,7 +175,16 @@ class Sync_Popup_Maker {
 		if ( ! empty( $settings['theme_id'] ) ) {
 			$theme = self::local_post( (int) $settings['theme_id'], 'popup_theme', $map );
 			if ( $theme <= 0 && 'popup_theme' !== get_post_type( (int) $settings['theme_id'] ) ) {
+				$theme = self::theme_by_title( (string) get_post_meta( $popup_id, self::THEME_META, true ) );
+			}
+			if ( $theme <= 0 && 'popup_theme' !== get_post_type( (int) $settings['theme_id'] ) ) {
 				$theme = (int) get_option( 'popmake_default_theme', 0 );
+				if ( 'popup_theme' !== get_post_type( $theme ) ) {
+					$theme = function_exists( 'pum_get_default_theme_id' ) ? (int) pum_get_default_theme_id() : 0;
+				}
+				if ( 'popup_theme' !== get_post_type( $theme ) ) {
+					$theme = self::theme_by_title( 'Default Theme' );
+				}
 			}
 			if ( $theme > 0 ) {
 				$settings['theme_id'] = $theme;
@@ -255,6 +295,32 @@ class Sync_Popup_Maker {
 	}
 
 	/** Local copy of a source post: from this batch, or from an earlier sync. */
+	/**
+	 * A published theme of this site with the given title, or 0.
+	 *
+	 * @param string $title Theme title.
+	 * @return int
+	 */
+	private static function theme_by_title( $title ) {
+		if ( '' === $title ) {
+			return 0;
+		}
+		$found = get_posts(
+			array(
+				'post_type'        => 'popup_theme',
+				'post_status'      => 'publish',
+				'title'            => $title,
+				'posts_per_page'   => 1,
+				'orderby'          => 'ID',
+				'order'            => 'ASC',
+				'fields'           => 'ids',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		);
+		return $found ? (int) $found[0] : 0;
+	}
+
 	private static function local_post( $source_id, $post_type, array $map ) {
 		if ( $source_id <= 0 ) {
 			return 0;

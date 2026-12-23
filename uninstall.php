@@ -95,6 +95,10 @@ function rsl_ie_uninstall_site() {
 		\RockStarLab\ImportExport\Service\File_Store::remove( substr( $rsl_ie_chunk_key, strlen( 'rsl_ie_media_chunk_' ) ) );
 		delete_option( $rsl_ie_chunk_key );
 	}
+	$rsl_ie_private_root = \RockStarLab\ImportExport\Service\File_Store::root();
+	if ( is_string( $rsl_ie_private_root ) && is_dir( $rsl_ie_private_root ) && ! ( new \FilesystemIterator( $rsl_ie_private_root ) )->valid() ) {
+		rmdir( $rsl_ie_private_root ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Remove the site's now empty private storage folder.
+	}
 	delete_option( 'rsl_ie_private_storage_base' );
 	wp_clear_scheduled_hook( 'rsl_ie_cleanup_old_chunks' );
 	wp_clear_scheduled_hook( 'rsl_ie_recover_jobs' );

@@ -4005,11 +4005,11 @@ msgid ""
 "Connectors to generate functions with AI."
 msgstr ""
 "Провайдер ИИ не настроен. Чтобы создавать функции с помощью ИИ, добавьте "
-"провайдера генерации текста в «Настройки → Connectors»."
+"провайдера генерации текста в «Настройки → Подключения»."
 
 #: app/Controller/Init.php:1193
 msgid "Open Settings → Connectors now?"
-msgstr "Открыть «Настройки → Connectors» сейчас?"
+msgstr "Открыть «Настройки → Подключения» сейчас?"
 
 #: app/Controller/Init.php:1194
 msgid ""
@@ -4815,7 +4815,7 @@ msgid ""
 "WordPress AI Client is managed through Connectors on WordPress 7.0 and newer."
 msgstr ""
 "В WordPress 7.0 и новее WordPress AI Client настраивается в разделе "
-"Connectors."
+"Подключения."
 
 #: app/Controller/Settings_Controller.php:110
 #: app/Controller/Settings_Controller.php:152
@@ -12478,12 +12478,12 @@ msgid ""
 "Connectors."
 msgstr ""
 "Чтобы пользоваться AI URL Импортером, настройте провайдера генерации текста "
-"в «Настройки → Connectors»."
+"в «Настройки → Подключения»."
 
 #: app/View/settings/ai_url_importer.php:39
 #: app/View/settings/plugin_options.php:87
 msgid "Open Settings → Connectors"
-msgstr "Открыть «Настройки → Connectors»"
+msgstr "Открыть «Настройки → Подключения»"
 
 #: app/View/settings/ai_url_importer.php:43
 msgid ""
@@ -13334,14 +13334,8 @@ msgstr ""
 "пользователя с заголовком HTTP-авторизации."
 
 #: app/View/settings/partials/agent-client-settings.php:33
-msgid ""
-"Requires the code command in your terminal. Adds WordPress to your VS Code "
-"user profile. On macOS, install the code shell command from the VS Code "
-"Command Palette first."
-msgstr ""
-"Нужна команда code в терминале. Добавляет WordPress в ваш профиль "
-"пользователя VS Code. На macOS сначала установите shell-команду code из "
-"палитры команд VS Code."
+msgid "Requires Python 3. This command adds WordPress to ~/.copilot/mcp-config.json (or COPILOT_HOME, if set), which GitHub Copilot in VS Code 1.143 and newer reads, and keeps other servers. If WordPress already exists, or the file is not valid JSON, use Custom config instead."
+msgstr "Нужен Python 3. Команда добавляет WordPress в ~/.copilot/mcp-config.json (или в COPILOT_HOME, если задана), этот файл читает GitHub Copilot в VS Code 1.143 и новее, а остальные серверы сохраняет. Если WordPress там уже есть или файл не является корректным JSON, возьмите вариант «Своя конфигурация»."
 
 #: app/View/settings/partials/agent-client-settings.php:35
 msgid "Generate connection"
@@ -13529,24 +13523,12 @@ msgid "Finish in GitHub Copilot (VS Code)"
 msgstr "Завершите в GitHub Copilot (VS Code)"
 
 #: app/View/settings/partials/agent-client-settings.php:68
-msgid ""
-"In VS Code, open the Command Palette (Command+Shift+P on Mac, Ctrl+Shift+P "
-"on Windows/Linux). Run MCP: Open User Configuration to open your personal "
-"mcp.json."
-msgstr ""
-"В VS Code откройте палитру команд (Command+Shift+P на Mac, Ctrl+Shift+P на "
-"Windows/Linux). Выполните MCP: Open User Configuration, чтобы открыть личный "
-"mcp.json."
+msgid "Open your Copilot MCP settings: on Mac/Linux, ~/.copilot/mcp-config.json; on Windows, %USERPROFILE%\\.copilot\\mcp-config.json (or mcp-config.json in COPILOT_HOME, if set). Create the folder and file if needed. VS Code 1.143 and newer reads this file for Copilot."
+msgstr "Откройте настройки MCP для Copilot: на Mac и Linux это ~/.copilot/mcp-config.json, на Windows %USERPROFILE%\\.copilot\\mcp-config.json (или mcp-config.json в COPILOT_HOME, если задана). Если папки и файла нет, создайте их. VS Code 1.143 и новее читает этот файл для Copilot."
 
 #: app/View/settings/partials/agent-client-settings.php:69
-msgid ""
-"For an empty file, paste the complete settings. Otherwise, merge the "
-"wordpress entry into the existing servers object, keeping other servers and "
-"settings. Save the file."
-msgstr ""
-"Для пустого файла вставьте настройки целиком. Иначе объедините запись "
-"wordpress с существующим объектом servers, сохранив другие серверы и "
-"настройки. Сохраните файл."
+msgid "For an empty file, paste the complete settings. Otherwise, add only the wordpress entry inside the existing mcpServers object, keeping other servers. Save the file."
+msgstr "Если файл пустой, вставьте настройки целиком. Иначе добавьте только запись wordpress внутрь существующего объекта mcpServers, остальные серверы не трогайте. Сохраните файл."
 
 #: app/View/settings/partials/agent-client-settings.php:70
 msgid ""
@@ -15360,7 +15342,7 @@ msgid ""
 "<a href=\"%s\">Settings → Connectors</a>."
 msgstr ""
 "Генерация с помощью ИИ доступна через WordPress AI Client. Провайдеры "
-"настраиваются в <a href=\"%s\">«Настройки → Connectors»</a>."
+"настраиваются в <a href=\"%s\">«Настройки → Подключения»</a>."
 
 #: app/View/settings/plugin_options.php:74
 msgid "Configure WordPress AI Client"
@@ -15375,7 +15357,7 @@ msgid ""
 msgstr ""
 "В WordPress 7.0+ генерация с помощью ИИ работает через WordPress AI Client. "
 "Настройте провайдера генерации текста в <a href=\"%s\">«Настройки → "
-"Connectors»</a>."
+"Подключения»</a>."
 
 #: app/View/settings/plugin_options.php:98
 msgid "OpenAI API Key"
@@ -15443,7 +15425,7 @@ msgid ""
 "Typical costs with a small model:"
 msgstr ""
 "Функции ИИ используют провайдера генерации текста, указанного в «Настройки → "
-"Connectors». Обычная стоимость с небольшой моделью:"
+"Подключения». Обычная стоимость с небольшой моделью:"
 
 #: app/View/settings/plugin_options.php:218
 msgid "AI features use OpenAI GPT-4o-mini model. Typical costs:"
@@ -15475,7 +15457,7 @@ msgstr "Нужна помощь?"
 
 #: app/View/settings/plugin_options.php:246
 msgid "Manage AI providers in Settings → Connectors"
-msgstr "Провайдеры ИИ настраиваются в «Настройки → Connectors»"
+msgstr "Провайдеры ИИ настраиваются в «Настройки → Подключения»"
 
 #: app/View/settings/plugin_options.php:252
 msgid "Manage API Keys"
@@ -18586,6 +18568,10 @@ msgstr "Заметки и мета"
 msgid "Order Notes (JSON)"
 msgstr "Заметки к заказу (JSON)"
 
+#: src/js/modules/import.js:5485
+msgid "Note to Customer (tracking number)"
+msgstr "Заметка для покупателя (трек-номер)"
+
 #: src/js/modules/import.js:5451
 msgid "Refunds (JSON)"
 msgstr "Возвраты (JSON)"
@@ -20569,3 +20555,21 @@ msgstr "%s активен. Поставьте галочку «Сделать б
 #, javascript-format
 msgid "This site has no post titled \"%s\". Choose the post in Map to post by hand."
 msgstr "На этом сайте нет записи с заголовком «%s». Выберите запись вручную в поле «Сопоставить с записью»."
+
+#: src/js/modules/export.js:5936
+msgid "Items to Ship (2 x Name (SKU); ...)"
+msgstr "Состав посылки (2 x Название (артикул); ...)"
+
+#: src/js/modules/export.js:5944
+msgid "Weight to Ship"
+msgstr "Вес посылки"
+
+#: app/Service/Content_Sync_Service.php
+#, php-format
+msgid "Reviews pulled. Created: %1$d, Updated: %2$d, Failed: %3$d"
+msgstr "Отзывы получены. Создано: %1$d, обновлено: %2$d, ошибок: %3$d"
+
+#: app/Service/Content_Sync_Service.php
+#, php-format
+msgid "Reviews pushed. Created: %1$d, Updated: %2$d, Failed: %3$d"
+msgstr "Отзывы отправлены. Создано: %1$d, обновлено: %2$d, ошибок: %3$d"

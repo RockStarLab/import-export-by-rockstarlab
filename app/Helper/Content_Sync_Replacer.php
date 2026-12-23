@@ -563,14 +563,15 @@ class Content_Sync_Replacer {
 					return $local > 0 ? $local : 0;
 				};
 				return (string) preg_replace_callback(
-					'/\bwp-image-(\d+)\b|(\sdata-id=)(["\'])(\d+)\3/i',
+					// Spectra's Image block names the attachment in its own class, uag-image-N.
+					'/\b(wp-image-|uag-image-)(\d+)\b|(\sdata-id=)(["\'])(\d+)\4/i',
 					static function ( $x ) use ( $pick ) {
 						if ( '' !== ( $x[1] ?? '' ) ) {
-							$id = $pick( $x[1] );
-							return $id > 0 ? 'wp-image-' . $id : $x[0];
+							$id = $pick( $x[2] );
+							return $id > 0 ? $x[1] . $id : $x[0];
 						}
-						$id = $pick( $x[4] );
-						return $id > 0 ? $x[2] . $x[3] . $id . $x[3] : $x[0];
+						$id = $pick( $x[5] );
+						return $id > 0 ? $x[3] . $x[4] . $id . $x[4] : $x[0];
 					},
 					$m[0]
 				);

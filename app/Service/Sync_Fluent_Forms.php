@@ -192,6 +192,9 @@ class Sync_Fluent_Forms {
 		$item = $f;
 		unset( $item['site'], $item['rsl_ie_origin'] );
 		$item['title'] = sanitize_text_field( (string) ( $item['title'] ?? '' ) );
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
 		$tmp           = wp_tempnam( 'rsl-ie-fluentform' );
 		if ( ! $tmp ) {
 			return 0;
