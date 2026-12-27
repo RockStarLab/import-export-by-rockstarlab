@@ -862,7 +862,26 @@ class Export_Controller extends Base_Controller {
 			'facebook', 'instagram', 'linkedin', 'myspace', 'pinterest', 'soundcloud', 'tumblr', 'wikipedia', 'twitter', 'youtube',
 			'syntax_highlighting', 'comment_shortcuts', 'use_ssl', 'show_admin_bar_front', 'show_welcome_panel', 'dismissed_wp_pointers',
 			'session_tokens', 'community-events-location', 'default_password_nag', 'wp_persisted_preferences', 'last_update',
+			'um_member_directory_data', 'um_account_secure_fields', 'synced_gravatar_hashed_id', 'primary_blog', 'source_domain',
 		];
+		// Ultimate Member profile fields: show the field title the site owner gave them, not the meta key.
+		$um_labels = [];
+		if ( function_exists( 'UM' ) ) {
+			foreach ( (array) get_option( 'um_fields', [] ) as $um_key => $um_field ) {
+				if ( is_array( $um_field ) && ! empty( $um_field['title'] ) ) {
+					$um_labels[ (string) $um_key ] = (string) $um_field['title'];
+				}
+			}
+			// Fields added in a form's builder live in that form (and may be missing from the shared list, e.g. after a sync).
+			foreach ( get_posts( [ 'post_type' => 'um_form', 'post_status' => 'any', 'numberposts' => 50, 'fields' => 'ids' ] ) as $form_id ) {
+				foreach ( (array) get_post_meta( $form_id, '_um_custom_fields', true ) as $um_key => $um_field ) {
+					if ( is_array( $um_field ) && ! empty( $um_field['title'] ) && ! isset( $um_labels[ (string) $um_key ] ) ) {
+						$um_labels[ (string) $um_key ] = (string) $um_field['title'];
+					}
+				}
+			}
+			$um_labels['account_status'] = __( 'Account status', 'import-export-by-rockstarlab' );
+		}
 		$acf = [];
 		if ( function_exists( 'acf_get_field_groups' ) ) {
 			foreach ( (array) acf_get_field_groups( [ 'user_form' => 'all' ] ) as $group ) {
@@ -881,9 +900,12 @@ class Export_Controller extends Base_Controller {
 				|| preg_match( '/^(?:closedpostboxes_|metaboxhidden_|meta-box-order_|screen_layout_|manage.*columnshidden|.*_per_page$|elementor_|mcp_adapter_|rsl_ie_|nav_menu_recently_edited$|infinite_scrolling$|wc_last_active$|wc_.*_' . preg_quote( rtrim( $prefix, '_' ), '/' ) . '$)/', $key ) ) {
 				continue;
 			}
+			if ( 0 === strpos( $key, 'um_user_profile_url_slug_' ) ) {
+				continue;
+			}
 			$fields[] = [
 				'name'  => $key,
-				'label' => $key,
+				'label' => isset( $um_labels[ $key ] ) && $um_labels[ $key ] !== $key ? $um_labels[ $key ] . ' (' . $key . ')' : $key,
 			];
 		}
 		return $fields;

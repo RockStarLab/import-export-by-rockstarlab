@@ -178,6 +178,11 @@ class Sync_WP_Recipe_Maker {
 			}
 			$status = in_array( $data['post_status'] ?? '', array( 'publish', 'draft', 'private', 'pending', 'future' ), true ) ? $data['post_status'] : 'publish';
 			unset( $data['id'], $data['post_author'], $data['parent_post_id'] );
+			if ( class_exists( '\WPRM_Recipe_Sanitizer' ) ) {
+				// Ingredient, unit and equipment term IDs came from the sender. WP Recipe Maker's own sanitizer,
+				// the one its editor saves through, links them to this site's terms by name.
+				$data = \WPRM_Recipe_Sanitizer::sanitize( $data );
+			}
 			$local = self::find( $source_id, $site, $r );
 			if ( $local && ! current_user_can( 'edit_post', $local ) ) {
 				$map[ $source_id ] = $local;

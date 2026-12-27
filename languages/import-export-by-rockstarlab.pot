@@ -18988,3 +18988,19 @@ msgstr ""
 #: src/js/modules/export.js:5944
 msgid "Weight to Ship"
 msgstr ""
+
+#: src/js/modules/import.js:6243
+msgid "Review Title"
+msgstr ""
+
+#: app/Controller/Export_Controller.php:875
+msgid "Account status"
+msgstr ""
+
+#: src/js/modules/export.js:5571
+msgid "Cost of Goods"
+msgstr ""
+
+#: src/js/modules/import.js:2845
+msgid "Date (GMT)"
+msgstr ""

@@ -98,6 +98,8 @@ class App {
 		\RockStarLab\ImportExport\Service\Sync_Shortcode_Posts::register();
 		\RockStarLab\ImportExport\Service\Sync_Smart_Slider::register();
 		\RockStarLab\ImportExport\Service\Sync_WP_Go_Maps::register();
+		\RockStarLab\ImportExport\Service\Store_Locator_Fields::register();
+		\RockStarLab\ImportExport\Service\Strong_Testimonials_Fields::register();
 		// Envira Gallery galleries travel with the posts that show them.
 		\RockStarLab\ImportExport\Service\Sync_Envira_Gallery::register();
 		\RockStarLab\ImportExport\Service\Events_Calendar_Fields::register();

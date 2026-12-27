@@ -817,6 +817,8 @@ class Post_Exporter extends Abstract_Exporter {
 			'_regular_price' => 'regular_price',
 			'sale_price'     => 'sale_price',
 			'_sale_price'    => 'sale_price',
+			'date_on_sale_from' => 'date_on_sale_from',
+			'date_on_sale_to'   => 'date_on_sale_to',
 			'stock_quantity' => 'stock_quantity',
 			'_stock'         => 'stock_quantity',
 			'stock_status'   => 'stock_status',
@@ -868,7 +870,10 @@ class Post_Exporter extends Abstract_Exporter {
 				continue;
 			}
 			$value = in_array( $prop, [ 'sku', 'global_unique_id' ], true ) ? $variation->{'get_' . $prop}( 'edit' ) : $variation->{'get_' . $prop}();
-			if ( is_bool( $value ) ) {
+			if ( $value instanceof \WC_DateTime ) {
+				// Sale schedule dates in the site time zone, as on product rows.
+				$value = $value->date( 'Y-m-d H:i:s' );
+			} elseif ( is_bool( $value ) ) {
 				$value = $value ? 'yes' : 'no';
 			} elseif ( null === $value || false === $value ) {
 				$value = '';
@@ -926,7 +931,9 @@ class Post_Exporter extends Abstract_Exporter {
 				}
 				// Edit context for the SKU: an empty variation SKU must not repeat the parent's.
 				$value = in_array( $prop, [ 'sku', 'global_unique_id' ], true ) ? $variation->{'get_' . $prop}( 'edit' ) : $variation->{'get_' . $prop}();
-				if ( is_bool( $value ) ) {
+				if ( $value instanceof \WC_DateTime ) {
+					$value = $value->date( 'Y-m-d H:i:s' );
+				} elseif ( is_bool( $value ) ) {
 					$value = $value ? 'yes' : 'no';
 				} elseif ( null === $value || false === $value ) {
 					$value = '';
@@ -2064,7 +2071,8 @@ class Post_Exporter extends Abstract_Exporter {
 
 			$field = sanitize_text_field( $filter['field'] );
 			if ( taxonomy_exists( $field ) ) {
-				$value = $this->get_product_taxonomy_filter_value( $post->ID, $field );
+				// Terms are typed by name or by slug (as in WP-CLI and the category list): exact conditions match both.
+				$value = $this->get_product_taxonomy_filter_value( $post->ID, $field, in_array( strtolower( (string) $filter['condition'] ), [ 'equals', 'not_equals', 'in', 'not_in' ], true ) );
 			} else {
 				$data  = $this->prepare_post_data( $post, [ $field ] );
 				$value = $data[ $field ] ?? '';
@@ -2128,9 +2136,10 @@ class Post_Exporter extends Abstract_Exporter {
 	 *
 	 * @param int    $product_id Product ID.
 	 * @param string $taxonomy   Taxonomy name.
+	 * @param bool   $with_slugs Add the term slugs, for exact conditions.
 	 * @return string
 	 */
-	protected function get_product_taxonomy_filter_value( $product_id, $taxonomy ) {
+	protected function get_product_taxonomy_filter_value( $product_id, $taxonomy, $with_slugs = false ) {
 		$terms = wp_get_object_terms( $product_id, $taxonomy );
 		if ( is_wp_error( $terms ) || empty( $terms ) ) {
 			return '';
@@ -2139,11 +2148,17 @@ class Post_Exporter extends Abstract_Exporter {
 		$names = [];
 		foreach ( $terms as $term ) {
 			$names[] = $term->name;
+			if ( $with_slugs ) {
+				$names[] = rawurldecode( $term->slug );
+			}
 			if ( is_taxonomy_hierarchical( $taxonomy ) ) {
 				foreach ( get_ancestors( $term->term_id, $taxonomy, 'taxonomy' ) as $ancestor_id ) {
 					$ancestor = get_term( $ancestor_id, $taxonomy );
 					if ( $ancestor && ! is_wp_error( $ancestor ) ) {
 						$names[] = $ancestor->name;
+						if ( $with_slugs ) {
+							$names[] = rawurldecode( $ancestor->slug );
+						}
 					}
 				}
 			}

@@ -19,6 +19,37 @@ class Store_Locator_Fields {
 
 	const POST_TYPE = 'wpsl_stores';
 
+	/** Whether the cache flush is already queued for this request. */
+	private static $flush_queued = false;
+
+	/** Hooks: stores written by Content Sync or an import drop WP Store Locator's cached search results. */
+	public static function register() {
+		add_action( 'rsl_ie_sync_post_received', array( __CLASS__, 'store_saved' ), 10, 1 );
+		add_action( 'rsl_ie_import_item_saved', array( __CLASS__, 'store_saved' ), 10, 1 );
+	}
+
+	/**
+	 * WP Store Locator keeps the first map search for a day and clears it only when a store
+	 * is saved from its own edit screen, so the map would show the old phone or hours.
+	 *
+	 * @param int $post_id Saved post.
+	 */
+	public static function store_saved( $post_id ) {
+		if ( self::$flush_queued || self::POST_TYPE !== get_post_type( (int) $post_id ) || ! function_exists( 'wpsl_flush_store_cache' ) ) {
+			return;
+		}
+		self::$flush_queued = true;
+		add_action( 'shutdown', array( __CLASS__, 'flush' ) );
+	}
+
+	/** Drops WP Store Locator's cached store searches once, after all stores of the request are saved. */
+	public static function flush() {
+		self::$flush_queued = false;
+		if ( function_exists( 'wpsl_flush_store_cache' ) ) {
+			wpsl_flush_store_cache();
+		}
+	}
+
 	/**
 	 * Import target fields for the WP Store Locator post type.
 	 *

@@ -1218,8 +1218,14 @@ const ImportModule = {
 						)
 					).replace( '%s', parseInt( result.zip_media, 10 ) );
 					Utils.showNotice( Utils.escapeHtml( mediaText ), 'info' );
-					jQuery( '.rsl-ie-file-conversion' )
-						.text( mediaText )
+					// After a conversion line (a Magento export in the ZIP) keep both sentences.
+					const $line = jQuery( '.rsl-ie-file-conversion' );
+					const before =
+						result.converted_from && $line.is( ':visible' )
+							? $line.text().trim()
+							: '';
+					$line
+						.text( before ? before + ' ' + mediaText : mediaText )
 						.show();
 				}
 
@@ -2829,6 +2835,17 @@ const ImportModule = {
 						value: 'post_date',
 						label: __( 'Date', 'import-export-by-rockstarlab' ),
 						labelEn: 'Date',
+						type: 'date',
+					},
+					{
+						// A date in UTC (Joomla, Drupal and most exports keep it so): the importer
+						// converts it to the site time, so the post keeps the same moment.
+						value: 'post_date_gmt',
+						label: __(
+							'Date (GMT)',
+							'import-export-by-rockstarlab'
+						),
+						labelEn: 'Date (GMT)',
 						type: 'date',
 					},
 					{
@@ -4664,6 +4681,17 @@ const ImportModule = {
 					label: __( 'Images', 'import-export-by-rockstarlab' ),
 					labelEn: 'Images',
 					options: [
+						// The product export writes the image in "featured_image" (id and URL as JSON):
+						// without this target Auto Map leaves the column out and the products lose their images.
+						{
+							value: 'featured_image',
+							label: __(
+								'Featured Image (Legacy URL)',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Featured Image (Legacy URL)',
+							type: 'string',
+						},
 						{
 							value: 'featured_image_id',
 							label: __(
@@ -6236,6 +6264,15 @@ const ImportModule = {
 								'import-export-by-rockstarlab'
 							),
 							labelEn: 'Content',
+							type: 'string',
+						},
+						{
+							value: 'review_title',
+							label: __(
+								'Review Title',
+								'import-export-by-rockstarlab'
+							),
+							labelEn: 'Review Title',
 							type: 'string',
 						},
 						{
@@ -8976,6 +9013,33 @@ const ImportModule = {
 					}
 				} );
 			}
+			// Site Reviews export (Tools > Export Reviews): "is_verified" is the verified
+			// mark, "verified" and "verified_on" belong to its paid verification add-on
+			// (empty without it), and "score" is not the stars.
+			const cardNames = $allCards
+				.toArray()
+				.map( ( card ) =>
+					String( jQuery( card ).data( 'source-field' ) || '' )
+				);
+			if (
+				cardNames.includes( 'is_verified' ) &&
+				cardNames.includes( 'assigned_posts' )
+			) {
+				$allCards.each( ( i, card ) => {
+					if (
+						[
+							'verified',
+							'verified_on',
+							'verified_requested',
+							'score',
+						].includes(
+							String( jQuery( card ).data( 'source-field' ) )
+						)
+					) {
+						jQuery( card ).addClass( 'rsl-ie-rest-skip' );
+					}
+				} );
+			}
 			// A custom post type import creates the post type chosen on step 1: the
 			// "post_type" column of another plugin's export (tribe_events in a file for
 			// Events Manager) is not mapped by any pass, or the import refused the file.
@@ -9242,6 +9306,84 @@ const ImportModule = {
 						'web site',
 						'url',
 						'store url',
+					],
+				} );
+			}
+			// Strong Testimonials: a sheet of reviews names the client in "Name" and the text in
+			// "Review"; they must not fall to the slug, the author email (a new user for every
+			// row) or a partial match in a private meta key.
+			if (
+				'wpm-testimonial' === jQuery( '#rsl-ie-custom-post-type' ).val()
+			) {
+				addAliases( {
+					post_title: [
+						'title',
+						'headline',
+						'heading',
+						'testimonial title',
+						'summary',
+					],
+					post_content: [
+						'review',
+						'testimonial',
+						'text',
+						'quote',
+						'feedback',
+						'comment',
+						'message',
+						'review text',
+						'body',
+						'content',
+					],
+					meta_client_name: [
+						'name',
+						'full name',
+						'client',
+						'client name',
+						'customer',
+						'customer name',
+						'author',
+						'reviewer',
+						'reviewer name',
+					],
+					meta_email: [
+						'email',
+						'e-mail',
+						'email address',
+						'client email',
+						'customer email',
+					],
+					meta_company_name: [
+						'company',
+						'company name',
+						'business',
+						'organization',
+						'organisation',
+					],
+					meta_company_website: [
+						'website',
+						'web site',
+						'url',
+						'site',
+						'company website',
+						'company url',
+					],
+					meta_star_rating: [
+						'rating',
+						'stars',
+						'star rating',
+						'score',
+					],
+					'taxonomy_wpm-testimonial-category': [
+						'category',
+						'categories',
+						'testimonial category',
+					],
+					post_date: [
+						'date',
+						'review date',
+						'submitted',
+						'created',
 					],
 				} );
 			}
@@ -9613,11 +9755,31 @@ const ImportModule = {
 					} else if (
 						targetFieldValue.includes( sourceFieldLower ) &&
 						sourceFieldLower.length > 2 &&
+						// A whole word of the field name: "Review" is not a part of
+						// "_elementor_..._preview".
+						` ${ targetFieldValue.replace(
+							/[^a-z0-9]+/g,
+							' '
+						) } `.includes(
+							` ${ sourceFieldLower
+								.replace( /[^a-z0-9]+/g, ' ' )
+								.trim() } `
+						) &&
 						// A bare generic word ("Status", "Type") is too vague to
 						// pick a field such as comment_status or product_type.
 						! genericHeaders.includes( sourceFieldLower )
 					) {
 						matchType = 'partial';
+					}
+
+					// A bare "Email" or "Name" column is not the author: the author fields
+					// create a WordPress user for every new address. They take only a
+					// column named after them ("Author Email"), matched above by label.
+					if (
+						'partial' === matchType &&
+						/^(author_|post_author)/.test( targetFieldValue )
+					) {
+						matchType = null;
 					}
 
 					if ( matchType ) {
@@ -13182,6 +13344,13 @@ const ImportModule = {
 					'import-export-by-rockstarlab'
 				),
 				icon: 'dashicons-location',
+			},
+			'wpm-testimonial': {
+				label: __(
+					'⭐ Strong Testimonials',
+					'import-export-by-rockstarlab'
+				),
+				icon: 'dashicons-format-quote',
 			},
 		};
 		// Other plugins (Pods) answer for any post type: the server names the group.

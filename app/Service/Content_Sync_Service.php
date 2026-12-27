@@ -1911,7 +1911,8 @@ class Content_Sync_Service {
 				$unregistered = sprintf(
 					/* translators: %s: post type slug. */
 					__( 'The other site does not have the post type "%s". Register it there the same way as on this site (the same plugin or theme, or the same Custom Post Type UI settings), then push again. Nothing was changed there.', 'import-export-by-rockstarlab' ),
-					sanitize_key( (string) ( $input['post_type'] ?? '' ) )
+					// The list screen sends no post_type: name the type of the posts that were sent.
+					sanitize_key( (string) ( ! empty( $input['post_type'] ) ? $input['post_type'] : get_post_type( (int) ( $post_ids[0] ?? 0 ) ) ) )
 				);
 				$this->fail_content_sync_job( $job_id, $unregistered, true );
 				return new \WP_Error( 'rsl_ie_post_type_unregistered', $unregistered, [ 'status' => 409, 'job_id' => $job_id, 'nothing_sent' => true ] );

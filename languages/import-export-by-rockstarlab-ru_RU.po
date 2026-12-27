@@ -20573,3 +20573,37 @@ msgstr "Отзывы получены. Создано: %1$d, обновлено:
 #, php-format
 msgid "Reviews pushed. Created: %1$d, Updated: %2$d, Failed: %3$d"
 msgstr "Отзывы отправлены. Создано: %1$d, обновлено: %2$d, ошибок: %3$d"
+
+#: src/js/modules/import.js:6243
+msgid "Review Title"
+msgstr "Заголовок отзыва"
+
+#: app/Controller/Export_Controller.php:875
+msgid "Account status"
+msgstr "Статус аккаунта"
+
+#: src/js/modules/export.js:5571
+msgid "Cost of Goods"
+msgstr "Себестоимость"
+
+#: src/js/modules/import.js:2845
+msgid "Date (GMT)"
+msgstr "Дата (GMT)"
+
+#. translators: %s: post slug from the import file.
+#: app/Model/Import/Post_Importer.php
+msgid "%s (not on this site yet)"
+msgstr "%s (на этом сайте пока нет)"
+
+#. translators: %s: term name from the import file.
+#: app/Model/Import/Post_Importer.php
+msgid "%s (new term)"
+msgstr "%s (новый термин)"
+
+#. translators: %d: number of files.
+#: app/Model/Import/Post_Importer.php
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d файл"
+msgstr[1] "%d файла"
+msgstr[2] "%d файлов"

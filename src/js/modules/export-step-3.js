@@ -1872,7 +1872,7 @@ export default class ExportStep3 {
 			item.className = 'rsl-ie-field-item';
 			item.draggable = true;
 			item.dataset.field = 'meta_' + field.name;
-			item.dataset.label = field.name;
+			item.dataset.label = field.label || field.name;
 			item.dataset.type = 'meta';
 			if ( field.hidden ) {
 				// Hidden ("_") fields are offered one by one; "Add all" leaves them out.
@@ -1884,7 +1884,9 @@ export default class ExportStep3 {
 				<span class="rsl-ie-field-icon dashicons dashicons-${
 					field.hidden ? 'hidden' : 'admin-generic'
 				}"></span>
-				<span class="rsl-ie-field-label">${ this.escapeHtml( field.name ) }</span>
+				<span class="rsl-ie-field-label">${ this.escapeHtml(
+					field.label || field.name
+				) }</span>
 				<span class="rsl-ie-field-type">meta</span>
 			`;
 

@@ -27,6 +27,11 @@ class Export_Field_Check {
 	 * @return string[] Unknown names; empty when all are known or the schema cannot be read.
 	 */
 	public static function unknown( $ns, $type, array $fields, array $options = [] ) {
+		if ( 'form_entries' === $type ) {
+			// The columns of form entries are the fields of the chosen form, named by their labels.
+			$columns = ( new Form_Entries_Service() )->fields( (string) ( $options['form_source'] ?? '' ), (int) ( $options['form_id'] ?? 0 ) );
+			return is_array( $columns ) ? array_values( array_diff( array_map( 'strval', $fields ), array_map( 'strval', array_keys( $columns ) ) ) ) : [];
+		}
 		if ( ! function_exists( 'wp_get_ability' ) ) {
 			return [];
 		}
@@ -74,8 +79,9 @@ class Export_Field_Check {
 		$unknown = [];
 		foreach ( $fields as $field ) {
 			$field = (string) $field;
-			// Columns of field plugins (metabox_<field>) are checked by their provider.
-			if ( in_array( $field, $known, true ) || preg_match( '/^(meta_|taxonomy_|_|acf_|attribute)/', $field ) ) {
+			// Columns of field plugins (metabox_<field>) are checked by their provider. custom_<name> is a column of
+			// the Fields step with a fixed value (custom_values), allowed for every type as in the admin export.
+			if ( in_array( $field, $known, true ) || preg_match( '/^(meta_|taxonomy_|_|acf_|attribute|custom_.)/', $field ) ) {
 				continue;
 			}
 			$resolved = Field_Providers::resolve_column( $field, 'post' );

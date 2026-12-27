@@ -636,6 +636,9 @@ class Cli_Helper {
 	 */
 	public static function check_fields( $ns, $type, array $fields, array $options = [] ) {
 		$unknown = \RockStarLab\ImportExport\Service\Export_Field_Check::unknown( $ns, $type, $fields, $options );
+		if ( $unknown && 'form_entries' === $type ) {
+			WP_CLI::error( sprintf( 'Unknown fields for this form: %1$s. See its columns with: wp rsl-ie ability form-entry-fields \'{"form_source":"%2$s","form_id":%3$d}\'', implode( ', ', $unknown ), (string) ( $options['form_source'] ?? '' ), (int) ( $options['form_id'] ?? 0 ) ) );
+		}
 		if ( $unknown ) {
 			WP_CLI::error( sprintf( 'Unknown fields for "%1$s": %2$s. See the valid fields with: wp rsl-ie ability %3$sget-content-schema \'{"content_type":"%1$s"}\'', $type, implode( ', ', $unknown ), $ns ) );
 		}
