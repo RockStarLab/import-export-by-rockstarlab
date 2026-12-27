@@ -419,6 +419,17 @@ class Media_Folder_Service {
 			}
 		}
 		unset( $item );
+		// Name the file in each error, so the screen and agents can tell which file failed.
+		$named = [];
+		foreach ( $result['items'] as $item ) {
+			$why = 'failed' === ( $item['action'] ?? '' ) ? ( $item['reason'] ?? '' ) : ( $item['warning'] ?? '' );
+			if ( '' !== $why && '' !== $item['file'] ) {
+				$named[] = $item['file'] . ': ' . $this->message( $code( $why ) );
+			}
+		}
+		if ( $named ) {
+			$result['errors'] = array_slice( $named, -20 );
+		}
 		return [
 			'job_id'             => (int) $job->id,
 			'status'             => $job->status,

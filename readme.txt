@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.35
+Stable tag: 2.3.36
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -208,6 +208,29 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 
 == Changelog ==
 
+= 2.3.36 =
+* New: Export > WooCommerce Customers has a Custom Field (Meta) filter, like Users.
+* New: Product export offers Cost of Goods, Sale Price Start Date and Sale Price End Date as columns and filters.
+* New: WP-CLI and abilities accept your own custom_<name> columns in fields, like the export screen.
+* Improved: Site Reviews exports import into WooCommerce product reviews without manual mapping.
+* Improved: Strong Testimonials import maps client name, email, company, website and rating fields.
+* Improved: Ultimate Member profile fields show their labels in the user export.
+* Improved: Media Sync names the file in each error.
+* Fix: Product export category filter finds categories by slug as well as by name.
+* Fix: The WooCommerce Products import wizard maps the featured_image column of the plugin's own product export.
+* Fix: Images in a ZIP are found by the end of their path (Magento exports).
+* Fix: Form entries CSV keeps phone numbers that start with + or - without an apostrophe.
+* Fix: WP-CLI form entries export accepts the form's own column names in --fields.
+* Fix: Auto Map no longer puts bare Email and Name columns into the post author fields.
+* Fix: Content Sync of WP Recipe Maker recipes links ingredients, units and equipment by name.
+* Fix: WP Store Locator map shows new store details right after a sync or import.
+* Fix: Content Sync message names the post type when the other site does not have it.
+* New: Posts and Pages import has a Date (GMT) target, so post_date_gmt columns no longer shift post times by the time zone.
+* Improved: Dry run of a post import shows ACF Relationship, Post Object, Page Link, Taxonomy, User and Repeater values as titles and logins.
+* Improved: Auto Map matches FAQ columns (Question, Answer) and the Email Address column of Mailchimp, MailerLite and Brevo exports.
+* Fix: Relative export dates such as "first day of last month" now cover the whole day, so a monthly report run in the evening keeps the records of the first and last day.
+* Fix: Jobs Log Download no longer serves an older file when a job reuses the ID of a deleted job.
+
 = 2.3.35 =
 * New: Content Sync carries Contact Form 7 forms with the pages that show them, so the shortcode keeps working on the other site.
 * New: Pulling comments or reviews with Map to post empty sends each one to the post or product with the same title, several products at once.
@@ -263,12 +286,5 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 * Fix: Media Sync finds duplicates by the exact file name and gives files a title without the extension
 * Fix: exports filtered by a category with a non-Latin name, and readable file names in the Markdown export of non-Latin titles
 * Improved: new PRO icon, Russian and Ukrainian translations
-
-= 2.3.31 =
-* New: WooCommerce product export has a "GTIN, UPC, EAN, or ISBN" column and filter for products and variations
-* Fix: ACF date fields of users, customers, terms, comments, media and products import in the format of the field, so 04/09/2023 stays 4 September when the day comes first
-* Fix: ACF choice fields of the same content accept labels, and true/false fields accept Yes and No
-* Fix: an ACF user field that returns a user array exports the right person
-* Improved: Russian and Ukrainian translations
 
 Older versions: see changelog.txt in the plugin folder.

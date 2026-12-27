@@ -3545,8 +3545,17 @@ const ExportModule = {
 				);
 			}
 
-			// For date fields, exclude is_empty and is_not_empty (dates typically always have values)
-			if ( fieldType === 'date' ) {
+			// For date fields, exclude is_empty and is_not_empty (dates typically always have values).
+			// Sale schedule dates and the last sale date are often empty, and empty is what people filter for.
+			const optionalDates = [
+				'date_on_sale_from',
+				'date_on_sale_to',
+				'last_sale_date',
+			];
+			if (
+				fieldType === 'date' &&
+				! optionalDates.includes( fieldName )
+			) {
 				return (
 					condition.value !== 'is_empty' &&
 					condition.value !== 'is_not_empty'
@@ -5187,6 +5196,22 @@ const ExportModule = {
 							type: 'number',
 						},
 						{
+							value: 'date_on_sale_from',
+							label: __(
+								'Sale Price Start Date',
+								'import-export-by-rockstarlab'
+							),
+							type: 'date',
+						},
+						{
+							value: 'date_on_sale_to',
+							label: __(
+								'Sale Price End Date',
+								'import-export-by-rockstarlab'
+							),
+							type: 'date',
+						},
+						{
 							value: 'price',
 							label: __(
 								'Current Price (lowest for variable products)',
@@ -5539,6 +5564,14 @@ const ExportModule = {
 							value: 'days_without_sale',
 							label: __(
 								'Days Without a Sale',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
+							value: 'cogs_value',
+							label: __(
+								'Cost of Goods',
 								'import-export-by-rockstarlab'
 							),
 							type: 'number',
@@ -6946,6 +6979,16 @@ const ExportModule = {
 								'import-export-by-rockstarlab'
 							),
 							type: 'json',
+						},
+					],
+				},
+				{
+					label: window.rslIeData.i18n.fieldGroupCustomFilters,
+					options: [
+						{
+							value: '_custom_field',
+							label: window.rslIeData.i18n.fieldCustomFieldMeta,
+							type: 'custom_field',
 						},
 					],
 				},

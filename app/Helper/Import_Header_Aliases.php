@@ -48,12 +48,12 @@ class Import_Header_Aliases {
 	public static function headers() {
 		$headers = [
 			// "Event name", "Название"...: event spreadsheets (Events Manager, T-098).
-			'post_title'             => [ 'name', 'title', 'product name', 'product title', 'post title', 'page title', 'title.rendered', 'g:title', 'event name', 'event title', 'название', 'название события', 'назва', 'назва події' ],
+			'post_title'             => [ 'name', 'title', 'product name', 'product title', 'post title', 'page title', 'title.rendered', 'g:title', 'event name', 'event title', 'название', 'название события', 'назва', 'назва події', 'question', 'faq question', 'вопрос', 'питання' ],
 			// "wp:.." columns come from WordPress export (WXR) files.
 			'post_name'              => [ 'slug', 'handle', 'wp:post_name', 'permalink' ],
 			'file_url'               => [ 'wp:attachment_url' ],
 			// "html" is the column of Ghost exports, "text" of Tilda feeds.
-			'post_content'           => [ 'body (html)', 'body', 'content', 'html', 'text', 'content:encoded', 'content.rendered', 'g:description', 'description' ],
+			'post_content'           => [ 'body (html)', 'body', 'content', 'html', 'text', 'content:encoded', 'content.rendered', 'g:description', 'description', 'answer', 'faq answer', 'ответ', 'відповідь' ],
 			'post_date'              => [ 'date', 'published_at', 'published at', 'publish date', 'publishedat', 'wp:post_date' ],
 			'post_date_gmt'          => [ 'wp:post_date_gmt' ],
 			'comment_status'         => [ 'wp:comment_status', __( 'allow customer reviews?', 'import-export-by-rockstarlab' ), 'allow customer reviews?', 'enable reviews' ],
@@ -69,9 +69,9 @@ class Import_Header_Aliases {
 			'product_url'            => [ 'external url', 'product url' ],
 			'button_text'            => [ 'button text' ],
 			'featured_image_url'     => [ 'photo', 'feature_image', 'feature image', 'image src', 'image url', 'featured image', 'featured image url', 'image.url', 'thumbnail.url', 'image_link' ],
-			'featured_image_alt'     => [ 'image alt text', 'image alt', 'image.alt', 'thumbnail.alt' ],
-			'featured_image_title'   => [ 'image title' ],
-			'featured_image_caption' => [ 'image caption' ],
+			'featured_image_alt'     => [ 'featured image alt text', 'featured image alt', 'image alt text', 'image alt', 'image.alt', 'thumbnail.alt' ],
+			'featured_image_title'   => [ 'featured image title', 'image title' ],
+			'featured_image_caption' => [ 'featured image caption', 'image caption' ],
 			'author_name'            => [ 'author.name', 'author.display_name' ],
 			'author_email'           => [ 'author.email' ],
 			'post_author'            => [ 'author id' ],
@@ -125,8 +125,9 @@ class Import_Header_Aliases {
 			'customer_user_agent'    => [ 'checkout browser agent' ],
 			'customer_note'          => [ 'customer message' ],
 			// Customers: WebToffee user columns, Store Exporter "Customer billing address: ..." columns.
-			'email'                  => [ 'e-mail', 'user_email' ],
-			'user_email'             => [ 'e-mail' ],
+			// "Email Address": contact exports of email tools (Mailchimp, MailerLite, Brevo).
+			'email'                  => [ 'e-mail', 'user_email', 'email address' ],
+			'user_email'             => [ 'e-mail', 'email address' ],
 			'username'               => [ 'user_login' ],
 			'user_login'             => [ 'username' ],
 			'role'                   => [ 'user role' ],
@@ -390,20 +391,21 @@ class Import_Header_Aliases {
 			'product_sku'          => [ 'product sku', 'sku', 'variant sku' ],
 			'product_slug'         => [ 'product handle', 'product_handle', 'handle', 'product slug', 'slug' ],
 			'product_title'        => [ 'product name', 'product title', 'product', 'товар' ],
-			'product_id'           => [ 'product id', 'product_id' ],
+			'product_id'           => [ 'product id', 'product_id', 'assigned_posts', 'assigned posts' ],
 			'comment_author'       => [ 'reviewer name', 'reviewer', 'author', 'author name', 'name', 'customer name', 'display name', 'reviewer_name', 'reviewer display name', 'автор', 'имя', "ім'я" ],
 			'comment_author_email' => [ 'reviewer email', 'reviewer_email', 'email', 'author email', 'customer email' ],
+			'review_title'         => [ 'title', 'review title', 'review_title', 'review headline', 'headline', 'subject', 'заголовок', 'заголовок отзыва', 'заголовок відгуку' ],
 			'comment_content'      => [ 'review', 'review text', 'review body', 'review content', 'body', 'content', 'comment', 'comment content', 'message', 'отзыв', 'комментарий', 'текст', 'відгук', 'коментар' ],
 			'comment_date'         => [ 'review date', 'review_date', 'review creation date', 'date', 'created at', 'created_at', 'submitted at', 'date created', 'comment date', 'comment created at', 'дата' ],
 			'rating'               => [ 'rating', 'stars', 'score', 'star rating', 'review score', 'оценка', 'рейтинг', 'оцінка' ],
-			'verified'             => [ 'verified', 'verified buyer', 'verified purchase', 'verified_purchase', 'verified owner' ],
-			'comment_approved'     => [ 'status', 'approved', 'published', 'review status', 'статус' ],
+			'verified'             => [ 'verified', 'is_verified', 'is verified', 'verified buyer', 'verified purchase', 'verified_purchase', 'verified owner' ],
+			'comment_approved'     => [ 'status', 'approved', 'is_approved', 'is approved', 'published', 'review status', 'статус' ],
 			'comment_parent'       => [ 'reply to', 'parent', 'parent id', 'parent review id', 'in reply to', 'source_comment_parent_id' ],
-			'comment_author_IP'    => [ 'ip', 'ip address' ],
+			'comment_author_IP'    => [ 'ip', 'ip address', 'ip_address' ],
 			// Review apps keep the shop's answer in the row of the review (Loox: reply, replied_at; Yotpo: Comment
 			// Content, Comment Date, Comment Public). The "comment" names go to the review first: a file without
 			// another text column means the review by them.
-			'reply_content'        => [ 'reply', 'store reply', 'shop reply', 'reply text', 'reply content', 'merchant reply', 'owner reply', 'reply_content', 'comment content', 'ответ', 'ответ магазина', 'відповідь', 'відповідь магазину' ],
+			'reply_content'        => [ 'reply', 'store reply', 'shop reply', 'reply text', 'reply content', 'merchant reply', 'owner reply', 'reply_content', 'response', 'owner response', 'store response', 'comment content', 'ответ', 'ответ магазина', 'відповідь', 'відповідь магазину' ],
 			'reply_date'           => [ 'replied_at', 'replied at', 'reply date', 'reply_date', 'comment date', 'comment created at', 'дата ответа', 'дата відповіді' ],
 			'reply_author'         => [ 'reply author', 'reply_author', 'replied by' ],
 			'reply_approved'       => [ 'comment public', 'reply public', 'reply status' ],
@@ -419,7 +421,7 @@ class Import_Header_Aliases {
 	public static function comment_headers() {
 		$out = [];
 		foreach ( self::review_headers() as $target => $names ) {
-			if ( 0 !== strpos( $target, 'product_' ) && 0 !== strpos( $target, 'reply_' ) && ! in_array( $target, [ 'rating', 'verified', 'source_comment_id' ], true ) ) {
+			if ( 0 !== strpos( $target, 'product_' ) && 0 !== strpos( $target, 'reply_' ) && ! in_array( $target, [ 'rating', 'verified', 'source_comment_id', 'review_title' ], true ) ) {
 				$out[ $target ] = $names;
 			}
 		}
@@ -560,6 +562,11 @@ class Import_Header_Aliases {
 	 * @return string[] Normalized names to leave unmapped.
 	 */
 	public static function rest_skip( array $columns ) {
+		// Site Reviews export: is_verified is the verified mark; verified, verified_on (its paid
+		// verification add-on, empty without it) and score are not mapped.
+		if ( in_array( 'is_verified', $columns, true ) && in_array( 'assigned_posts', $columns, true ) ) {
+			return array_values( array_intersect( $columns, [ 'verified', 'verified_on', 'verified_requested', 'score' ] ) );
+		}
 		if ( ! in_array( 'title.rendered', $columns, true ) ) {
 			return [];
 		}

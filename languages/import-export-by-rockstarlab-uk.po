@@ -20572,3 +20572,37 @@ msgstr "Відгуки отримано. Створено: %1$d, оновлен�
 #, php-format
 msgid "Reviews pushed. Created: %1$d, Updated: %2$d, Failed: %3$d"
 msgstr "Відгуки надіслано. Створено: %1$d, оновлено: %2$d, помилок: %3$d"
+
+#: src/js/modules/import.js:6243
+msgid "Review Title"
+msgstr "Заголовок відгуку"
+
+#: app/Controller/Export_Controller.php:875
+msgid "Account status"
+msgstr "Статус облікового запису"
+
+#: src/js/modules/export.js:5571
+msgid "Cost of Goods"
+msgstr "Собівартість"
+
+#: src/js/modules/import.js:2845
+msgid "Date (GMT)"
+msgstr "Дата (GMT)"
+
+#. translators: %s: post slug from the import file.
+#: app/Model/Import/Post_Importer.php
+msgid "%s (not on this site yet)"
+msgstr "%s (на цьому сайті поки немає)"
+
+#. translators: %s: term name from the import file.
+#: app/Model/Import/Post_Importer.php
+msgid "%s (new term)"
+msgstr "%s (новий термін)"
+
+#. translators: %d: number of files.
+#: app/Model/Import/Post_Importer.php
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d файл"
+msgstr[1] "%d файли"
+msgstr[2] "%d файлів"

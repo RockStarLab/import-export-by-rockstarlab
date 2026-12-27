@@ -763,6 +763,8 @@ class Trigger_Service {
 		$object = post_type_exists( $type ) ? get_post_type_object( $type ) : null;
 		$names  = [
 			'urls'              => __( 'All Site URLs', 'import-export-by-rockstarlab' ),
+			'links'             => __( 'Links in Content', 'import-export-by-rockstarlab' ),
+			'form_entries'      => __( 'Form Entries', 'import-export-by-rockstarlab' ),
 			'taxonomy'          => __( 'Taxonomy Terms', 'import-export-by-rockstarlab' ),
 			'comment'           => __( 'Comments', 'import-export-by-rockstarlab' ),
 			'user'              => __( 'Users', 'import-export-by-rockstarlab' ),

@@ -80,7 +80,8 @@ class Zip_Media {
 
 	/**
 	 * Index the images of the archive by full path, path below the top
-	 * folder and file name (when the file name is unique).
+	 * folder, and every shorter tail of the path down to the file name
+	 * (each tail only when one image has it).
 	 *
 	 * @param \ZipArchive $zip Open archive.
 	 */
@@ -102,12 +103,17 @@ class Zip_Media {
 			if ( isset( $parts[1] ) && ! isset( $this->names[ strtolower( $parts[1] ) ] ) ) {
 				$this->names[ strtolower( $parts[1] ) ] = $name;
 			}
-			$file            = strtolower( basename( $name ) );
-			$base[ $file ][] = $name;
+			// Every tail of the path (o/cup.jpg, cup.jpg), so a cell that names the file
+			// below another folder still finds it: Magento writes /h/o/cup.jpg for
+			// pub/media/catalog/product/h/o/cup.jpg.
+			$segments = explode( '/', strtolower( $name ) );
+			for ( $s = 1, $n = count( $segments ); $s < $n; ++$s ) {
+				$base[ implode( '/', array_slice( $segments, $s ) ) ][] = $name;
+			}
 		}
-		foreach ( $base as $file => $list ) {
-			if ( 1 === count( $list ) && ! isset( $this->names[ $file ] ) ) {
-				$this->names[ $file ] = $list[0];
+		foreach ( $base as $tail => $list ) {
+			if ( 1 === count( $list ) && ! isset( $this->names[ $tail ] ) ) {
+				$this->names[ $tail ] = $list[0];
 			}
 		}
 	}

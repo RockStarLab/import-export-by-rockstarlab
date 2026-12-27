@@ -117,6 +117,13 @@ class Relative_Date {
 		if ( ! $date instanceof \DateTimeImmutable ) {
 			return self::error( $expression );
 		}
+		// "first day of last month" names a calendar day, but PHP keeps the current time of day, so a
+		// monthly export started at 21:00 would lose everything from the 1st before 21:00 (and from the
+		// last day after it). Without a time in the words such a day is the whole day, as with "midnight".
+		$relative = isset( $parsed['relative'] ) && is_array( $parsed['relative'] ) ? $parsed['relative'] : [];
+		if ( false === $parsed['hour'] && ( ! empty( $relative['first_day_of_month'] ) || ! empty( $relative['last_day_of_month'] ) ) ) {
+			$date = $date->setTime( 0, 0, 0 );
+		}
 		return '00:00:00' === $date->format( 'H:i:s' ) ? $date->format( 'Y-m-d' ) : $date->format( 'Y-m-d H:i:s' );
 	}
 

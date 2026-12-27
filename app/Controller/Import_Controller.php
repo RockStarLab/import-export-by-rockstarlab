@@ -417,7 +417,8 @@ class Import_Controller extends Base_Controller {
 
 	/**
 	 * Plugin columns for an import of a custom post type: The Events Calendar
-	 * (dates, venue and organizer) and WP Store Locator (address and contact).
+	 * (dates, venue and organizer), WP Store Locator (address and contact) and
+	 * Strong Testimonials (client name, company, website, rating, category).
 	 */
 	public function get_events_calendar_fields() {
 		$verification = $this->verify_request();
@@ -430,6 +431,7 @@ class Import_Controller extends Base_Controller {
 				'fields' => array_merge(
 					\RockStarLab\ImportExport\Service\Events_Calendar_Fields::import_fields( $post_type ),
 					\RockStarLab\ImportExport\Service\Store_Locator_Fields::import_fields( $post_type ),
+					\RockStarLab\ImportExport\Service\Strong_Testimonials_Fields::import_fields( $post_type ),
 					\RockStarLab\ImportExport\Service\Pods_Fields::import_fields( $post_type )
 				),
 				'group'  => \RockStarLab\ImportExport\Service\Pods_Fields::import_fields( $post_type ) ? 'Pods' : '',

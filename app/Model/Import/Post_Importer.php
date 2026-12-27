@@ -241,6 +241,209 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	}
 
 	/**
+	 * ACF field definition for a meta key, with its sub fields, for the dry run labels.
+	 *
+	 * @param string $key Field name.
+	 * @return array|null
+	 */
+	private function dry_run_acf_field( string $key ): ?array {
+		$field = function_exists( 'acf_get_field' ) ? acf_get_field( $key ) : null;
+		if ( ! is_array( $field ) || empty( $field['type'] ) ) {
+			$field = $this->acf_runtime_find_field_by_name( $key ) ?? $this->acf_db_find_field_by_name( $key );
+		}
+		if ( ! is_array( $field ) || empty( $field['type'] ) ) {
+			return null;
+		}
+		if ( 'repeater' === $field['type'] && empty( $field['sub_fields'] ) && function_exists( 'acf_get_fields' ) ) {
+			$field['sub_fields'] = (array) acf_get_fields( $field );
+		}
+		return $field;
+	}
+
+	/**
+	 * Values of an ACF reference field as a flat list (serialized array, JSON list, one ID or a list).
+	 *
+	 * @param mixed $value Stored or cell value.
+	 * @return string[]
+	 */
+	private function dry_run_acf_list( $value ): array {
+		if ( is_string( $value ) ) {
+			$unserialized = maybe_unserialize( $value );
+			if ( is_array( $unserialized ) ) {
+				$value = $unserialized;
+			} elseif ( '' !== trim( $value ) && '[' === ltrim( $value )[0] ) {
+				$decoded = json_decode( $value, true );
+				$value   = is_array( $decoded ) ? $decoded : $value;
+			}
+		}
+		$list = [];
+		foreach ( (array) $value as $item ) {
+			if ( is_scalar( $item ) && '' !== trim( (string) $item ) ) {
+				$list[] = trim( (string) $item );
+			}
+		}
+		return $list;
+	}
+
+	/**
+	 * Title of a post for the dry run, or #ID when it is gone.
+	 *
+	 * @param int $id Post ID.
+	 * @return string
+	 */
+	private function dry_run_post_label( int $id ): string {
+		$post = $id > 0 ? get_post( $id ) : null;
+		if ( ! $post ) {
+			return '#' . $id;
+		}
+		$title = get_the_title( $post );
+		return '' !== $title ? html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ) : '#' . $id;
+	}
+
+	/**
+	 * What an ACF field holds now, as the posts, terms and users it points to.
+	 *
+	 * @param int    $post_id Existing post.
+	 * @param string $key     Meta key.
+	 * @param mixed  $old     Stored value.
+	 * @param array  $field   ACF field.
+	 * @return string
+	 */
+	private function dry_run_acf_old_label( int $post_id, string $key, $old, array $field ): string {
+		$out = [];
+		switch ( $field['type'] ) {
+			case 'relationship':
+			case 'post_object':
+			case 'page_link':
+				foreach ( $this->dry_run_acf_list( $old ) as $item ) {
+					$out[] = is_numeric( $item ) ? $this->dry_run_post_label( (int) $item ) : $item;
+				}
+				return implode( ', ', $out );
+			case 'taxonomy':
+				foreach ( $this->dry_run_acf_list( $old ) as $item ) {
+					$term  = get_term( (int) $item );
+					$out[] = $term && ! is_wp_error( $term ) ? $term->name : '#' . $item;
+				}
+				return implode( ', ', $out );
+			case 'user':
+				foreach ( $this->dry_run_acf_list( $old ) as $item ) {
+					$user  = get_userdata( (int) $item );
+					$out[] = $user ? $user->user_login : '#' . $item;
+				}
+				return implode( ', ', $out );
+			case 'repeater':
+				$count = is_numeric( $old ) ? (int) $old : 0;
+				for ( $i = 0; $i < $count && $post_id; $i++ ) {
+					$parts = [];
+					foreach ( (array) ( $field['sub_fields'] ?? [] ) as $sub ) {
+						$sub_key = $key . '_' . $i . '_' . ( $sub['name'] ?? '' );
+						$parts[] = ( $sub['label'] ?? $sub['name'] ) . ': ' . $this->dry_run_acf_old_label( $post_id, $sub_key, get_post_meta( $post_id, $sub_key, true ), $sub );
+					}
+					$out[] = implode( '; ', $parts );
+				}
+				return implode( ' | ', $out );
+		}
+		return is_scalar( $old ) ? (string) $old : (string) wp_json_encode( $old );
+	}
+
+	/**
+	 * What an ACF cell from an export file would point to on this site, without writing anything.
+	 * Null when the cell is not in the export's JSON form, so it is shown as it is.
+	 *
+	 * @param mixed $value Cell value.
+	 * @param array $field ACF field.
+	 * @return string|null
+	 */
+	private function dry_run_acf_new_label( $value, array $field ): ?string {
+		if ( is_string( $value ) ) {
+			$trimmed = ltrim( $value );
+			if ( '' === $trimmed || ! in_array( $trimmed[0], [ '{', '[' ], true ) ) {
+				return null;
+			}
+			$value = json_decode( $trimmed, true );
+		}
+		if ( ! is_array( $value ) ) {
+			return null;
+		}
+		if ( isset( $value['acf_type'] ) ) {
+			return $this->dry_run_acf_portable_label( $value );
+		}
+		if ( 'repeater' !== $field['type'] || ! wp_is_numeric_array( $value ) ) {
+			return null;
+		}
+		$rows = [];
+		foreach ( $value as $row ) {
+			$parts = [];
+			foreach ( (array) ( $field['sub_fields'] ?? [] ) as $sub ) {
+				$cell    = is_array( $row ) ? ( $row[ $sub['name'] ?? '' ] ?? '' ) : '';
+				$label   = is_array( $cell ) && isset( $cell['acf_type'] ) ? $this->dry_run_acf_portable_label( $cell ) : null;
+				$parts[] = ( $sub['label'] ?? $sub['name'] ) . ': ' . ( null !== $label ? $label : ( is_scalar( $cell ) ? (string) $cell : (string) wp_json_encode( $cell ) ) );
+			}
+			$rows[] = implode( '; ', $parts );
+		}
+		return implode( ' | ', $rows );
+	}
+
+	/**
+	 * Labels for the export's typed ACF JSON: posts by slug, terms, users by login, files.
+	 *
+	 * @param array $value Decoded {"acf_type":...} cell.
+	 * @return string|null
+	 */
+	private function dry_run_acf_portable_label( array $value ): ?string {
+		$out = [];
+		switch ( (string) $value['acf_type'] ) {
+			case 'relation':
+				foreach ( (array) ( $value['values'] ?? [] ) as $raw ) {
+					$raw = trim( (string) $raw );
+					if ( '' === $raw ) {
+						continue;
+					}
+					if ( Content_Sync_Media::is_valid_url( $raw ) ) {
+						$out[] = $raw;
+						continue;
+					}
+					$found = get_posts( [ 'name' => sanitize_title( $raw ), 'post_type' => 'any', 'post_status' => 'any', 'posts_per_page' => 1, 'fields' => 'ids', 'tribe_suppress_query_filters' => true ] );
+					/* translators: %s: post slug from the import file. */
+					$out[] = $found ? $this->dry_run_post_label( (int) $found[0] ) : sprintf( __( '%s (not on this site yet)', 'import-export-by-rockstarlab' ), $raw );
+				}
+				return implode( ', ', $out );
+			case 'taxonomy':
+				foreach ( (array) ( $value['values'] ?? [] ) as $entry ) {
+					$name     = is_array( $entry ) ? trim( (string) ( $entry['name'] ?? '' ) ) : trim( (string) $entry );
+					$slug     = is_array( $entry ) ? sanitize_title( (string) ( $entry['slug'] ?? '' ) ) : '';
+					$taxonomy = is_array( $entry ) && ! empty( $entry['taxonomy'] ) ? (string) $entry['taxonomy'] : (string) ( $value['taxonomy'] ?? '' );
+					$term     = $taxonomy && $slug ? get_term_by( 'slug', $slug, $taxonomy ) : false;
+					if ( ! $term && $taxonomy && '' !== $name ) {
+						$term = get_term_by( 'name', $name, $taxonomy );
+					}
+					/* translators: %s: term name from the import file. */
+					$out[] = $term ? $term->name : sprintf( __( '%s (new term)', 'import-export-by-rockstarlab' ), '' !== $name ? $name : $slug );
+				}
+				return implode( ', ', $out );
+			case 'user':
+				foreach ( (array) ( $value['values'] ?? [] ) as $login ) {
+					$login = trim( (string) $login );
+					if ( '' === $login ) {
+						continue;
+					}
+					$user = get_user_by( 'login', $login );
+					if ( ! $user && false !== strpos( $login, '@' ) ) {
+						$user = get_user_by( 'email', $login );
+					}
+					/* translators: %s: user login from the import file. */
+					$out[] = $user ? $user->user_login : sprintf( __( '%s (new user)', 'import-export-by-rockstarlab' ), $login );
+				}
+				return implode( ', ', $out );
+			case 'gallery':
+				$count = count( (array) ( $value['values'] ?? [] ) );
+				/* translators: %d: number of files. */
+				return sprintf( _n( '%d file', '%d files', $count, 'import-export-by-rockstarlab' ), $count );
+		}
+		return null;
+	}
+
+	/**
 	 * Record what a row would change: each mapped field with its current and new value.
 	 *
 	 * @param string        $action    created or updated.
@@ -285,6 +488,15 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				$this->log_warning( sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $this->current_row, $problem['message'] ) );
 				$fields[] = $this->dry_run_field( 'meta:' . $key, $old, $problem['message'], true );
 				continue;
+			}
+			if ( isset( $item['_acf_field_names'][ $key ] ) ) {
+				$acf_field = $this->dry_run_acf_field( $key );
+				$new_label = $acf_field ? $this->dry_run_acf_new_label( $value, $acf_field ) : null;
+				if ( null !== $new_label ) {
+					$old_label = null === $old ? null : $this->dry_run_acf_old_label( $before ? (int) $before->ID : 0, $key, $old, $acf_field );
+					$fields[]  = $this->dry_run_field( 'meta:' . $key, $old_label, $new_label, null === $old_label || $old_label !== $new_label );
+					continue;
+				}
 			}
 			$fields[] = $this->dry_run_field( 'meta:' . $key, $old, $value );
 		}

@@ -149,7 +149,9 @@ class Form_Entry_Exporter extends Abstract_Exporter {
 		}
 		if ( is_array( $item ) && ! empty( $this->options['csv_safe'] ) ) {
 			foreach ( $item as $key => $value ) {
-				if ( is_string( $value ) && '' !== $value && in_array( $value[0], [ '=', '+', '-', '@', "\t", "\r" ], true ) ) {
+				// A phone number or a plain number that starts with + or - is no formula: keep it as typed.
+				if ( is_string( $value ) && '' !== $value && in_array( $value[0], [ '=', '+', '-', '@', "\t", "\r" ], true )
+					&& ! ( in_array( $value[0], [ '+', '-' ], true ) && preg_match( '/^[+-][\d\s().\-\/]*$/', $value ) ) ) {
 					$item[ $key ] = "'" . $value;
 				}
 			}

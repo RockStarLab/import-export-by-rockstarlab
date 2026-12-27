@@ -1532,11 +1532,14 @@ class File_Service {
 			$id,
 			function () use ( $id, $job ) {
 				$record = File_Store::get( $id );
-				if ( ! is_wp_error( $record ) && 'ready' === $record['status'] ) {
+				$source = realpath( (string) $job->file_path );
+				// A ready record counts only if it holds this job's file: one left by an earlier
+				// job with the same ID (deleted job, reused AUTO_INCREMENT) would serve the wrong file.
+				$stale = ! is_wp_error( $record ) && $source && is_file( $source ) && sanitize_file_name( basename( $source ) ) !== (string) ( $record['file_name'] ?? '' );
+				if ( ! is_wp_error( $record ) && 'ready' === $record['status'] && ! $stale ) {
 					$record = $this->resolve( $id, 'export' );
 					return is_wp_error( $record ) ? $record : $this->describe( $record );
 				}
-				$source  = realpath( (string) $job->file_path );
 				$uploads = wp_upload_dir();
 				$legacy  = realpath( $uploads['basedir'] . '/import-export-by-rockstarlab-files' );
 				$root    = File_Store::root();
