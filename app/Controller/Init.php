@@ -554,6 +554,8 @@ class Init {
 					'importFailed'                      => __( 'Import failed', 'import-export-by-rockstarlab' ),
 					/* translators: 1: HTTP status and message, such as "504 Gateway Timeout", 2: seconds, 3: attempt number, 4: number of attempts. */
 					'importBatchRetry'                  => __( 'The server did not answer in time (%1$s). The import continues where it stopped: trying again in %2$d seconds, attempt %3$d of %4$d.', 'import-export-by-rockstarlab' ),
+					/* translators: %s: HTTP status or connection error, for example "504 Gateway Timeout" */
+					'importBatchWaiting'                => __( 'The server stopped answering this page (%s), but the import keeps running there. This page checks the job every 15 seconds and shows the result when it finishes. You can also close the page and follow the job in Jobs.', 'import-export-by-rockstarlab' ),
 					'importBatchGaveUp'                 => __( 'The server did not answer after several attempts. The import may still finish in the background: check it in Jobs and click Continue there if it stopped.', 'import-export-by-rockstarlab' ),
 					'configErrorRslIeData'              => __( 'Configuration error: rslIeData not found', 'import-export-by-rockstarlab' ),
 					'testFailed'                        => __( 'Test failed', 'import-export-by-rockstarlab' ),

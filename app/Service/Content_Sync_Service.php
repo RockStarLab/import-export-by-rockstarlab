@@ -1322,10 +1322,12 @@ class Content_Sync_Service {
 	 */
 	private function remote_title_index( $site, array $post_ids ) {
 		$counts = array();
+		$by_type = array();
 		foreach ( $post_ids as $post_id ) {
 			$type = get_post_type( absint( $post_id ) );
 			if ( $type ) {
-				$counts[ $type ] = ( $counts[ $type ] ?? 0 ) + 1;
+				$counts[ $type ]    = ( $counts[ $type ] ?? 0 ) + 1;
+				$by_type[ $type ][] = absint( $post_id );
 			}
 		}
 		$index    = array();
@@ -1358,6 +1360,11 @@ class Content_Sync_Service {
 				$pages = isset( $data['pages'] ) ? (int) $data['pages'] : ( count( $data['posts'] ) < $per_page ? $page : $page + 1 );
 				// Listing must stay cheaper than searching each selected post.
 				if ( 1 === $page && $pages >= $count ) {
+					// A big remote site: ask for the exact titles in batches instead.
+					$by_titles = $this->remote_titles_lookup( $site, $type, $by_type[ $type ] );
+					if ( is_array( $by_titles ) ) {
+						$index[ $type ] = $by_titles;
+					}
 					continue 2;
 				}
 				foreach ( $data['posts'] as $candidate ) {
@@ -1368,6 +1375,60 @@ class Content_Sync_Service {
 				++$page;
 			} while ( $page <= $pages && $data['posts'] );
 			$index[ $type ] = $titles;
+		}
+		return $index;
+	}
+
+	/**
+	 * Remote posts with the same titles as the selected local posts, 100 titles per request.
+	 * Used when the remote site has too many posts to list them all.
+	 *
+	 * @param array  $site     Connected site data.
+	 * @param string $type     Post type.
+	 * @param int[]  $post_ids Local post IDs of this type.
+	 * @return array|null Normalized title => remote candidates, or null when the remote
+	 *                    site does not support the lookup (older plugin version) or fails.
+	 */
+	private function remote_titles_lookup( $site, $type, array $post_ids ) {
+		$titles = array();
+		foreach ( $post_ids as $post_id ) {
+			$raw = (string) get_post_field( 'post_title', $post_id, 'raw' );
+			if ( '' === trim( $raw ) ) {
+				continue;
+			}
+			$plain = html_entity_decode( wp_strip_all_tags( $raw ), ENT_QUOTES, get_bloginfo( 'charset' ) );
+			foreach ( array( $raw, trim( $raw ), $plain, trim( preg_replace( '/\s+/u', ' ', $plain ) ), esc_html( $plain ) ) as $variant ) {
+				$titles[ $variant ] = true;
+			}
+		}
+		$index = array();
+		foreach ( array_chunk( array_keys( $titles ), 100 ) as $chunk ) {
+			$data = $this->remote_post(
+				$site,
+				'list-posts',
+				[
+					'post_type' => $type,
+					'status'    => '',
+					'titles'    => $chunk,
+				],
+				60
+			);
+			if ( is_wp_error( $data ) || empty( $data['titles_lookup'] ) || ! isset( $data['posts'] ) || ! is_array( $data['posts'] ) ) {
+				return null;
+			}
+			foreach ( $data['posts'] as $candidate ) {
+				if ( is_array( $candidate ) && ( $candidate['post_type'] ?? '' ) === $type ) {
+					$key             = $this->normalize_post_title_for_mapping( $candidate['post_title'] ?? '' );
+					$index[ $key ][] = $candidate;
+				}
+			}
+		}
+		foreach ( $index as $key => $candidates ) {
+			$seen = array();
+			foreach ( $candidates as $candidate ) {
+				$seen[ (int) ( $candidate['ID'] ?? 0 ) ] = $candidate;
+			}
+			$index[ $key ] = array_values( $seen );
 		}
 		return $index;
 	}

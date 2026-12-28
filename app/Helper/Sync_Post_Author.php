@@ -34,7 +34,7 @@ class Sync_Post_Author {
 	/**
 	 * Resolve the author for an incoming post.
 	 *
-	 * 1. A local user with the same email (then the same login) who can edit this post type.
+	 * 1. A local user with the same email (then the same login) who can edit or publish this post type.
 	 * 2. Update of an existing post: keep its current author.
 	 * 3. New post: the user the request runs as (connection key owner), as before.
 	 *
@@ -76,6 +76,12 @@ class Sync_Post_Author {
 		$post_type = isset( $post_data['post_type'] ) ? (string) $post_data['post_type'] : 'post';
 		$type      = get_post_type_object( $post_type );
 		$cap       = ( $type && isset( $type->cap->edit_posts ) ) ? $type->cap->edit_posts : 'edit_posts';
-		return user_can( $user, $cap ) ? (int) $user->ID : 0;
+		if ( user_can( $user, $cap ) ) {
+			return (int) $user->ID;
+		}
+		// Some plugins let members publish their own posts without edit_posts of the type
+		// (bbPress participants: publish_topics, while edit_topics is for moderators).
+		$publish = ( $type && isset( $type->cap->publish_posts ) ) ? $type->cap->publish_posts : 'publish_posts';
+		return ( $publish !== $cap && user_can( $user, $publish ) ) ? (int) $user->ID : 0;
 	}
 }

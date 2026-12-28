@@ -1807,6 +1807,29 @@ class Post_Exporter extends Abstract_Exporter {
 	}
 
 	/**
+	 * A filter scan reads every candidate post. Kept in the in-memory object cache, 100,000 posts
+	 * pass PHP's memory limit (a 128 MB request died before the first batch). Every 500 posts the
+	 * runtime cache is dropped and the next 500 posts are loaded with one query.
+	 *
+	 * @param array $ids   Candidate IDs (a list).
+	 * @param int   $index Position of the post about to be checked.
+	 * @return void
+	 */
+	protected function scan_cache_window( array $ids, $index ) {
+		if ( 0 !== $index % 500 ) {
+			return;
+		}
+		if ( $index > 0 ) {
+			if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+				wp_cache_flush_runtime();
+			} elseif ( ! wp_using_ext_object_cache() ) {
+				wp_cache_flush();
+			}
+		}
+		_prime_post_caches( array_map( 'intval', array_slice( $ids, $index, 500 ) ), false, false );
+	}
+
+	/**
 	 * Cache key for the matching IDs of one export job.
 	 *
 	 * @param array $candidate_args Query arguments without pagination.
@@ -1892,7 +1915,8 @@ class Post_Exporter extends Abstract_Exporter {
 		$candidate_ids = get_posts( $candidate_args );
 		$matching_ids  = [];
 
-		foreach ( $candidate_ids as $post_id ) {
+		foreach ( $candidate_ids as $i => $post_id ) {
+			$this->scan_cache_window( $candidate_ids, $i );
 			$post = get_post( $post_id );
 			if ( $post && $this->post_matches_value_filters( $post, $filters, $custom_fields, $taxonomy_filters ) ) {
 				$matching_ids[] = (int) $post_id;
@@ -2017,7 +2041,8 @@ class Post_Exporter extends Abstract_Exporter {
 		$candidate_ids = get_posts( $candidate_args );
 		$matching_ids  = [];
 
-		foreach ( $candidate_ids as $product_id ) {
+		foreach ( $candidate_ids as $i => $product_id ) {
+			$this->scan_cache_window( $candidate_ids, $i );
 			$post = get_post( $product_id );
 			if ( ! $post ) {
 				continue;
@@ -2494,7 +2519,8 @@ class Post_Exporter extends Abstract_Exporter {
 		$candidate_ids = get_posts( $candidate_args );
 		$matching_ids  = [];
 
-		foreach ( $candidate_ids as $attachment_id ) {
+		foreach ( $candidate_ids as $i => $attachment_id ) {
+			$this->scan_cache_window( $candidate_ids, $i );
 			$attachment = get_post( $attachment_id );
 			if ( ! $attachment ) {
 				continue;
