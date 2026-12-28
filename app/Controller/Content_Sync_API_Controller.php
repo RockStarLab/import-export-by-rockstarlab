@@ -2369,6 +2369,27 @@ class Content_Sync_API_Controller {
 		if ( ! empty( $search ) ) {
 			$args['s'] = $search;
 		}
+		// Exact titles (auto-match by title on a big site): one query for a whole batch
+		// instead of one search request per post.
+		$titles = array_slice( array_values( array_filter( array_map( 'sanitize_text_field', array_map( 'strval', (array) $request->get_param( 'titles' ) ) ), 'strlen' ) ), 0, 500 );
+		if ( $titles ) {
+			unset( $args['post_parent'] );
+			$args['paged']          = 1;
+			$args['posts_per_page'] = 1000;
+			$args['no_found_rows']  = true;
+			$args['orderby']        = 'ID';
+			$title_filter           = static function ( $where, $query ) use ( $titles ) {
+				global $wpdb;
+				if ( $query->get( 'rsl_ie_titles' ) ) {
+					// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders -- one %s per title.
+					$where .= $wpdb->prepare( " AND {$wpdb->posts}.post_title IN (" . implode( ',', array_fill( 0, count( $titles ), '%s' ) ) . ')', $titles );
+				}
+				return $where;
+			};
+			$args['rsl_ie_titles']    = 1;
+			$args['suppress_filters'] = false;
+			add_filter( 'posts_where', $title_filter, 10, 2 );
+		}
 
 		$args['post_type'] = array_values( array_intersect( (array) $args['post_type'], \RockStarLab\ImportExport\Abilities\Sync_Peer_Policy::browsable_types( $commentable_only ? '' : $post_type ) ) );
 		if ( ! $args['post_type'] ) {
@@ -2380,6 +2401,9 @@ class Content_Sync_API_Controller {
 		 * @param array $params Request params.
 		 */
 		$query      = new \WP_Query( apply_filters( 'rsl_ie_sync_list_args', $args, $request->get_params() ) );
+		if ( $titles ) {
+			remove_filter( 'posts_where', $title_filter, 10 );
+		}
 		$posts_list = array();
 		foreach ( $query->posts as $post ) {
 			$post_data = array(
@@ -2415,7 +2439,8 @@ class Content_Sync_API_Controller {
 				'pages'         => ceil( (int) $query->found_posts / $per_page ),
 				'current_page'  => $page,
 				'per_page'      => $per_page,
-				'status_counts' => $this->get_status_counts( $post_type ),
+				'status_counts' => $titles ? array() : $this->get_status_counts( $post_type ),
+				'titles_lookup' => (bool) $titles,
 			),
 			200
 		);

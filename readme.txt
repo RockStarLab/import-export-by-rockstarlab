@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.36
+Stable tag: 2.3.37
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -208,6 +208,12 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 
 == Changelog ==
 
+= 2.3.37 =
+* Fix: Content Sync keeps the author of bbPress forum topics and replies, and of other posts by members who can publish but not edit all posts of that type, when the same user exists on the other site.
+* Improved: When a proxy or host answers every import batch with 504 Gateway Timeout, the import screen keeps watching the job after its retries and shows the real result when the server finishes, instead of "Import Failed" with zeros.
+* Fix: Export with a text filter (for example Slug contains) on a site with 100,000 posts no longer runs out of PHP memory before the first batch, and the filter count is about five times faster.
+* Improved: Content Sync auto-match by title is much faster when the other site has tens of thousands of posts: titles are looked up in batches instead of one search per post (150 posts against a site with 100,000 posts: 30 seconds instead of 90).
+
 = 2.3.36 =
 * New: Export > WooCommerce Customers has a Custom Field (Meta) filter, like Users.
 * New: Product export offers Cost of Goods, Sale Price Start Date and Sale Price End Date as columns and filters.
@@ -271,20 +277,5 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 * Fix: Auto Map no longer sends "id_..." columns to the post ID, or "page" and "post" columns to unrelated fields.
 * Fix: "Download Export File" works in WordPress Playground and Live Preview.
 * Fix: translated status texts in the background job line and in the remote posts list.
-
-= 2.3.32 =
-* New: AI agents can create an import file from plain text in one call (ability upload-text), also for tables in Cyrillic and other alphabets
-* Fix: Content Sync no longer turns off stock counting in the receiving store, and pull keeps the store's own sales count and ratings
-* Improved: Content Sync completes ACF Relationship, Post Object and Page Link fields as soon as the linked post is synced
-* Fix: import files upload in smaller parts, so large files no longer stop with error 413 on nginx servers
-* Fix: the import preview shows the file with the encoding, delimiter or sheet chosen last
-* Fix: import: a broken cell for an ACF repeater, flexible content, date, choice or true/false field keeps the stored value, and the result screen and Jobs Log name the row and field
-* Fix: import: ACF images that cannot be downloaded are listed with the row and reason; pictures copied to the uploads folder by FTP are added to the Media Library
-* Fix: import: when two rows of a file have the same title, slug or SKU and "Update" is chosen, the later row is saved
-* Fix: import: a ZIP with a media list keeps the titles, alt text, captions and dates from the list in the Skip mode
-* Fix: parent categories created by an import get their real name instead of the slug
-* Fix: Media Sync finds duplicates by the exact file name and gives files a title without the extension
-* Fix: exports filtered by a category with a non-Latin name, and readable file names in the Markdown export of non-Latin titles
-* Improved: new PRO icon, Russian and Ukrainian translations
 
 Older versions: see changelog.txt in the plugin folder.

@@ -20607,3 +20607,9 @@ msgid_plural "%d files"
 msgstr[0] "%d файл"
 msgstr[1] "%d файла"
 msgstr[2] "%d файлов"
+
+#. translators: %s: HTTP status or connection error, for example "504 Gateway Timeout"
+#: app/Controller/Init.php
+#, php-format
+msgid "The server stopped answering this page (%s), but the import keeps running there. This page checks the job every 15 seconds and shows the result when it finishes. You can also close the page and follow the job in Jobs."
+msgstr "Сервер перестал отвечать этой странице (%s), но импорт на нём продолжается. Страница проверяет задачу каждые 15 секунд и покажет результат, когда импорт закончится. Можно и закрыть страницу, а за задачей следить в журнале задач."

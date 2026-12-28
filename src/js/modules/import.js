@@ -12265,6 +12265,11 @@ const ImportModule = {
 			if ( this.scheduleBatchRetry( error ) ) {
 				return;
 			}
+			if ( this.isTransientBatchError( error ) ) {
+				// The server keeps the job: watch it instead of reporting a failure.
+				this.waitForServer( error );
+				return;
+			}
 			const gaveUp = this.isTransientBatchError( error );
 			this.clearBatchRetry();
 			const gaveUpText =
@@ -12371,6 +12376,138 @@ const ImportModule = {
 	/**
 	 * Reset the retry counter and hide the retry note after a batch got through.
 	 */
+	/**
+	 * After the batch retries run out, keep checking the job with the light
+	 * progress request: the server (or its background worker) usually finishes
+	 * the import even when a proxy cuts every batch answer. The page shows the
+	 * real result when the job ends; a batch is requested again when the job
+	 * stands still for a minute, and the page gives up after 30 minutes without progress.
+	 *
+	 * @param {Object|string} error Last rejection from Utils.ajax( ..., { detailed: true } ).
+	 */
+	waitForServer( error ) {
+		clearTimeout( this.batchTimeout );
+		this.batchTimeout = null;
+		clearInterval( this.progressInterval );
+		this.progressInterval = null;
+		this.batchRetryCount = 0;
+		const reason = error?.status
+			? String( error.status ) + ( error.message ? ' ' + error.message : '' )
+			: error?.message || error?.textStatus || '';
+		const template =
+			window.rslIeData?.i18n?.importBatchWaiting ||
+			__(
+				'The server stopped answering this page (%s), but the import keeps running there. This page checks the job every 15 seconds and shows the result when it finishes. You can also close the page and follow the job in Jobs.',
+				'import-export-by-rockstarlab'
+			);
+		let $note = jQuery( '.rsl-ie-step-6 .rsl-ie-batch-retry' );
+		if ( ! $note.length ) {
+			$note = jQuery(
+				'<div class="notice notice-warning inline rsl-ie-batch-retry"><p></p></div>'
+			);
+			jQuery( '.rsl-ie-step-6 .rsl-ie-progress-container' )
+				.first()
+				.prepend( $note );
+		}
+		$note.find( 'p' ).text( template.replace( '%s', reason ) );
+		$note.show();
+		const jobId = this.jobId;
+		let lastProcessed = -1;
+		let lastMove = Date.now();
+		let nudged = 0;
+		const poll = async () => {
+			if ( this.isCancellingImport || this.jobId !== jobId ) {
+				return;
+			}
+			let progress = null;
+			try {
+				progress = await Utils.ajax( 'rsl_ie_import_get_progress', {
+					job_id: jobId,
+				} );
+			} catch ( e ) {
+				// The proxy may cut this request too: try again later.
+			}
+			if ( this.isCancellingImport || this.jobId !== jobId ) {
+				return;
+			}
+			if (
+				progress &&
+				! [ 'pending', 'processing' ].includes( progress.status )
+			) {
+				this.clearBatchRetry();
+				if (
+					'completed' === progress.status &&
+					! progress.result?.error
+				) {
+					this.onImportComplete( progress );
+				} else {
+					this.onImportFailed( progress );
+				}
+				return;
+			}
+			if ( progress ) {
+				const processed = Number( progress.processed ) || 0;
+				const total = Number( progress.total ) || 0;
+				if ( processed !== lastProcessed ) {
+					lastProcessed = processed;
+					lastMove = Date.now();
+				}
+				// Timing from this page, as during the batches: the job's own start time
+				// can be reset by the background worker.
+				const elapsedSec = this.importStartTime
+					? ( Date.now() - this.importStartTime ) / 1000
+					: 0;
+				const perSec = elapsedSec > 0 ? processed / elapsedSec : 0;
+				const leftSec =
+					perSec > 0 && total > processed
+						? ( total - processed ) / perSec
+						: 0;
+				Utils.updateProgressBar( jQuery( '.rsl-ie-step-6' ), {
+					percentage: Number( progress.percentage ) || 0,
+					processed,
+					total,
+					estimates: {
+						elapsed_formatted: Utils.formatDuration(
+							Math.round( elapsedSec )
+						),
+						remaining_formatted:
+							leftSec > 0
+								? Utils.formatDuration( Math.round( leftSec ) )
+								: '-',
+						items_per_second: perSec,
+					},
+				} );
+			}
+			const still = Date.now() - lastMove;
+			if ( still > 30 * 60 * 1000 ) {
+				this.clearBatchRetry();
+				this.onImportFailed( {
+					error:
+						reason +
+						'. ' +
+						( window.rslIeData?.i18n?.importBatchGaveUp ||
+							__(
+								'The server did not answer after several attempts. The import may still finish in the background: check it in Jobs and click Continue there if it stopped.',
+								'import-export-by-rockstarlab'
+							) ),
+				} );
+				return;
+			}
+			// Nobody moves the job: ask for one batch, whatever the proxy answers.
+			if ( still > ( nudged + 1 ) * 60 * 1000 ) {
+				++nudged;
+				Utils.ajax(
+					'rsl_ie_import_process_batch',
+					{ job_id: jobId },
+					'POST',
+					{ detailed: true }
+				).catch( () => {} );
+			}
+			this.batchTimeout = setTimeout( poll, 15000 );
+		};
+		this.batchTimeout = setTimeout( poll, 15000 );
+	},
+
 	clearBatchRetry() {
 		this.batchRetryCount = 0;
 		jQuery( '.rsl-ie-step-6 .rsl-ie-batch-retry' ).remove();
