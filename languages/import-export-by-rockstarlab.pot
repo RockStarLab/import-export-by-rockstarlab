@@ -19004,3 +19004,50 @@ msgstr ""
 #: src/js/modules/import.js:2845
 msgid "Date (GMT)"
 msgstr ""
+
+#. translators: 1: row number, 2: status from the file.
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Row %1$d: \"%2$s\" is not a post status (use publish, draft, pending, private or future), so the status was not changed."
+msgstr ""
+
+#. translators: 1: row number, 2: name of the status the post keeps, for example Draft.
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Row %1$d: \"future\" needs a publish date in the future (the Date column), so the post was not scheduled and keeps the status \"%2$s\"."
+msgstr ""
+
+#: app/Service/File_Store.php:303
+msgid "This file was created by an export and cannot be imported as it is. Download it and upload it again as an import file. AI agents can send its contents with upload-text."
+msgstr ""
+
+#: src/js/modules/export.js
+msgid "Tax Refunded"
+msgstr ""
+
+#: src/js/modules/export.js
+msgid "Net Refunded (without tax)"
+msgstr ""
+
+#: src/js/modules/export.js
+msgid "Order Date (parent order)"
+msgstr ""
+
+#: src/js/modules/export.js
+msgid "Billing Country (parent order)"
+msgstr ""
+
+#: src/js/modules/export.js
+msgid "Shipping Country (parent order)"
+msgstr ""
+
+#. translators: 1: number of rows, 2: number of columns in the header, 3: row numbers.
+#: src/js/modules/import.js
+msgid "%1$d row has a different number of cells than the header (%2$d columns). Rows: %3$s"
+msgid_plural "%1$d rows have a different number of cells than the header (%2$d columns). Rows: %3$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/js/modules/import.js
+msgid "Usually a quotation mark is missing in the file. A cell with line breaks, commas or quotes must start and end with a quotation mark, and quotes inside it are doubled. Imported as it is, the file may create posts from pieces of other cells. Open it in a spreadsheet app and save it again, or export it again."
+msgstr ""

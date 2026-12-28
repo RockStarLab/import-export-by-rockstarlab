@@ -1908,7 +1908,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$item = $this->featured_image_from_id( $item );
 		$item = $this->first_featured_image( $item );
 
-		$post_data = $this->prepare_post_data( $item );
+		$post_data = $this->guard_future_without_date( $this->prepare_post_data( $item ), null );
 
 		if ( $this->dry_run ) {
 			// Same checks as wp_insert_post() below (empty content, dates, post type), without the insert.
@@ -2086,6 +2086,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$post_data       = $this->prepare_post_data( $item, true );
 		$post_data['ID'] = $post_id;
 		$before          = get_post( $post_id );
+		$post_data       = $this->guard_future_without_date( $post_data, $before instanceof \WP_Post ? $before : null );
 		$target_type = sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
 		if ( $before instanceof \WP_Post && $this->changes_post_type() && $before->post_type !== $target_type && post_type_exists( $target_type ) && self::convertible_post_type( $before->post_type ) ) {
 			$post_data['post_type'] = $target_type;
@@ -2465,7 +2466,18 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			}
 			$value = 'post_status' === $field ? self::normalize_post_status( $post_data[ $field ] ) : self::normalize_discussion_status( $post_data[ $field ] );
 			if ( null === $value ) {
-				// A value WordPress does not know (e.g. "true" or "active") keeps the default/current one.
+				// A value WordPress does not know keeps the default/current one; say so, a typo
+				// such as "pubish" otherwise looked like a successful status change.
+				if ( 'post_status' === $field && is_scalar( $post_data[ $field ] ) && '' !== trim( (string) $post_data[ $field ] ) ) {
+					$this->log_warning(
+						sprintf(
+							/* translators: 1: row number, 2: status from the file. */
+							__( 'Row %1$d: "%2$s" is not a post status (use publish, draft, pending, private or future), so the status was not changed.', 'import-export-by-rockstarlab' ),
+							$this->current_row,
+							mb_substr( trim( (string) $post_data[ $field ] ), 0, 40 )
+						)
+					);
+				}
 				unset( $post_data[ $field ] );
 			} else {
 				$post_data[ $field ] = $value;
@@ -2649,6 +2661,48 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				kses_init_filters();
 			}
 		}
+	}
+
+	/**
+	 * "future" needs a date in the future. WordPress publishes a "future" post whose date has
+	 * passed at once, so a row that asked to schedule a post without a Date column went live.
+	 * Such a row keeps the current status (a new post becomes a draft) and gets a warning.
+	 *
+	 * @param array         $post_data Prepared post data.
+	 * @param \WP_Post|null $before    The post being updated, null for a new one.
+	 * @return array
+	 */
+	private function guard_future_without_date( array $post_data, $before ) {
+		if ( 'future' !== ( $post_data['post_status'] ?? '' ) ) {
+			return $post_data;
+		}
+		$gmt = (string) ( $post_data['post_date_gmt'] ?? '' );
+		if ( '' === $gmt && ! empty( $post_data['post_date'] ) ) {
+			$gmt = get_gmt_from_date( (string) $post_data['post_date'] );
+		}
+		if ( '' === $gmt && $before instanceof \WP_Post && '0000-00-00 00:00:00' !== $before->post_date_gmt ) {
+			$gmt = $before->post_date_gmt;
+		}
+		$time = '' !== $gmt ? strtotime( $gmt . ' UTC' ) : false;
+		if ( false !== $time && $time > time() ) {
+			return $post_data;
+		}
+		if ( $before instanceof \WP_Post ) {
+			unset( $post_data['post_status'] );
+			$kept = $before->post_status;
+		} else {
+			$post_data['post_status'] = 'draft';
+			$kept = 'draft';
+		}
+		$this->log_warning(
+			sprintf(
+				/* translators: 1: row number, 2: name of the status the post keeps, for example Draft. */
+				__( 'Row %1$d: "future" needs a publish date in the future (the Date column), so the post was not scheduled and keeps the status "%2$s".', 'import-export-by-rockstarlab' ),
+				$this->current_row,
+				get_post_status_object( $kept ) ? get_post_status_object( $kept )->label : $kept
+			)
+		);
+		return $post_data;
 	}
 
 		/**

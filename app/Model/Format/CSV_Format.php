@@ -217,6 +217,13 @@ class CSV_Format implements File_Format_Interface {
 				if ( $has_header && ! empty( $headers ) ) {
 					// Skip rows where column count doesn't match headers (e.g. wrong delimiter)
 					if ( count( $row ) !== count( $headers ) ) {
+						if ( is_array( $this->column_mismatch ) ) {
+							++$this->column_mismatch['count'];
+							if ( count( $this->column_mismatch['rows'] ) < 5 ) {
+								// Data row number as the wizard counts it (the header is not a row).
+								$this->column_mismatch['rows'][] = $row_num;
+							}
+						}
 						// Pad or truncate row to match header count
 						$row = array_slice( array_pad( $row, count( $headers ), '' ), 0, count( $headers ) );
 					}
@@ -236,6 +243,14 @@ class CSV_Format implements File_Format_Interface {
 		}
 	}
 
+	/**
+	 * Rows whose cell count differs from the header, collected while preview() reads the file.
+	 * Null outside preview(), so imports that stream rows() keep no state.
+	 *
+	 * @var array|null
+	 */
+	protected $column_mismatch = null;
+
 	/** Read headers, sample and logical row count from one CSV stream. */
 	public function preview( $path, array $options = [] ) {
 		list( $path, $options ) = $this->normalize_source( $path, (array) $options );
@@ -246,6 +261,11 @@ class CSV_Format implements File_Format_Interface {
 		];
 		$cursor  = null;
 		$headers = null;
+		// A quotation mark lost in a cell with line breaks splits one record into many short rows.
+		$this->column_mismatch = [
+			'count' => 0,
+			'rows'  => [],
+		];
 		try {
 			foreach ( $this->rows( $path, $options, $cursor, $headers ) as $row ) {
 				if ( $result['total_rows'] < 5 ) {
@@ -259,9 +279,14 @@ class CSV_Format implements File_Format_Interface {
 			$result['headers'] = $headers;
 			// The delimiter actually used, so the wizard can show what was detected.
 			$result['detected_delimiter'] = (string) $options['delimiter'];
+			if ( $this->column_mismatch['count'] > 0 ) {
+				$result['column_mismatch'] = $this->column_mismatch + [ 'columns' => count( $headers ) ];
+			}
 			return $result;
 		} catch ( \Throwable $error ) {
 			return new \WP_Error( 'csv_parse_error', __( 'Cannot read CSV file', 'import-export-by-rockstarlab' ) );
+		} finally {
+			$this->column_mismatch = null;
 		}
 	}
 
@@ -668,9 +693,10 @@ class CSV_Format implements File_Format_Interface {
 	/**
 	 * Use the delimiter that the header line actually contains.
 	 *
-	 * Applies only to the default comma: when the header contains no comma, the most
-	 * frequent of semicolon, tab and pipe is used, so a semicolon file from a European
-	 * spreadsheet does not end up as a single column. A delimiter chosen explicitly is kept.
+	 * Applies only to the default comma: when semicolon, tab or pipe is more frequent in
+	 * the header than the comma, the most frequent one is used, so a semicolon file from a
+	 * European spreadsheet or 1C (headers like "Вес, кг") does not end up as one or two
+	 * columns. A delimiter chosen explicitly is kept.
 	 *
 	 * @param string $file_path File path (UTF-8).
 	 * @param string $delimiter Configured delimiter.
@@ -694,12 +720,10 @@ class CSV_Format implements File_Format_Interface {
 			$q    = preg_quote( $enclosure, '/' );
 			$line = (string) preg_replace( '/' . $q . '(?:[^' . $q . ']|' . $q . $q . ')*' . $q . '/', '', $line );
 		}
-		if ( substr_count( $line, $configured ) > 0 ) {
-			return $delimiter;
-		}
+		// The comma wins ties, so a header like "Вес, кг" in a semicolon file does not decide.
 		$best  = $delimiter;
-		$count = 0;
-		foreach ( [ ',', ';', "\t", '|' ] as $candidate ) {
+		$count = substr_count( $line, $configured );
+		foreach ( [ ';', "\t", '|' ] as $candidate ) {
 			$found = substr_count( $line, $candidate );
 			if ( $found > $count ) {
 				$best  = $candidate;

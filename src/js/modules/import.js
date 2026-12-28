@@ -11,7 +11,7 @@ import FileUploader from './FileUploader';
 import BackupWarningModal from './BackupWarningModal';
 import PreImportBackup from './PreImportBackup';
 
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf } from '@wordpress/i18n';
 
 /**
  * Translated label of a customer billing or shipping field ("billing_city" → "City").
@@ -988,6 +988,7 @@ const ImportModule = {
 				this.fileData.headers = response.data.headers;
 				this.fileData.columns = response.data.columns;
 				this.fileData.total_rows = response.data.total_rows;
+				this.fileData.column_mismatch = response.data.column_mismatch;
 				this.fileData.parser_options = response.data.parser_options;
 				this.fileData.sheet = response.data.sheet;
 			} else if ( response.data && response.data.message ) {
@@ -1594,6 +1595,7 @@ const ImportModule = {
 				this.fileData.preview = response.data.preview;
 				this.fileData.columns = response.data.columns;
 				this.fileData.total_rows = response.data.total_rows;
+				this.fileData.column_mismatch = response.data.column_mismatch;
 				this.fileData.delimiter = csvOptions.delimiter;
 				this.fileData.encoding = csvOptions.encoding;
 			}
@@ -1659,9 +1661,51 @@ const ImportModule = {
 		jQuery( '.rsl-ie-total-columns' ).text(
 			this.fileData.columns?.length || 0
 		);
+		this.showColumnMismatch( this.fileData.column_mismatch );
 
 		// Always show table preview (both CSV and JSON)
 		this.showTablePreview( preview );
+	},
+
+	/**
+	 * Warn when CSV rows have another number of cells than the header. A lost
+	 * quotation mark in a cell with line breaks splits one record into many
+	 * short rows, and importing them creates posts from pieces of other cells.
+	 *
+	 * @param {Object|undefined} mismatch { count, rows, columns } from the server.
+	 */
+	showColumnMismatch( mismatch ) {
+		jQuery( '.rsl-ie-column-mismatch' ).remove();
+		if ( ! mismatch || ! mismatch.count ) {
+			return;
+		}
+		const shown = Array.isArray( mismatch.rows ) ? mismatch.rows : [];
+		const rows =
+			shown.join( ', ' ) + ( mismatch.count > shown.length ? ', …' : '' );
+		const title = sprintf(
+			/* translators: 1: number of rows, 2: number of columns in the header, 3: row numbers. */
+			_n(
+				'%1$d row has a different number of cells than the header (%2$d columns). Rows: %3$s',
+				'%1$d rows have a different number of cells than the header (%2$d columns). Rows: %3$s',
+				mismatch.count,
+				'import-export-by-rockstarlab'
+			),
+			mismatch.count,
+			mismatch.columns,
+			rows
+		);
+		const hint = __(
+			'Usually a quotation mark is missing in the file. A cell with line breaks, commas or quotes must start and end with a quotation mark, and quotes inside it are doubled. Imported as it is, the file may create posts from pieces of other cells. Open it in a spreadsheet app and save it again, or export it again.',
+			'import-export-by-rockstarlab'
+		);
+		const $box = jQuery(
+			'<div class="rsl-ie-info-box rsl-ie-warning rsl-ie-column-mismatch" role="alert"></div>'
+		);
+		$box.append(
+			jQuery( '<strong></strong>' ).text( title ),
+			jQuery( '<p></p>' ).text( hint )
+		);
+		jQuery( '.rsl-ie-preview-stats' ).after( $box );
 	},
 
 	/**
@@ -12392,7 +12436,8 @@ const ImportModule = {
 		this.progressInterval = null;
 		this.batchRetryCount = 0;
 		const reason = error?.status
-			? String( error.status ) + ( error.message ? ' ' + error.message : '' )
+			? String( error.status ) +
+			  ( error.message ? ' ' + error.message : '' )
 			: error?.message || error?.textStatus || '';
 		const template =
 			window.rslIeData?.i18n?.importBatchWaiting ||
@@ -12677,6 +12722,14 @@ const ImportModule = {
 				} );
 				$subtitle.after( $list );
 			}
+			// Other notes of the run (a sale price that was dropped, a link that was fixed)
+			// used to stay in the Jobs Log only when an image also failed.
+			this.renderImportWarnings( $card, $title, $subtitle, $icon, {
+				append: true,
+				skipUrls: warnings.map( ( warning ) =>
+					String( warning.url || '' )
+				),
+			} );
 			return;
 		}
 		if ( failed < 1 ) {
@@ -12828,7 +12881,13 @@ const ImportModule = {
 	 * @param {Object} $subtitle Card subtitle.
 	 * @param {Object} $icon     Card icon.
 	 */
-	async renderImportWarnings( $card, $title, $subtitle, $icon ) {
+	async renderImportWarnings(
+		$card,
+		$title,
+		$subtitle,
+		$icon,
+		options = {}
+	) {
 		const jobId = this.jobId;
 		if ( ! jobId ) {
 			return;
@@ -12844,7 +12903,39 @@ const ImportModule = {
 		} catch ( e ) {
 			return;
 		}
+		if ( options.append ) {
+			// The image notes are already on the card with their rows.
+			const skip = ( options.skipUrls || [] ).filter( Boolean );
+			logs = logs.filter(
+				( log ) =>
+					! skip.some( ( url ) =>
+						String( log.message || '' ).includes( url )
+					)
+			);
+		}
 		if ( ! logs.length || jobId !== this.jobId ) {
+			return;
+		}
+		if ( options.append ) {
+			const $more = jQuery(
+				'<ul class="rsl-ie-complete-errors rsl-ie-complete-notes"></ul>'
+			).css( {
+				textAlign: 'left',
+				maxWidth: '640px',
+				margin: '8px auto 0',
+				color: '#996800',
+				overflowWrap: 'anywhere',
+			} );
+			logs.slice( 0, 5 ).forEach( ( log ) => {
+				$more.append(
+					jQuery( '<li></li>' ).text( String( log.message || '' ) )
+				);
+			} );
+			if ( logs.length > 5 ) {
+				$more.append( jQuery( '<li></li>' ).text( '…' ) );
+			}
+			const $last = $card.find( '.rsl-ie-complete-errors' ).last();
+			( $last.length ? $last : $subtitle ).after( $more );
 			return;
 		}
 		const i18n = window.rslIeData?.i18n || {};

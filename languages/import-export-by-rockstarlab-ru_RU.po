@@ -20613,3 +20613,50 @@ msgstr[2] "%d файлов"
 #, php-format
 msgid "The server stopped answering this page (%s), but the import keeps running there. This page checks the job every 15 seconds and shows the result when it finishes. You can also close the page and follow the job in Jobs."
 msgstr "Сервер перестал отвечать этой странице (%s), но импорт на нём продолжается. Страница проверяет задачу каждые 15 секунд и покажет результат, когда импорт закончится. Можно и закрыть страницу, а за задачей следить в журнале задач."
+
+#. translators: 1: row number, 2: status from the file.
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Row %1$d: \"%2$s\" is not a post status (use publish, draft, pending, private or future), so the status was not changed."
+msgstr "Строка %1$d: «%2$s» не статус записи (подойдут publish, draft, pending, private или future), поэтому статус не изменился."
+
+#. translators: 1: row number, 2: name of the status the post keeps, for example Draft.
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Row %1$d: \"future\" needs a publish date in the future (the Date column), so the post was not scheduled and keeps the status \"%2$s\"."
+msgstr "Строка %1$d: для «future» нужна дата публикации в будущем (столбец «Дата»), поэтому запись не запланирована и осталась в статусе «%2$s»."
+
+#: app/Service/File_Store.php:303
+msgid "This file was created by an export and cannot be imported as it is. Download it and upload it again as an import file. AI agents can send its contents with upload-text."
+msgstr "Этот файл создан экспортом, и импортировать его как есть нельзя. Скачайте его и загрузите заново как файл для импорта. ИИ-агент может передать его содержимое через upload-text."
+
+#: src/js/modules/export.js
+msgid "Tax Refunded"
+msgstr "Возвращённый налог"
+
+#: src/js/modules/export.js
+msgid "Net Refunded (without tax)"
+msgstr "Возвращено без налога"
+
+#: src/js/modules/export.js
+msgid "Order Date (parent order)"
+msgstr "Дата заказа (исходный заказ)"
+
+#: src/js/modules/export.js
+msgid "Billing Country (parent order)"
+msgstr "Страна плательщика (исходный заказ)"
+
+#: src/js/modules/export.js
+msgid "Shipping Country (parent order)"
+msgstr "Страна доставки (исходный заказ)"
+
+#: src/js/modules/import.js
+msgid "%1$d row has a different number of cells than the header (%2$d columns). Rows: %3$s"
+msgid_plural "%1$d rows have a different number of cells than the header (%2$d columns). Rows: %3$s"
+msgstr[0] "В %1$d строке другое число ячеек, чем в заголовке (столбцов: %2$d). Строки: %3$s"
+msgstr[1] "В %1$d строках другое число ячеек, чем в заголовке (столбцов: %2$d). Строки: %3$s"
+msgstr[2] "В %1$d строках другое число ячеек, чем в заголовке (столбцов: %2$d). Строки: %3$s"
+
+#: src/js/modules/import.js
+msgid "Usually a quotation mark is missing in the file. A cell with line breaks, commas or quotes must start and end with a quotation mark, and quotes inside it are doubled. Imported as it is, the file may create posts from pieces of other cells. Open it in a spreadsheet app and save it again, or export it again."
+msgstr "Обычно это значит, что в файле потерялась кавычка. Ячейка с переносами строк, запятыми или кавычками должна начинаться и заканчиваться кавычкой, а кавычки внутри неё удваиваются. Если импортировать файл как есть, записи могут собраться из кусков других ячеек. Откройте его в Excel или Google Таблицах и сохраните заново или выгрузите ещё раз."

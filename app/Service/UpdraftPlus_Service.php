@@ -432,7 +432,18 @@ class UpdraftPlus_Service {
 			}
 			if ( 'updraftplus-backup-list' === $name ) {
 				$history = \UpdraftPlus_Backup_History::get_history();
-				$result  = [];
+				// After a database restore UpdraftPlus rescans its folder and lists the same backup again under a
+				// minute-rounded time. One backup = one nonce; keep the first (newest, exact) entry.
+				$seen = [];
+				foreach ( $history as $id => $set ) {
+					$nonce = is_array( $set ) && ! empty( $set['nonce'] ) ? (string) $set['nonce'] : '';
+					if ( '' !== $nonce && isset( $seen[ $nonce ] ) ) {
+						unset( $history[ $id ] );
+						continue;
+					}
+					$seen[ $nonce ] = true;
+				}
+				$result = [];
 				foreach ( array_slice( $history, $input['offset'] ?? 0, $input['limit'] ?? 20, true ) as $id => $set ) {
 					$result[] = self::metadata( $id, $set );
 				}

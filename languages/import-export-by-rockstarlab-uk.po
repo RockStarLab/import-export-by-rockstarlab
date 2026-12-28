@@ -20612,3 +20612,50 @@ msgstr[2] "%d файлів"
 #, php-format
 msgid "The server stopped answering this page (%s), but the import keeps running there. This page checks the job every 15 seconds and shows the result when it finishes. You can also close the page and follow the job in Jobs."
 msgstr "Сервер перестав відповідати цій сторінці (%s), але імпорт на ньому триває. Сторінка перевіряє завдання кожні 15 секунд і покаже результат, коли імпорт завершиться. Можна й закрити сторінку, а за завданням стежити в журналі завдань."
+
+#. translators: 1: row number, 2: status from the file.
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Row %1$d: \"%2$s\" is not a post status (use publish, draft, pending, private or future), so the status was not changed."
+msgstr "Рядок %1$d: «%2$s» не статус запису (підійдуть publish, draft, pending, private або future), тому статус не змінився."
+
+#. translators: 1: row number, 2: name of the status the post keeps, for example Draft.
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Row %1$d: \"future\" needs a publish date in the future (the Date column), so the post was not scheduled and keeps the status \"%2$s\"."
+msgstr "Рядок %1$d: для «future» потрібна дата публікації в майбутньому (стовпець «Дата»), тому запис не заплановано і він лишився в статусі «%2$s»."
+
+#: app/Service/File_Store.php:303
+msgid "This file was created by an export and cannot be imported as it is. Download it and upload it again as an import file. AI agents can send its contents with upload-text."
+msgstr "Цей файл створено експортом, і імпортувати його як є не можна. Збережіть його на компʼютер і знову завантажте як файл для імпорту. ШІ-агент може передати його вміст через upload-text."
+
+#: src/js/modules/export.js
+msgid "Tax Refunded"
+msgstr "Повернений податок"
+
+#: src/js/modules/export.js
+msgid "Net Refunded (without tax)"
+msgstr "Повернено без податку"
+
+#: src/js/modules/export.js
+msgid "Order Date (parent order)"
+msgstr "Дата замовлення (початкове замовлення)"
+
+#: src/js/modules/export.js
+msgid "Billing Country (parent order)"
+msgstr "Країна платника (початкове замовлення)"
+
+#: src/js/modules/export.js
+msgid "Shipping Country (parent order)"
+msgstr "Країна доставки (початкове замовлення)"
+
+#: src/js/modules/import.js
+msgid "%1$d row has a different number of cells than the header (%2$d columns). Rows: %3$s"
+msgid_plural "%1$d rows have a different number of cells than the header (%2$d columns). Rows: %3$s"
+msgstr[0] "У %1$d рядку інша кількість клітинок, ніж у заголовку (стовпців: %2$d). Рядки: %3$s"
+msgstr[1] "У %1$d рядках інша кількість клітинок, ніж у заголовку (стовпців: %2$d). Рядки: %3$s"
+msgstr[2] "У %1$d рядках інша кількість клітинок, ніж у заголовку (стовпців: %2$d). Рядки: %3$s"
+
+#: src/js/modules/import.js
+msgid "Usually a quotation mark is missing in the file. A cell with line breaks, commas or quotes must start and end with a quotation mark, and quotes inside it are doubled. Imported as it is, the file may create posts from pieces of other cells. Open it in a spreadsheet app and save it again, or export it again."
+msgstr "Зазвичай це означає, що у файлі загубилася лапка. Клітинка з перенесеннями рядків, комами чи лапками має починатися й закінчуватися лапкою, а лапки всередині неї подвоюються. Якщо імпортувати файл як є, записи можуть зібратися зі шматків інших клітинок. Відкрийте його в Excel або Google Таблицях і збережіть знову або вивантажте ще раз."

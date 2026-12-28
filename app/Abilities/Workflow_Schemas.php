@@ -395,6 +395,10 @@ class Workflow_Schemas {
 			'enum'        => [ 'external', 'internal', 'all' ],
 			'description' => 'Links in Content export: external links (default), internal links or all.',
 		];
+		$p['post_types'] = [
+			'anyOf'       => [ self::string(), self::items( self::string() ) ],
+			'description' => 'Links in Content export: post types whose content is read, for example ["post","page","product"] (default: post and page).',
+		];
 		$p['link_source'] = [
 			'type'        => 'string',
 			'enum'        => [ 'links', 'images', 'all' ],
@@ -570,6 +574,14 @@ class Workflow_Schemas {
 		$p['records_path']   = self::string();
 		// Images from the ZIP named in the data file and added to the Media Library.
 		$p['zip_media']      = self::integer();
+		// CSV rows whose cell count differs from the header (first row numbers, total, header width).
+		$p['column_mismatch'] = self::object(
+			[
+				'count'   => self::integer(),
+				'rows'    => self::items( self::integer(), 5 ),
+				'columns' => self::integer(),
+			]
+		);
 		$p['conversion']     = [
 			'type'                 => 'object',
 			'additionalProperties' => self::integer(),

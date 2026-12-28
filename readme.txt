@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.37
+Stable tag: 2.3.38
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -208,6 +208,21 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 
 == Changelog ==
 
+= 2.3.38 =
+* Fix: Content Sync no longer deletes custom fields that only the receiving site has (a view counter, a booking form ID) when a post is pushed or pulled again. Fields deleted on the sending site are still removed.
+* Fix: Yoast How-to and FAQ blocks with images no longer show "This block contains unexpected or invalid content" after Content Sync.
+* Fix: a daily import from an FTP or SFTP server no longer stops for good when the file is missing once or the server is down: the run is skipped, Schedules shows why, and the next run tries again.
+* Fix: an import status the plugin does not know (a typo such as "pubish") leaves a warning in the Jobs Log, and "future" without a future date no longer publishes the post at once.
+* Fix: the import result card lists all warnings of the run, not only the images that could not be downloaded.
+* Fix: Links in Content export accepts the post_types option from WP-CLI and abilities.
+* Fix: the backup list for AI agents shows each UpdraftPlus backup once after a database restore.
+* Fix: CSV delimiter detection picks the most frequent separator in the header, so a semicolon file with a comma inside a column name is read correctly.
+* Improved: the import preview warns when CSV rows have a different number of cells than the header (usually a lost quotation mark in a cell with line breaks).
+* Improved: the parent_title column of a page export is matched to Parent on import, so a saved file puts a broken page tree back in one import.
+* Improved: wp rsl-ie import prints the warnings of the job, and --format=json returns them as "warnings".
+* Improved: an AI agent that passes an export file to an import gets a clear message instead of "file_not_ready".
+* Improved: WooCommerce refunds export columns for VAT reports (with the PRO add-on).
+
 = 2.3.37 =
 * Fix: Content Sync keeps the author of bbPress forum topics and replies, and of other posts by members who can publish but not edit all posts of that type, when the same user exists on the other site.
 * Improved: When a proxy or host answers every import batch with 504 Gateway Timeout, the import screen keeps watching the job after its retries and shows the real result when the server finishes, instead of "Import Failed" with zeros.
@@ -255,27 +270,5 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 * Fix: CSV export keeps phone numbers like +1 617 555 0142 as plain text, without the formula apostrophe; real formulas stay protected.
 * Fix: Automap in comment and review pull picks only a post with exactly the same title, and says so when there is none.
 * Fix: a reply pulled before its parent comment moves under the parent when the parent arrives.
-
-= 2.3.33 =
-* New: WooCommerce reviews import saves the store's reply under the review (Loox and Yotpo exports); unpublished or rejected reviews wait for moderation.
-* New: order export columns for couriers: Shipping Phone, Items to Ship and Weight to Ship.
-* New: export step 3: click a field to add it, or add the basic fields with one button.
-* Improved: Auto Map runs by itself when you reach the mapping step; your manual changes are kept.
-* Improved: Auto Map, WP-CLI and AI agents recognise Russian and Ukrainian column names and WooCommerce's own Russian and Ukrainian product export.
-* Improved: a calmer backup reminder before import, with a required "I have a fresh backup" checkbox; with UpdraftPlus active it only appears if the backup checkbox is off.
-* Improved: the wizard scrolls to the top after Next.
-* Improved: the plugin asks for a review after a successful import, export or sync instead of by date.
-* Improved: schedule source list shows Content Sync jobs by site and content.
-* Improved: AI Agent Connection names the config file and line when it has a typo.
-* Fix: Content Sync keeps the address of child pages with the same slug under different parents.
-* Fix: Content Sync no longer shows a wrong image when media IDs of the two sites cross.
-* Fix: Content Sync notices edits on the other site for posts first received by Pull, and names who edited them, also across three sites.
-* Fix: deleting one post no longer stops a scheduled Content Sync push of the others.
-* Fix: scheduled posts from a site in another time zone are published at the hour shown.
-* Fix: post dates with a time zone are imported in the site's own time.
-* Fix: Search & Replace finds non-Latin text in Elementor and other JSON data, ignores the case of non-Latin letters and no longer cuts letters in the preview.
-* Fix: Auto Map no longer sends "id_..." columns to the post ID, or "page" and "post" columns to unrelated fields.
-* Fix: "Download Export File" works in WordPress Playground and Live Preview.
-* Fix: translated status texts in the background job line and in the remote posts list.
 
 Older versions: see changelog.txt in the plugin folder.

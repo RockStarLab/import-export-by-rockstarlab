@@ -1701,6 +1701,12 @@ class Content_Sync_Service {
 		$posts_data    = $payload['posts'];
 		$all_images    = $payload['images'];
 		$image_context = $payload['context'];
+		// The fields each post sends now are the ones a later update from the other site may remove here.
+		foreach ( (array) $posts_data as $sent ) {
+			if ( isset( $sent['ID'], $sent['meta'] ) && is_array( $sent['meta'] ) ) {
+				\RockStarLab\ImportExport\Helper\Sync_Meta_Keys::remember( (int) $sent['ID'], array_keys( $sent['meta'] ) );
+			}
+		}
 
 		if ( empty( $posts_data ) ) {
 			return $this->error( __( 'No valid posts to sync', 'import-export-by-rockstarlab' ) );
@@ -2378,7 +2384,10 @@ class Content_Sync_Service {
 	 */
 	private function delete_stale_synced_post_meta( $post_id, array $incoming_meta ) {
 		$existing_meta = get_post_meta( (int) $post_id );
-		if ( empty( $existing_meta ) ) {
+		// Only fields this post exchanged before can be stale; fields only this site has stay.
+		$known = \RockStarLab\ImportExport\Helper\Sync_Meta_Keys::known( (int) $post_id );
+		\RockStarLab\ImportExport\Helper\Sync_Meta_Keys::remember( (int) $post_id, array_keys( $incoming_meta ) );
+		if ( empty( $existing_meta ) || null === $known ) {
 			return;
 		}
 
@@ -2399,7 +2408,7 @@ class Content_Sync_Service {
 				continue;
 			}
 
-			if ( 0 === strpos( $key, '_rsl_ie_' ) ) {
+			if ( 0 === strpos( $key, '_rsl_ie_' ) || ! \RockStarLab\ImportExport\Helper\Sync_Meta_Keys::may_delete( $known, $key ) ) {
 				continue;
 			}
 
@@ -3003,7 +3012,7 @@ class Content_Sync_Service {
 
 				foreach ( $post_data['meta'] as $key => $value ) {
 					// Sync bookkeeping of the other site (older versions sent it) is not this post's.
-					if ( in_array( (string) $key, array( '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY ), true ) ) {
+					if ( in_array( (string) $key, array( '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Meta_Keys::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY ), true ) ) {
 						continue;
 					}
 					$this->save_synced_post_meta( (int) $post_id, (string) $key, $value );
@@ -5322,6 +5331,7 @@ class Content_Sync_Service {
 				\RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY,
 				\RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY,
 				\RockStarLab\ImportExport\Helper\Sync_Conflict::META,
+				\RockStarLab\ImportExport\Helper\Sync_Meta_Keys::META,
 			);
 			foreach ( $meta as $key => $values ) {
 				if ( in_array( $key, $skip_meta_keys, true ) || \RockStarLab\ImportExport\Helper\Import_History::is_mark( $key ) || $this->should_skip_synced_meta_key( (string) $key ) ) {
