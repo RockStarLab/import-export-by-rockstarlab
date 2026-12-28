@@ -486,7 +486,8 @@ class Cli_Helper {
 		if ( ! empty( $result['media_errors'] ) ) {
 			$row['media_errors'] = (int) $result['media_errors'];
 		}
-		$reason = self::failure_reason( $result );
+		$warnings = self::job_warnings( $result );
+		$reason   = self::failure_reason( $result );
 		if ( '' !== $reason ) {
 			// A job that failed before any row (bad filter, missing form...) has no row errors: say why.
 			$row['error'] = $reason;
@@ -502,6 +503,13 @@ class Cli_Helper {
 			foreach ( array_slice( (array) ( $result['media_warnings'] ?? [] ), 0, 10 ) as $media ) {
 				WP_CLI::warning( sprintf( 'Row %s, image %s: %s', $media['row'] ?? '?', $media['url'] ?? '', $media['message'] ?? '' ) );
 			}
+			// Notes from the job log: rows that imported with a value left out (unknown tax class, author...).
+			foreach ( array_slice( $warnings, 0, 10 ) as $message ) {
+				WP_CLI::warning( $message );
+			}
+			if ( count( $warnings ) > 10 ) {
+				WP_CLI::log( sprintf( '%d warnings in total. See the Jobs Log, job %d.', count( $warnings ), (int) $result['job_id'] ) );
+			}
 			if ( (int) ( $result['errors_total'] ?? 0 ) > 10 ) {
 				WP_CLI::log( sprintf( '%d failed rows in total. See: wp rsl-ie job errors %d', (int) $result['errors_total'], (int) $result['job_id'] ) );
 			}
@@ -510,9 +518,26 @@ class Cli_Helper {
 			if ( ! empty( $result['media_warnings'] ) ) {
 				$row['media_warnings'] = $result['media_warnings'];
 			}
+			if ( $warnings ) {
+				$row['warnings'] = $warnings;
+			}
 			WP_CLI::print_value( $row, [ 'format' => $format ] );
 		}
 		self::exit_for( $result );
+	}
+
+	/**
+	 * Warning events of a finished import job (at most 100), oldest first.
+	 *
+	 * @param array $result Job result.
+	 * @return string[]
+	 */
+	private static function job_warnings( array $result ) {
+		if ( empty( $result['job_id'] ) || 'import' !== ( $result['operation'] ?? '' ) ) {
+			return [];
+		}
+		global $wpdb;
+		return array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT message FROM {$wpdb->prefix}rsl_ie_job_logs WHERE job_id = %d AND level = 'warning' ORDER BY id ASC LIMIT 100", (int) $result['job_id'] ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- This job's own log.
 	}
 
 	/**

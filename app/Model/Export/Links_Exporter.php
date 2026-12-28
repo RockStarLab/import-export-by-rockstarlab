@@ -78,7 +78,10 @@ class Links_Exporter extends Abstract_Exporter {
 	 * @return array[]
 	 */
 	private function rows( array $options ) {
-		$types = array_values( array_filter( array_map( 'sanitize_key', (array) ( $options['post_types'] ?? [ 'post', 'page' ] ) ), 'post_type_exists' ) );
+		// post_types is the option of this export; post_type (the shared option of other exports) works too.
+		$types = $options['post_types'] ?? ( $options['post_type'] ?? [ 'post', 'page' ] );
+		$types = is_string( $types ) ? explode( ',', $types ) : (array) $types;
+		$types = array_values( array_filter( array_map( 'sanitize_key', array_map( 'trim', $types ) ), 'post_type_exists' ) );
 		$types = $types ? $types : [ 'post', 'page' ];
 		$stat  = (array) ( $options['post_status'] ?? [ 'publish' ] );
 		$stat  = array_map( 'sanitize_key', is_string( $options['post_status'] ?? null ) ? explode( ',', $options['post_status'] ) : $stat );

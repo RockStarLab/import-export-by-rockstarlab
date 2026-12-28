@@ -1,5 +1,20 @@
 == Content Sync, Media Sync, Import, Export with AI Agents Support: full changelog ==
 
+= 2.3.38 =
+* Fix: Content Sync no longer deletes custom fields that only the receiving site has (a view counter, a booking form ID) when a post is pushed or pulled again. Fields deleted on the sending site are still removed.
+* Fix: Yoast How-to and FAQ blocks with images no longer show "This block contains unexpected or invalid content" after Content Sync.
+* Fix: a daily import from an FTP or SFTP server no longer stops for good when the file is missing once or the server is down: the run is skipped, Schedules shows why, and the next run tries again.
+* Fix: an import status the plugin does not know (a typo such as "pubish") leaves a warning in the Jobs Log, and "future" without a future date no longer publishes the post at once.
+* Fix: the import result card lists all warnings of the run, not only the images that could not be downloaded.
+* Fix: Links in Content export accepts the post_types option from WP-CLI and abilities.
+* Fix: the backup list for AI agents shows each UpdraftPlus backup once after a database restore.
+* Fix: CSV delimiter detection picks the most frequent separator in the header, so a semicolon file with a comma inside a column name is read correctly.
+* Improved: the import preview warns when CSV rows have a different number of cells than the header (usually a lost quotation mark in a cell with line breaks).
+* Improved: the parent_title column of a page export is matched to Parent on import, so a saved file puts a broken page tree back in one import.
+* Improved: wp rsl-ie import prints the warnings of the job, and --format=json returns them as "warnings".
+* Improved: an AI agent that passes an export file to an import gets a clear message instead of "file_not_ready".
+* Improved: WooCommerce refunds export columns for VAT reports (with the PRO add-on).
+
 = 2.3.37 =
 * Fix: Content Sync keeps the author of bbPress forum topics and replies, and of other posts by members who can publish but not edit all posts of that type, when the same user exists on the other site.
 * Improved: When a proxy or host answers every import batch with 504 Gateway Timeout, the import screen keeps watching the job after its retries and shows the real result when the server finishes, instead of "Import Failed" with zeros.

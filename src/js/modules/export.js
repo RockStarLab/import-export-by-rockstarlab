@@ -6576,6 +6576,22 @@ const ExportModule = {
 							type: 'number',
 						},
 						{
+							value: 'tax_total',
+							label: __(
+								'Tax Refunded',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
+							value: 'net_amount',
+							label: __(
+								'Net Refunded (without tax)',
+								'import-export-by-rockstarlab'
+							),
+							type: 'number',
+						},
+						{
 							value: 'reason',
 							label: __(
 								'Reason',
@@ -6595,6 +6611,30 @@ const ExportModule = {
 							value: 'currency',
 							label: __(
 								'Currency',
+								'import-export-by-rockstarlab'
+							),
+							type: 'string',
+						},
+						{
+							value: 'parent_order_date',
+							label: __(
+								'Order Date (parent order)',
+								'import-export-by-rockstarlab'
+							),
+							type: 'date',
+						},
+						{
+							value: 'billing_country',
+							label: __(
+								'Billing Country (parent order)',
+								'import-export-by-rockstarlab'
+							),
+							type: 'string',
+						},
+						{
+							value: 'shipping_country',
+							label: __(
+								'Shipping Country (parent order)',
 								'import-export-by-rockstarlab'
 							),
 							type: 'string',

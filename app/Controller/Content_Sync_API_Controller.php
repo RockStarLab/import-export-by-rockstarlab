@@ -561,7 +561,7 @@ class Content_Sync_API_Controller {
 
 				foreach ( $post_data['meta'] as $key => $value ) {
 					// Skip some internal WordPress meta
-					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY ), true ) ) {
+					if ( in_array( $key, array( '_edit_lock', '_edit_last', '_rsl_ie_original_post_id', '_rsl_ie_source_id', \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, \RockStarLab\ImportExport\Helper\Sync_Conflict::META, \RockStarLab\ImportExport\Helper\Sync_Meta_Keys::META, \RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::META_KEY, \RockStarLab\ImportExport\Helper\Sync_Pending_Parents::SLUG_KEY ), true ) ) {
 						continue;
 					}
 
@@ -1616,7 +1616,10 @@ class Content_Sync_API_Controller {
 	 */
 	private function delete_stale_synced_post_meta( $post_id, array $incoming_meta ) {
 		$existing_meta = get_post_meta( (int) $post_id );
-		if ( empty( $existing_meta ) ) {
+		// Only fields this post exchanged before can be stale; fields only this site has stay.
+		$known = \RockStarLab\ImportExport\Helper\Sync_Meta_Keys::known( (int) $post_id );
+		\RockStarLab\ImportExport\Helper\Sync_Meta_Keys::remember( (int) $post_id, array_keys( $incoming_meta ) );
+		if ( empty( $existing_meta ) || null === $known ) {
 			return;
 		}
 
@@ -1638,7 +1641,7 @@ class Content_Sync_API_Controller {
 				continue;
 			}
 
-			if ( 0 === strpos( $key, '_rsl_ie_' ) ) {
+			if ( 0 === strpos( $key, '_rsl_ie_' ) || ! \RockStarLab\ImportExport\Helper\Sync_Meta_Keys::may_delete( $known, $key ) ) {
 				continue;
 			}
 
@@ -2043,6 +2046,12 @@ class Content_Sync_API_Controller {
 		$posts_data    = $payload['posts'];
 		$all_images    = $payload['images'];
 		$not_found_ids = $payload['not_found'];
+		// The fields each post sends now are the ones a later update from the other site may remove here.
+		foreach ( (array) $posts_data as $sent ) {
+			if ( isset( $sent['ID'], $sent['meta'] ) && is_array( $sent['meta'] ) ) {
+				\RockStarLab\ImportExport\Helper\Sync_Meta_Keys::remember( (int) $sent['ID'], array_keys( $sent['meta'] ) );
+			}
+		}
 
 		if ( empty( $posts_data ) ) {
 			$error_message = __( 'No valid posts found', 'import-export-by-rockstarlab' );
@@ -3711,6 +3720,7 @@ class Content_Sync_API_Controller {
 				'_wp_old_date',
 				'_rsl_ie_original_post_id', // Our own sync meta
 				\RockStarLab\ImportExport\Helper\Sync_Conflict::META, // Sync state of this site, never another site's.
+				\RockStarLab\ImportExport\Helper\Sync_Meta_Keys::META,
 				'_rsl_ie_source_id',
 				\RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META,
 				\RockStarLab\ImportExport\Helper\Sync_Pending_Refs::META_KEY,

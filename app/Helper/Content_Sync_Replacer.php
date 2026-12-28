@@ -417,6 +417,39 @@ class Content_Sync_Replacer {
 				$attrs[ $key ] = is_string( $value ) ? (string) $image_map[ (int) $value ] : (int) $image_map[ (int) $value ];
 			}
 		}
+		return self::remap_class_name_attrs( $attrs, $image_map );
+	}
+
+	/**
+	 * Remap wp-image-N inside "className" values at any depth of block attributes.
+	 *
+	 * Yoast How-to and FAQ blocks keep each image twice: as an <img> in the saved HTML and as
+	 * {"type":"img","props":{"className":"wp-image-N"}} in the step or answer attributes. The HTML
+	 * pass remaps the <img>; when the attribute keeps the source ID, the editor rebuilds other HTML
+	 * from the attributes and reports "Block contains unexpected or invalid content".
+	 *
+	 * @param array $attrs     Block attributes (or a nested part of them).
+	 * @param array $image_map Source attachment ID => local attachment ID.
+	 * @param int   $depth     Nesting guard.
+	 * @return array
+	 */
+	private static function remap_class_name_attrs( array $attrs, $image_map, $depth = 0 ) {
+		if ( $depth > 12 ) {
+			return $attrs;
+		}
+		foreach ( $attrs as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$attrs[ $key ] = self::remap_class_name_attrs( $value, $image_map, $depth + 1 );
+			} elseif ( 'className' === $key && is_string( $value ) && false !== strpos( $value, 'wp-image-' ) ) {
+				$attrs[ $key ] = preg_replace_callback(
+					'/\bwp-image-(\d+)\b/',
+					static function ( $m ) use ( $image_map ) {
+						return empty( $image_map[ (int) $m[1] ] ) ? $m[0] : 'wp-image-' . (int) $image_map[ (int) $m[1] ];
+					},
+					$value
+				);
+			}
+		}
 		return $attrs;
 	}
 

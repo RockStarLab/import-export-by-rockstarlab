@@ -1133,6 +1133,7 @@ class File_Service {
 			$headers  = $summary['headers'];
 			$count    = $summary['total_rows'];
 			$detected = $summary['detected_delimiter'] ?? null;
+			$mismatch = $summary['column_mismatch'] ?? null;
 			if ( 'xlsx' === $record['format'] ) {
 				try {
 					$info   = \RockStarLab\ImportExport\Model\Format\XLSX_Row_Stream::sheet_info( $record['path'], $settings );
@@ -1190,6 +1191,14 @@ class File_Service {
 		];
 		if ( isset( $detected ) && is_string( $detected ) && '' !== $detected ) {
 			$described['detected_delimiter'] = $detected;
+		}
+		// Rows with another number of cells than the header: usually a lost quotation mark.
+		if ( isset( $mismatch ) && is_array( $mismatch ) ) {
+			$described['column_mismatch'] = [
+				'count'   => (int) $mismatch['count'],
+				'rows'    => array_map( 'intval', (array) $mismatch['rows'] ),
+				'columns' => (int) $mismatch['columns'],
+			];
 		}
 		if ( isset( $sheets ) && is_array( $sheets ) ) {
 			$described['sheets'] = array_values( array_map( 'strval', $sheets ) );
@@ -1345,6 +1354,10 @@ class File_Service {
 		$record = $this->authorized( $id );
 		if ( is_wp_error( $record ) ) {
 			return $record;
+		}
+		// An export file passed to an import said "file_not_ready", which reads like "wait and retry".
+		if ( 'ready' === $record['status'] && 'import' === $purpose && 'export' === ( $record['purpose'] ?? '' ) ) {
+			return File_Store::error( 'file_is_export', 409 );
 		}
 		if ( 'ready' !== $record['status'] || $purpose !== $record['purpose'] ) {
 			return File_Store::error( 'file_not_ready', 409 );

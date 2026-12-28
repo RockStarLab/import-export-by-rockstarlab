@@ -299,6 +299,7 @@ class File_Store {
 			'zip_unavailable'     => __( 'ZIP archives cannot be opened on this site: the PHP Zip extension is missing. Ask your host to enable it.', 'import-export-by-rockstarlab' ),
 			'upload_incomplete'   => __( 'The upload did not finish. Upload the file again.', 'import-export-by-rockstarlab' ),
 			'file_not_found'      => __( 'The file is no longer on the server (old uploads are cleaned up). Upload it again.', 'import-export-by-rockstarlab' ),
+			'file_is_export'      => __( 'This file was created by an export and cannot be imported as it is. Download it and upload it again as an import file. AI agents can send its contents with upload-text.', 'import-export-by-rockstarlab' ),
 			'busy'                => __( 'This file is being processed by another job. Try again in a moment.', 'import-export-by-rockstarlab' ),
 		];
 		if ( '' === $message ) {

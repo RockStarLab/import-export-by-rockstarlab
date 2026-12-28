@@ -90,7 +90,8 @@ class Import_Header_Aliases {
 			'download_expiry'        => [ 'download expiry days' ],
 			'parent_sku'             => [ 'parent' ],
 			// A parent named by its slug: the parent field of posts and pages takes a slug as well as an ID.
-			'post_parent'            => [ 'parent slug', 'wp:post_parent', 'parent' ],
+			// parent_title is the column of our own page export: its file restores the tree as it is.
+			'post_parent'            => [ 'parent slug', 'wp:post_parent', 'parent', 'parent_title', 'parent title' ],
 			'post_status'            => [ 'published', 'status', 'post status', 'wp:status', 'product status' ],
 			'product_type'           => [ 'type', 'product type', 'tax:product_type' ],
 			'tax_status'             => [ 'tax status' ],

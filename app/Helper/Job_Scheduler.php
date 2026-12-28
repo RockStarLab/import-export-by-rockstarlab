@@ -17,8 +17,11 @@ class Job_Scheduler {
 	/** Cron action used for individual schedules. */
 	const CRON_HOOK = 'rsl_ie_run_job_schedule';
 
-	/** Source errors a recurring schedule retries at its next run instead of stopping. */
-	const RETRY_NEXT_RUN = [ 'rsl_ie_url_download_failed', 'rsl_ie_url_not_a_file', 'rsl_ie_file_columns_missing', 'rsl_ie_license_inactive' ];
+	/**
+	 * Source errors a recurring schedule retries at its next run instead of stopping.
+	 * The same holds for a file on a saved FTP/SFTP server: missing for a moment, the server down or a broken download.
+	 */
+	const RETRY_NEXT_RUN = [ 'rsl_ie_url_download_failed', 'rsl_ie_url_not_a_file', 'rsl_ie_file_columns_missing', 'rsl_ie_license_inactive', 'rsl_ie_remote_file_missing', 'rsl_ie_remote_connect_failed', 'rsl_ie_remote_download_failed' ];
 
 	/** Recurrences that follow the calendar instead of a fixed number of seconds. */
 	const CALENDAR = [ 'monthly', 'month_end' ];
