@@ -1475,6 +1475,12 @@ class Import_Service {
 			$parent = $source_value( $raw, $source_columns['post_parent'] );
 			if ( null !== $parent && ctype_digit( $parent ) ) {
 				$prepared_row['_rsl_ie_source_parent_id'] = absint( $parent );
+				// Our page export also names the parent: it finds the parent when the file has only
+				// the child (a Content Migration package of chosen pages) and the IDs differ.
+				$parent_title = $source_value( $raw, [ 'parent_title' ] );
+				if ( null !== $parent_title ) {
+					$prepared_row['_rsl_ie_source_parent_title'] = $parent_title;
+				}
 			}
 			$name = $source_value( $raw, $source_columns['post_name'] );
 			if ( null !== $name ) {
@@ -1486,6 +1492,11 @@ class Import_Service {
 			$row_site = self::row_source_site( $raw );
 			if ( '' !== $row_site ) {
 				$prepared_row['_rsl_ie_source_site'] = $row_site;
+			}
+			// A Ghost export mixes posts and pages: a Posts import skips the pages, and the other way round.
+			if ( isset( $raw['ghost_type'] ) && in_array( $raw['ghost_type'], [ 'post', 'page' ], true ) && empty( $raw['wp:post_type'] ) ) {
+				$prepared_row['_rsl_ie_source_post_type'] = (string) $raw['ghost_type'];
+				$prepared_row['_rsl_ie_ghost_item']       = true;
 			}
 			// A WordPress export mixes posts and media items: the importers skip the other kind.
 			if ( isset( $raw['wp:post_type'] ) && is_scalar( $raw['wp:post_type'] ) && '' !== trim( (string) $raw['wp:post_type'] ) ) {
@@ -2521,8 +2532,23 @@ class Import_Service {
 		if ( 'media' === $import_type ) {
 			$source_fields = array_merge( $source_fields, [ 'file', 'file_url', 'file_path', 'url', 'path' ] );
 		}
+		// A placeholder such as Ghost's __GHOST_URL__ is not an address yet: it is replaced in the
+		// download inputs too, so the files can be fetched from the address the user gave.
+		$placeholders = [];
+		foreach ( $rules as $key => $rule ) {
+			if ( preg_match( '/^__[A-Z][A-Z_]*__$/', $rule['search'] ) ) {
+				if ( '' !== $rule['replace'] ) {
+					$placeholders[] = $rule;
+				}
+				unset( $rules[ $key ] );
+			}
+		}
+		$rules = array_values( $rules );
 		foreach ( $data as $index => $row ) {
-			$data[ $index ] = $this->apply_replace_links_rules_to_value( $row, $rules, $replacement_count, $source_fields );
+			if ( $placeholders ) {
+				$row = $this->apply_replace_links_rules_to_value( $row, $placeholders, $replacement_count, [] );
+			}
+			$data[ $index ] = $rules ? $this->apply_replace_links_rules_to_value( $row, $rules, $replacement_count, $source_fields ) : $row;
 		}
 
 		return $data;
@@ -2710,12 +2736,20 @@ class Import_Service {
 			}
 
 			foreach ( $rules as $rule ) {
-				$variants = array(
-					$rule['search']                 => $rule['replace'],
-					trim( wp_json_encode( $rule['search'] ), '"' ) => trim( wp_json_encode( $rule['replace'] ), '"' ),
-					str_replace( '/', '\\/', $rule['search'] ) => str_replace( '/', '\\/', $rule['replace'] ),
-					rawurlencode( $rule['search'] ) => rawurlencode( $rule['replace'] ),
-				);
+				// The plain, JSON-escaped and URL-encoded forms of the search text. A search text that
+				// looks the same in every form ("old.com", __GHOST_URL__) keeps the plain replacement:
+				// as array keys the forms overwrote each other and the URL-encoded one won.
+				$variants = [];
+				foreach ( [
+					[ $rule['search'], $rule['replace'] ],
+					[ trim( wp_json_encode( $rule['search'] ), '"' ), trim( wp_json_encode( $rule['replace'] ), '"' ) ],
+					[ str_replace( '/', '\\/', $rule['search'] ), str_replace( '/', '\\/', $rule['replace'] ) ],
+					[ rawurlencode( $rule['search'] ), rawurlencode( $rule['replace'] ) ],
+				] as $pair ) {
+					if ( ! array_key_exists( $pair[0], $variants ) ) {
+						$variants[ $pair[0] ] = $pair[1];
+					}
+				}
 
 				$to_this_site = self::replacement_targets_this_site( $rule['replace'] );
 				foreach ( $variants as $search => $replace ) {
@@ -2793,6 +2827,14 @@ class Import_Service {
 				}
 			}
 
+			// A parent that is not in the file and was never imported here: the file names it by title.
+			if ( $target_id > 0 && $source_parent > 0 && $target_parent <= 0 ) {
+				$target_parent = $this->find_parent_by_title( $row, $target_id );
+			}
+			if ( $target_id > 0 && $source_parent > 0 && $target_parent <= 0 ) {
+				$this->clear_missing_post_parent( $job_id, $target_id, $source_parent, $row );
+				continue;
+			}
 			if ( $target_id <= 0 || ( $source_parent > 0 && $target_parent <= 0 ) ) {
 				continue;
 			}
@@ -2817,6 +2859,67 @@ class Import_Service {
 		// Prevent stale maps affecting future jobs.
 		if ( $clear_map ) {
 			delete_transient( $key ); }
+	}
+
+	/**
+	 * Find the parent of an imported item by the parent title the file gives.
+	 *
+	 * Only one item of the same post type may carry that title; with none or several the parent
+	 * stays unresolved and is reported as missing.
+	 *
+	 * @param array $row       Prepared import row.
+	 * @param int   $target_id Imported item.
+	 * @return int Local parent ID or 0.
+	 */
+	private function find_parent_by_title( $row, $target_id ) {
+		$title = is_array( $row ) && isset( $row['_rsl_ie_source_parent_title'] ) ? trim( (string) $row['_rsl_ie_source_parent_title'] ) : '';
+		$post  = get_post( $target_id );
+		if ( '' === $title || ! $post || ! is_post_type_hierarchical( $post->post_type ) ) {
+			return 0;
+		}
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_title = %s AND ID <> %d AND post_status NOT IN ('trash','auto-draft','inherit') LIMIT 2", $post->post_type, $title, $target_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- One lookup per imported child whose parent is outside the file.
+		return 1 === count( $ids ) && $this->can_finalize_post( (int) $ids[0] ) ? (int) $ids[0] : 0;
+	}
+
+	/**
+	 * A parent number that is neither a row of the file nor an item of this site.
+	 *
+	 * The importer stores the number as it is, so the page pointed at a missing parent: it fell out
+	 * of the page tree and would silently move under whatever item later gets that ID. Clear it and
+	 * say so in the job log, the same way a parent title or path that is not found is reported.
+	 *
+	 * @param int $job_id        Import job ID.
+	 * @param int $target_id     Imported item.
+	 * @param int $source_parent Parent number from the file.
+	 * @return void
+	 */
+	private function clear_missing_post_parent( $job_id, $target_id, $source_parent, $row = [] ) {
+		$post = get_post( $target_id );
+		if ( ! $post || (int) $post->post_parent !== (int) $source_parent || ! $this->can_finalize_post( $target_id ) ) {
+			return;
+		}
+		$parent = get_post( $source_parent );
+		$title  = is_array( $row ) && isset( $row['_rsl_ie_source_parent_title'] ) ? trim( (string) $row['_rsl_ie_source_parent_title'] ) : '';
+		// An existing item of this site with that number is a real parent, unless the file names
+		// the parent and this item has another title: then the number only belongs to the other site.
+		if ( $parent && $parent->post_type === $post->post_type && ( '' === $title || trim( $parent->post_title ) === $title ) ) {
+			return;
+		}
+		wp_update_post(
+			[
+				'ID'          => $target_id,
+				'post_parent' => 0,
+			]
+		);
+		/* translators: %s: parent reference from the import file. */
+		$message = sprintf( __( 'Parent "%s" was not found; the item was imported without a parent.', 'import-export-by-rockstarlab' ), (string) $source_parent );
+		$row     = (int) get_post_meta( $target_id, '_rsl_ie_import_row', true );
+		if ( $row > 0 && (int) get_post_meta( $target_id, '_rsl_ie_import_job_id', true ) === (int) $job_id ) {
+			/* translators: 1: row number in the import file, 2: warning message. */
+			$message = sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $row, $message );
+		}
+		\RockStarLab\ImportExport\Service\Job_Log::write( $job_id, 'warning', $message );
 	}
 
 	/**

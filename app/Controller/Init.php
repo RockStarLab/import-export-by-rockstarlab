@@ -493,6 +493,12 @@ class Init {
 					'remoteUploadFailed'                => __( 'Upload to %1$s failed: %2$s The file is still available for download.', 'import-export-by-rockstarlab' ),
 					'fileUrlDownloaded'                 => __( 'File downloaded', 'import-export-by-rockstarlab' ),
 					'shopifyCustomersConverted'         => __( 'Shopify customer export detected: %1$s customers, %2$s without an email address. Import it as WooCommerce Customers and Auto Map will match every column.', 'import-export-by-rockstarlab' ),
+					/* translators: 1: number of posts, 2: number of pages */
+					'ghostExportFound'                  => __( 'Ghost export found. Posts: %1$s, pages: %2$s. Tags, authors and image alt texts are joined in. Import posts and pages one at a time with this file.', 'import-export-by-rockstarlab' ),
+					/* translators: %s: number of email-only newsletters */
+					'ghostEmailOnly'                    => __( 'Email-only newsletters (%s) are left out: they were never on the site.', 'import-export-by-rockstarlab' ),
+					'ghostAddress'                      => __( "Images keep the Ghost placeholder __GHOST_URL__: enter your Ghost site's address in Replace links on the options step and they will be downloaded.", 'import-export-by-rockstarlab' ),
+					'ghostAddressPlaceholder'           => __( 'https://your-ghost-site.com', 'import-export-by-rockstarlab' ),
 					/* translators: 1: path to the records inside the JSON file, 2: number of records */
 					'jsonRecordsFound'                  => __( 'The records in this JSON file are inside %1$s: %2$s records found. Each record becomes a row.', 'import-export-by-rockstarlab' ),
 					'uploadFailed'                      => __( 'Upload failed', 'import-export-by-rockstarlab' ),

@@ -84,8 +84,9 @@ class Import_Header_Aliases {
 			'product_gallery'        => [ 'additional_image_link', 'gallery', 'gallery images' ],
 			// "children" is how WebToffee's export lists grouped products.
 			'grouped_products'       => [ 'grouped products', 'children' ],
-			'upsell_skus'            => [ 'upsells' ],
-			'crosssell_skus'         => [ 'cross-sells' ],
+			// WebToffee writes up-sells and cross-sells as the old store's product IDs: "21|25".
+			'upsell_skus'            => [ 'upsells', 'upsell_ids', 'upsell ids' ],
+			'crosssell_skus'         => [ 'cross-sells', 'crosssell_ids', 'crosssell ids', 'cross-sell ids' ],
 			'download_limit'         => [ 'download limit' ],
 			'download_expiry'        => [ 'download expiry days' ],
 			'parent_sku'             => [ 'parent' ],
@@ -190,11 +191,15 @@ class Import_Header_Aliases {
 			'post_status'        => [ 'статус', 'опубликован', 'опубліковано' ],
 			'order_status'       => [ 'статус', 'статус заказа', 'статус замовлення' ],
 			// An author column holds a name or a login; author_name accepts both.
-			'author_name'        => [ 'author', 'author name', 'автор' ],
+			'author_name'        => [ 'author', 'author name', 'автор', 'имя автора', "ім'я автора" ],
+			'author_login'       => [ 'логин автора', 'логін автора' ],
+			'author_email'       => [ 'email автора', 'e-mail автора', 'почта автора', 'пошта автора' ],
 			'product_cat'        => [ 'рубрика', 'рубрики', 'раздел', 'категория', 'категории', 'розділ', 'категорія', 'категорії' ],
 			'product_tag'        => [ 'метка', 'метки', 'теги', 'мітка', 'мітки', 'позначки' ],
 			'product_brand'      => [ 'бренд', 'бренды', 'производитель', 'бренди', 'виробник' ],
-			'featured_image_url' => [ 'картинка', 'изображение', 'фото', 'миниатюра', 'обложка', 'зображення', 'мініатюра', 'обкладинка' ],
+			'featured_image_url' => [ 'картинка', 'изображение', 'фото', 'миниатюра', 'обложка', 'зображення', 'мініатюра', 'обкладинка', 'изображение записи', 'картинка записи', 'миниатюра записи', 'главное изображение', 'фото записи', 'зображення запису', 'картинка запису', 'мініатюра запису', 'головне зображення', 'фото запису' ],
+			// The alt text of that picture, as people name the column in Russian and Ukrainian.
+			'featured_image_alt' => [ 'alt', 'alt картинки', 'alt изображения', 'alt-текст', 'альтернативный текст', 'alt зображення', 'alt картинки запису', 'альтернативний текст' ],
 			'product_images'     => [ 'изображения', 'картинки' ],
 			'sku'                => [ 'артикул', 'код товара', 'код товару' ],
 			'global_unique_id'   => [ 'штрихкод', 'штрих-код', 'gtin, upc, ean или isbn', 'gtin, upc, ean або isbn' ],
@@ -344,7 +349,8 @@ class Import_Header_Aliases {
 		$headers = [
 			'post_content'                       => [ 'description' ],
 			'post_excerpt'                       => [ 'short description' ],
-			'featured'                           => [ 'is featured?', 'featured' ],
+			// WebToffee: featured and catalog visibility as product_visibility terms ("featured|exclude-from-search").
+			'featured'                           => [ 'is featured?', 'featured', 'tax:product_visibility', 'product_visibility' ],
 			'visibility'                         => [ 'visibility in catalog', 'catalog visibility' ],
 			'backorders'                         => [ 'backorders allowed?', 'allow backorders' ],
 			'sale_price'                         => [ 'sale price' ],

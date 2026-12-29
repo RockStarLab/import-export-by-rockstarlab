@@ -7974,7 +7974,7 @@ msgstr ""
 msgid ""
 "Invalid API key. Copy the key again from Content Sync, Import, Export > "
 "Content Sync on the remote site."
-msgstr ""
+msgstr "Неверный ключ API. Скопируйте ключ заново на удалённом сайте в Content Sync, Import, Export > Синхронизация контента."
 "Неверный API-ключ. Скопируйте ключ заново на удалённом сайте в Content Sync, "
 "Import, Export > Синхронизация контента."
 
@@ -9017,7 +9017,7 @@ msgstr ""
 msgid ""
 "[{site_name}] {job_type} #{job_id} {status}: {success} done, {failed} failed"
 msgstr ""
-"[{site_name}] {job_type} #{job_id} {status}: выполнено {success}, ошибок "
+"[{site_name}] {job_type} #{job_id}: {status}, выполнено {success}, ошибок "
 "{failed}"
 
 #: app/Service/Job_Notification_Service.php:1234
@@ -9029,7 +9029,7 @@ msgid ""
 "\n"
 "Jobs Log: {job_url}"
 msgstr ""
-"{job_type} #{job_id} {job_name} ({content_type}) {status} за {duration}.\n"
+"{job_type} #{job_id} {job_name} ({content_type}): {status} за {duration}.\n"
 "Строки: всего {total}, выполнено {success}, ошибок {failed}, пропущено "
 "{skipped}.\n"
 "\n"
@@ -20660,3 +20660,49 @@ msgstr[2] "В %1$d строках другое число ячеек, чем в 
 #: src/js/modules/import.js
 msgid "Usually a quotation mark is missing in the file. A cell with line breaks, commas or quotes must start and end with a quotation mark, and quotes inside it are doubled. Imported as it is, the file may create posts from pieces of other cells. Open it in a spreadsheet app and save it again, or export it again."
 msgstr "Обычно это значит, что в файле потерялась кавычка. Ячейка с переносами строк, запятыми или кавычками должна начинаться и заканчиваться кавычкой, а кавычки внутри неё удваиваются. Если импортировать файл как есть, записи могут собраться из кусков других ячеек. Откройте его в Excel или Google Таблицах и сохраните заново или выгрузите ещё раз."
+
+#: app/Service/Trigger_Service.php:1001
+msgid "Not started: the file is missing columns the import uses"
+msgstr "Не запущено: в файле нет столбцов, которые использует импорт"
+
+#: app/Service/Trigger_Service.php:1001
+msgid "Not started: the column names of the source import are no longer available"
+msgstr "Не запущено: названия столбцов исходного импорта больше недоступны"
+
+#: app/Model/Import/Comment_Importer.php
+#, php-format
+msgid "Unknown comment status \"%s\". Use 1 or approved, 0 or pending, spam or trash."
+msgstr "Неизвестный статус комментария «%s». Используйте 1 или approved, 0 или pending, spam или trash."
+
+#: app/Model/Import/Comment_Importer.php
+#, php-format
+msgid "Comment %d was not found on this site, and the row has no comment text to create it from."
+msgstr "Комментарий %d на этом сайте не найден, а текста комментария в строке нет, поэтому создать его нельзя."
+
+#: app/Model/Import/Comment_Importer.php
+#, php-format
+msgid "Comment %d was not found on this site; the row was skipped."
+msgstr "Комментарий %d на этом сайте не найден, строка пропущена."
+
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Ghost items of type \"%1$s\" are skipped (first: row %2$d): this import creates \"%3$s\" items. Import the same file again with the matching content type to bring them."
+msgstr "Элементы Ghost с типом «%1$s» пропущены (первый в строке %2$d): этот импорт создаёт «%3$s». Чтобы перенести их, импортируйте тот же файл ещё раз с подходящим типом контента."
+
+#: app/Controller/Init.php
+#, php-format
+msgid "Ghost export found. Posts: %1$s, pages: %2$s. Tags, authors and image alt texts are joined in. Import posts and pages one at a time with this file."
+msgstr "Это экспорт Ghost. Записей: %1$s, страниц: %2$s. Метки, авторы и alt картинок уже подставлены. Записи и страницы импортируйте по очереди из этого же файла."
+
+#: app/Controller/Init.php
+#, php-format
+msgid "Email-only newsletters (%s) are left out: they were never on the site."
+msgstr "Рассылки, которые ушли только по почте (%s), пропущены: на сайте их не было."
+
+#: app/Controller/Init.php
+msgid "Images keep the Ghost placeholder __GHOST_URL__: enter your Ghost site's address in Replace links on the options step and they will be downloaded."
+msgstr "Адреса картинок начинаются с метки Ghost __GHOST_URL__: впишите адрес своего сайта на Ghost в «Замене ссылок» на шаге настроек, и картинки скачаются."
+
+#: app/Controller/Init.php
+msgid "https://your-ghost-site.com"
+msgstr "https://ваш-сайт-на-ghost.com"

@@ -922,7 +922,7 @@ class Content_Sync_Media {
 		if ( ! is_wp_error( $response ) ) {
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			if ( $code >= 200 && $code < 300 ) {
-				return $results[ $url ] = true;
+				return $results[ $url ] = ! self::is_html_response( $response );
 			}
 			if ( 405 !== $code ) {
 				return $results[ $url ] = false;
@@ -944,7 +944,20 @@ class Content_Sync_Media {
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
-		return $results[ $url ] = ( $code >= 200 && $code < 300 );
+		return $results[ $url ] = ( $code >= 200 && $code < 300 && ! self::is_html_response( $response ) );
+	}
+
+	/**
+	 * Whether a probe landed on a web page instead of a file.
+	 *
+	 * WordPress answers a missing file under uploads (an "-scaled" original that was never made)
+	 * with a redirect to a page it guesses, often the attachment page. That page is not the file.
+	 *
+	 * @param array $response HTTP response.
+	 * @return bool
+	 */
+	private static function is_html_response( $response ) {
+		return false !== stripos( (string) wp_remote_retrieve_header( $response, 'content-type' ), 'text/html' );
 	}
 
 	/**

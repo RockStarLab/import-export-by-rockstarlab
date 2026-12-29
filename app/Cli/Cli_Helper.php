@@ -487,6 +487,23 @@ class Cli_Helper {
 			$row['media_errors'] = (int) $result['media_errors'];
 		}
 		$warnings = self::job_warnings( $result );
+		// An image that did not download is already reported once with its row: drop the job log copy of it.
+		$media_urls = array_filter( array_map( 'strval', wp_list_pluck( (array) ( $result['media_warnings'] ?? [] ), 'url' ) ) );
+		if ( $media_urls ) {
+			$warnings = array_values(
+				array_filter(
+					$warnings,
+					static function ( $message ) use ( $media_urls ) {
+						foreach ( $media_urls as $url ) {
+							if ( false !== strpos( $message, $url ) ) {
+								return false;
+							}
+						}
+						return true;
+					}
+				)
+			);
+		}
 		$reason   = self::failure_reason( $result );
 		if ( '' !== $reason ) {
 			// A job that failed before any row (bad filter, missing form...) has no row errors: say why.

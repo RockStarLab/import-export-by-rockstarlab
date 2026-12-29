@@ -223,8 +223,20 @@ class Comment_Importer extends Abstract_Importer {
 
 		// Sanitize data
 		$item = $this->sanitize_item( $item );
-		if ( isset( $item['comment_approved'] ) ) {
-			$item['comment_approved'] = $this->normalize_status( $item['comment_approved'] );
+		if ( isset( $item['comment_approved'] ) && '' !== trim( (string) $item['comment_approved'] ) ) {
+			$status = $this->normalize_status( $item['comment_approved'] );
+			if ( null === $status ) {
+				// An unknown value ("aproved") was saved as is, and the comment vanished from every list.
+				return new \WP_Error(
+					'invalid_comment_status',
+					sprintf(
+						/* translators: %s: status value from the file */
+						__( 'Unknown comment status "%s". Use 1 or approved, 0 or pending, spam or trash.', 'import-export-by-rockstarlab' ),
+						(string) $item['comment_approved']
+					)
+				);
+			}
+			$item['comment_approved'] = $status;
 		}
 
 		// Columns with a value in this row. On update only these are changed,
@@ -291,6 +303,27 @@ class Comment_Importer extends Abstract_Importer {
 					$this->record_source_id_map( $source_comment_id, $existing_comment_id );
 				}
 				return $result;
+			}
+			// A moderation row of a comment that is gone (deleted since the export).
+			if ( empty( $item['comment_content'] ) ) {
+				if ( 'skip' === (string) $this->get_option( 'if_not_exists', 'create' ) ) {
+					$this->log_warning(
+						sprintf(
+							/* translators: %d: comment ID */
+							__( 'Comment %d was not found on this site; the row was skipped.', 'import-export-by-rockstarlab' ),
+							$source_comment_id
+						)
+					);
+					return 'skipped';
+				}
+				return new \WP_Error(
+					'comment_not_found',
+					sprintf(
+						/* translators: %d: comment ID */
+						__( 'Comment %d was not found on this site, and the row has no comment text to create it from.', 'import-export-by-rockstarlab' ),
+						$source_comment_id
+					)
+				);
 			}
 		}
 
@@ -411,6 +444,11 @@ class Comment_Importer extends Abstract_Importer {
 				return $result;
 			}
 			// If 'create' mode, continue to create new comment
+		}
+
+		// If No Match Found = Skip.
+		if ( 'skip' === (string) $this->get_option( 'if_not_exists', 'create' ) ) {
+			return 'skipped';
 		}
 
 		// Create new comment
@@ -1109,17 +1147,20 @@ class Comment_Importer extends Abstract_Importer {
 	 * Accept common words for the comment status.
 	 *
 	 * @param mixed $status Raw status.
-	 * @return mixed
+	 * @return string|null Status WordPress stores, or null when the value is not a comment status.
 	 */
 	private function normalize_status( $status ) {
 		$key = strtolower( trim( (string) $status ) );
-		if ( in_array( $key, [ 'approve', 'approved' ], true ) ) {
+		if ( in_array( $key, [ '1', 'approve', 'approved' ], true ) ) {
 			return '1';
 		}
-		if ( in_array( $key, [ 'hold', 'pending', 'unapproved' ], true ) ) {
+		if ( in_array( $key, [ '0', 'hold', 'pending', 'unapproved' ], true ) ) {
 			return '0';
 		}
-		return $status;
+		if ( in_array( $key, [ 'spam', 'trash', 'post-trashed' ], true ) ) {
+			return $key;
+		}
+		return null;
 	}
 
 	/**

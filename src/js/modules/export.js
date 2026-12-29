@@ -3984,6 +3984,14 @@ const ExportModule = {
 						label: window.rslIeData.i18n.fieldAuthorEmail,
 						type: 'string',
 					},
+					{
+						value: 'author_login',
+						label: __(
+							'Author Login',
+							'import-export-by-rockstarlab'
+						),
+						type: 'string',
+					},
 				],
 			},
 			{
@@ -4894,6 +4902,14 @@ const ExportModule = {
 						{
 							value: 'author_email',
 							label: window.rslIeData.i18n.fieldAuthorEmail,
+							type: 'string',
+						},
+						{
+							value: 'author_login',
+							label: __(
+								'Author Login',
+								'import-export-by-rockstarlab'
+							),
 							type: 'string',
 						},
 					],

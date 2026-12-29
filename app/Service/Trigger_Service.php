@@ -996,6 +996,10 @@ class Trigger_Service {
 			'rsl_ie_trigger_no_job'           => __( 'The source job could not be started', 'import-export-by-rockstarlab' ),
 			'rsl_ie_trigger_file_unreachable' => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
 			'rsl_ie_trigger_file_http'        => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
+			'rsl_ie_url_download_failed'      => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
+			'rsl_ie_url_not_a_file'           => __( 'The file could not be downloaded', 'import-export-by-rockstarlab' ),
+			'rsl_ie_file_columns_missing'     => __( 'Not started: the file is missing columns the import uses', 'import-export-by-rockstarlab' ),
+			'rsl_ie_file_columns_unknown'     => __( 'Not started: the column names of the source import are no longer available', 'import-export-by-rockstarlab' ),
 			'rsl_ie_trigger_event_unavailable' => __( 'Not started: the event of this trigger is not available (the add-on that provides it is not active)', 'import-export-by-rockstarlab' ),
 		];
 		if ( isset( $labels[ $code ] ) ) {

@@ -19051,3 +19051,11 @@ msgstr[1] ""
 #: src/js/modules/import.js
 msgid "Usually a quotation mark is missing in the file. A cell with line breaks, commas or quotes must start and end with a quotation mark, and quotes inside it are doubled. Imported as it is, the file may create posts from pieces of other cells. Open it in a spreadsheet app and save it again, or export it again."
 msgstr ""
+
+#: app/Service/Trigger_Service.php:1001
+msgid "Not started: the file is missing columns the import uses"
+msgstr ""
+
+#: app/Service/Trigger_Service.php:1001
+msgid "Not started: the column names of the source import are no longer available"
+msgstr ""

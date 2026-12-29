@@ -1230,6 +1230,43 @@ const ImportModule = {
 						.show();
 				}
 
+				// A Ghost export: posts and pages come in one at a time, files need the Ghost address.
+				if ( 'ghost' === result.converted_from && result.conversion ) {
+					const c = result.conversion;
+					let ghostText = (
+						rslIeData.i18n.ghostExportFound ||
+						__(
+							'Ghost export found. Posts: %1$s, pages: %2$s. Tags, authors and image alt texts are joined in. Import posts and pages one at a time with this file.',
+							'import-export-by-rockstarlab'
+						)
+					)
+						.replace( '%1$s', parseInt( c.posts, 10 ) || 0 )
+						.replace( '%2$s', parseInt( c.pages, 10 ) || 0 );
+					if ( parseInt( c.skipped, 10 ) > 0 ) {
+						ghostText +=
+							' ' +
+							(
+								rslIeData.i18n.ghostEmailOnly ||
+								__(
+									'Email-only newsletters (%s) are left out: they were never on the site.',
+									'import-export-by-rockstarlab'
+								)
+							).replace( '%s', parseInt( c.skipped, 10 ) );
+					}
+					ghostText +=
+						' ' +
+						( rslIeData.i18n.ghostAddress ||
+							__(
+								"Images keep the Ghost placeholder __GHOST_URL__: enter your Ghost site's address in Replace links on the options step and they will be downloaded.",
+								'import-export-by-rockstarlab'
+							) );
+					Utils.showNotice( Utils.escapeHtml( ghostText ), 'info' );
+					jQuery( '.rsl-ie-file-conversion' )
+						.text( ghostText )
+						.show();
+					this.prefillGhostReplaceLinks();
+				}
+
 				// Records found deeper in a JSON file (for example a Ghost export).
 				if (
 					'json_records' === result.converted_from &&
@@ -11385,6 +11422,45 @@ const ImportModule = {
 		jQuery( '#rsl-ie-replace-links-repeater' ).toggle(
 			$checkbox.is( ':checked' )
 		);
+	},
+
+	/**
+	 * A Ghost export names its own site __GHOST_URL__: turn Replace links on with that
+	 * placeholder in the first row, so the user only types the Ghost site's address.
+	 */
+	prefillGhostReplaceLinks() {
+		const $rows = jQuery( '.rsl-ie-replace-links-row' );
+		let $row = $rows.filter( function () {
+			return (
+				'__GHOST_URL__' ===
+				jQuery( this ).find( '.rsl-ie-replace-what' ).val()
+			);
+		} );
+		if ( ! $row.length ) {
+			$row = $rows.filter( function () {
+				return (
+					'' === jQuery( this ).find( '.rsl-ie-replace-what' ).val()
+				);
+			} );
+			if ( ! $row.length ) {
+				this.addReplaceLinksRow();
+				$row = jQuery( '.rsl-ie-replace-links-row' ).last();
+			}
+			$row = $row.first();
+			$row.find( '.rsl-ie-replace-what' ).val( '__GHOST_URL__' );
+			$row.find( '.rsl-ie-replace-to' )
+				.val( '' )
+				.attr(
+					'placeholder',
+					rslIeData.i18n.ghostAddressPlaceholder ||
+						__(
+							'https://your-ghost-site.com',
+							'import-export-by-rockstarlab'
+						)
+				);
+		}
+		jQuery( '#rsl-ie-enable-replace-links' ).prop( 'checked', true );
+		jQuery( '#rsl-ie-replace-links-repeater' ).show();
 	},
 
 	/**
