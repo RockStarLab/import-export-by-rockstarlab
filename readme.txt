@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.38
+Stable tag: 2.3.39
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -208,6 +208,27 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 
 == Changelog ==
 
+= 2.3.39 =
+* Fix: Import by slug no longer updates a random one of several items that share the slug; the row is skipped with a warning.
+* Fix: WP-CLI import lists each image that could not be downloaded once, with its row.
+* Fix: An image cell that is not an address (for example "See photo") is shown as typed in the import result.
+* Improved: Auto Map recognizes Russian and Ukrainian column names for the featured image, its alt text and the post author (login, email, name).
+* Improved: Auto Map recognizes WebToffee product columns for up-sells, cross-sells and featured.
+* Fix: Ukrainian translation uses the correct apostrophe.
+* Fix: A page whose parent is neither in the file nor on the site is imported at the top level, with a warning naming the row.
+* Fix: A file with only the post ID and the featured image alt text (or title, caption) now updates the texts of the current featured image; empty cells leave them as they are.
+* Fix: Media import by URL no longer adds file types that WordPress refuses in a normal upload (for example .exe or .php) when the file keeps its folder from the source site.
+* Fix: Re-importing media with an Attached To column moves the file to that post; before, only new files were attached.
+* Improved: The export wizard offers Author Login as a column and a filter for posts, pages and custom post types.
+* Fix: The Events Calendar import that updates only some fields keeps the event venue and organizers.
+* Fix: A comment import with an unknown status refuses the row and names the value instead of hiding the comment; Skip is honored for comments.
+* Fix: A page imported without its parent (for example a Content Migration package of chosen pages) goes under the page with the parent's title on the receiving site.
+* Fix: An image in post content given by a size URL no longer gets lost when the source site answers with a redirect to a web page.
+* Fix: Replace links without "/" in the search no longer writes the replacement URL-encoded.
+* New: Import a Ghost content export (JSON, or the ZIP from Ghost 6 Export data) as posts and pages, with tags, authors, feature images, dates, SEO fields and links between posts.
+* Fix: The job notification email in Russian and Ukrainian reads correctly; a missing Content Sync translation was added.
+* Fix: Recent trigger runs show a readable reason when the file is missing columns or could not be downloaded.
+
 = 2.3.38 =
 * Fix: Content Sync no longer deletes custom fields that only the receiving site has (a view counter, a booking form ID) when a post is pushed or pulled again. Fields deleted on the sending site are still removed.
 * Fix: Yoast How-to and FAQ blocks with images no longer show "This block contains unexpected or invalid content" after Content Sync.
@@ -265,10 +286,5 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 * Fix: Spectra image blocks keep the right image class after a push.
 * Fix: Daily cleanup removes private upload folders that lost their database record.
 * Fix: ru and uk translations for order export fields and the Connectors screen name.
-
-= 2.3.34 =
-* Fix: CSV export keeps phone numbers like +1 617 555 0142 as plain text, without the formula apostrophe; real formulas stay protected.
-* Fix: Automap in comment and review pull picks only a post with exactly the same title, and says so when there is none.
-* Fix: a reply pulled before its parent comment moves under the parent when the parent arrives.
 
 Older versions: see changelog.txt in the plugin folder.

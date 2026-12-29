@@ -623,7 +623,32 @@ class File_Service {
 	 * @return array|null|\WP_Error
 	 */
 	private function prepare_source( $path, $dir, array $record ) {
-		// Records nested deeper in a JSON file (Ghost and other CMS exports) become the rows.
+		// A Ghost content export becomes post and page rows (tags, authors, image alt texts joined in).
+		if ( 'json' === $record['format'] && \RockStarLab\ImportExport\Helper\Ghost_Export::is_export( $path ) ) {
+			try {
+				$ghost = \RockStarLab\ImportExport\Helper\Ghost_Export::rows( $path );
+			} catch ( \Throwable $error ) {
+				$ghost = null;
+			}
+			if ( $ghost && $ghost['rows'] ) {
+				$target = $dir . '/records.json';
+				if ( false === file_put_contents( $target, wp_json_encode( $ghost['rows'] ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+					return File_Store::error( 'file_write', 500 );
+				}
+				return [
+					'path'   => realpath( $target ),
+					'format' => 'json',
+					'source' => 'ghost',
+					'counts' => [
+						'records' => count( $ghost['rows'] ),
+						'posts'   => (int) $ghost['posts'],
+						'pages'   => (int) $ghost['pages'],
+						'skipped' => (int) $ghost['skipped'],
+					],
+				];
+			}
+		}
+		// Records nested deeper in a JSON file (other CMS exports) become the rows.
 		if ( 'json' === $record['format'] ) {
 			$nested = \RockStarLab\ImportExport\Model\Format\JSON_Format::nested_records( $path );
 			if ( ! $nested ) {
@@ -945,12 +970,25 @@ class File_Service {
 				}
 				$format = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
 				if ( '/' !== substr( $name, -1 ) && false === strpos( $name, '__MACOSX/' ) && '.' !== substr( basename( $name ), 0, 1 ) && in_array( $format, [ 'csv', 'json', 'xml', 'xlsx', 'ods' ], true ) ) {
-					if ( $entries ) {
-						// Two data files: say so, instead of "too large" for a small archive.
-						return File_Store::error( 'zip_entry_count' );
-					}
 					$entries[] = $stat + [ 'format' => $format ];
 				}
+			}
+			// A Ghost export (Settings > Import/Export > Export data) is one ZIP with export.json,
+			// members.csv, post-analytics.csv and themes: the content file is the one to import.
+			if ( count( $entries ) > 1 ) {
+				foreach ( $entries as $candidate ) {
+					if ( 'json' === $candidate['format'] && $candidate['size'] <= self::max_bytes() ) {
+						$head = (string) $zip->getFromName( $candidate['name'], 2048 );
+						if ( preg_match( '/^\s*(?:\xEF\xBB\xBF)?\{\s*"db"\s*:\s*\[\s*\{\s*"meta"\s*:\s*\{[^}]*"version"/', $head ) ) {
+							$entries = [ $candidate ];
+							break;
+						}
+					}
+				}
+			}
+			if ( count( $entries ) > 1 ) {
+				// Two data files: say so, instead of "too large" for a small archive.
+				return File_Store::error( 'zip_entry_count' );
 			}
 			if ( ! $entries ) {
 				// No data file: HTML pages (a Medium export, saved articles) become one post per page.

@@ -241,6 +241,9 @@ class Events_Calendar_Fields {
 			$venue = self::venue( (string) $meta['_EventVenueID'], $meta );
 			delete_post_meta( $id, '_EventVenueID' );
 			$data['venue'] = array( 'VenueID' => $venue ? $venue : '' );
+		} elseif ( (int) get_post_meta( $id, '_EventVenueID', true ) ) {
+			// No venue column (an update of other fields): keep the venue, The Events Calendar's save clears a missing one.
+			$data['venue'] = array( 'VenueID' => (int) get_post_meta( $id, '_EventVenueID', true ) );
 		}
 		if ( array_key_exists( '_EventOrganizerID', $meta ) ) {
 			$organizers = array();
@@ -252,6 +255,8 @@ class Events_Calendar_Fields {
 			}
 			delete_post_meta( $id, '_EventOrganizerID' );
 			$data['organizer'] = array( 'OrganizerID' => $organizers );
+		} elseif ( self::organizer_ids( $id ) ) {
+			$data['organizer'] = array( 'OrganizerID' => self::organizer_ids( $id ) );
 		}
 		if ( ! class_exists( '\\Tribe__Events__API' ) || ! \Tribe__Events__API::saveEventMeta( (int) $id, $data, get_post( $id ) ) ) {
 			return;

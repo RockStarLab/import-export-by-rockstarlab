@@ -505,6 +505,35 @@ class Media_Importer extends Abstract_Importer {
 	}
 
 	/**
+	 * A file type WordPress would refuse in a normal upload, as an error; null when it is allowed.
+	 *
+	 * Uses the same list as upload_file() (the site's allowed types plus cleaned SVG), checks the
+	 * real content against the extension, and honours the unfiltered_upload capability.
+	 *
+	 * @param string $file_path Downloaded file.
+	 * @param string $filename  Name the file will get.
+	 * @return \WP_Error|null
+	 */
+	private function disallowed_file_type( $file_path, $filename ) {
+		if ( current_user_can( 'unfiltered_upload' ) ) {
+			return null;
+		}
+		FS::load_media_core();
+		$check = wp_check_filetype_and_ext( $file_path, $filename, \RockStarLab\ImportExport\Service\Sync_SVG::mimes() );
+		if ( empty( $check['ext'] ) || empty( $check['type'] ) ) {
+			return new \WP_Error(
+				'file_type_not_allowed',
+				/* translators: %s: file name. */
+				sprintf( __( 'WordPress does not allow this file type in the Media Library: %s', 'import-export-by-rockstarlab' ), $filename )
+			);
+		}
+		if ( ! \RockStarLab\ImportExport\Service\Sync_SVG::sanitize( $file_path, $filename ) ) {
+			return new \WP_Error( 'invalid_svg', __( 'The SVG file contains code that is not allowed in images.', 'import-export-by-rockstarlab' ) );
+		}
+		return null;
+	}
+
+	/**
 	 * Copy a downloaded file into the source uploads-relative path and attach it.
 	 *
 	 * @param string $tmp_file      Temporary downloaded file path.
@@ -521,6 +550,13 @@ class Media_Importer extends Abstract_Importer {
 		$uploads = wp_upload_dir();
 		if ( empty( $uploads['basedir'] ) || is_wp_error( $uploads ) ) {
 			return new \WP_Error( 'upload_dir_error', __( 'Could not resolve uploads directory.', 'import-export-by-rockstarlab' ) );
+		}
+
+		// The file is copied in place, past media_handle_sideload(): check its type the same way,
+		// so a .html, .php or .exe file under …/wp-content/uploads/ of the source is not added.
+		$type_error = $this->disallowed_file_type( $tmp_file, wp_basename( $relative_path ) );
+		if ( $type_error ) {
+			return $type_error;
 		}
 
 		$base_dir    = wp_normalize_path( trailingslashit( $uploads['basedir'] ) );
@@ -817,6 +853,16 @@ class Media_Importer extends Abstract_Importer {
 		// Set author
 		if ( ! empty( $item['post_author'] ) && is_numeric( $item['post_author'] ) ) {
 			$post_data['post_author'] = absint( $item['post_author'] );
+		}
+
+		// Attached To: a re-import moves the file to another post. A title or slug was turned into
+		// an ID in import_item(); an empty cell keeps the file where it is.
+		if ( ! empty( $item['post_parent'] ) && is_numeric( $item['post_parent'] ) ) {
+			$parent_id = absint( $item['post_parent'] );
+			$parent    = $parent_id ? get_post( $parent_id ) : null;
+			if ( $parent && ! in_array( $parent->post_type, [ 'attachment', 'revision', 'nav_menu_item' ], true ) && current_user_can( 'edit_post', $parent_id ) ) {
+				$post_data['post_parent'] = $parent_id;
+			}
 		}
 
 		// Set dates (only if not empty)

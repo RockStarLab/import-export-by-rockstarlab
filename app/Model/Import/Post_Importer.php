@@ -25,6 +25,14 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	const SOURCE_ATTACHMENT_ID_META_KEY = '_rsl_ie_source_attachment_id';
 
 	/**
+	 * IDs of the items that share the slug of the current row when matching by slug found more
+	 * than one and the row names no language to pick one (set by find_existing_post()).
+	 *
+	 * @var int[]
+	 */
+	private $ambiguous_slug_ids = [];
+
+	/**
 	 * Meta key used to store the import job that created or updated the post.
 	 *
 	 * @var string
@@ -1110,6 +1118,10 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		$wxr_type    = sanitize_key( (string) ( $item['_rsl_ie_source_post_type'] ?? '' ) );
 		$target_type = sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
 		if ( '' !== $wxr_type && ! isset( $item['post_type'] ) && '' !== $target_type && 'any' !== $target_type && $wxr_type !== $target_type ) {
+			if ( ! empty( $item['_rsl_ie_ghost_item'] ) ) {
+				$this->log_skip_once( 'type-' . $wxr_type, sprintf( /* translators: %1$s: Ghost type (post or page), %2$d: int row number, %3$s: target type. */ __( 'Ghost items of type "%1$s" are skipped (first: row %2$d): this import creates "%3$s" items. Import the same file again with the matching content type to bring them.', 'import-export-by-rockstarlab' ), $wxr_type, (int) $index + 1, $target_type ) );
+				return 'skipped';
+			}
 			$this->log_skip_once( 'type-' . $wxr_type, sprintf( /* translators: %1$s: wxr type, %2$d: int row number, %3$s: target type. */ __( 'Items of type "%1$s" in the WordPress export are skipped (first: row %2$d): this import creates "%3$s" items. Import them with the matching import type.', 'import-export-by-rockstarlab' ), $wxr_type, (int) $index + 1, $target_type ) );
 			return 'skipped';
 		}
@@ -1130,6 +1142,20 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		// Check for duplicates
 		$existing_post = apply_filters( 'rsl_ie_import_existing_post', $this->find_existing_post( $item ), $item, $this );
 		$existing_post = $existing_post ? get_post( $existing_post ) : null;
+
+		if ( ! $existing_post && ! empty( $this->ambiguous_slug_ids ) ) {
+			$this->log_warning(
+				sprintf(
+					/* translators: 1: row number, 2: slug, 3: comma-separated IDs */
+					__( 'Row %1$d skipped: the slug "%2$s" belongs to several items (IDs %3$s), so it is not clear which one to update. Match by ID, or add a language column on a multilingual site.', 'import-export-by-rockstarlab' ),
+					(int) $index + 1,
+					(string) $item['post_name'],
+					implode( ', ', $this->ambiguous_slug_ids )
+				)
+			);
+			$this->ambiguous_slug_ids = [];
+			return 'skipped';
+		}
 
 		// A dry run creates nothing, so a later row of the file that the import would match
 		// to a post created by an earlier row has to be matched here against those rows.
@@ -1367,6 +1393,7 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	 * @return WP_Post|null Existing post or null
 	 */
 	private function find_existing_post( $item ) {
+		$this->ambiguous_slug_ids = [];
 		// First, try to match by source-site ID when available.
 		//
 		// This makes reruns of the same export file deterministic even when the
@@ -1434,7 +1461,14 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 				'fields'         => 'ids',
 			];
 
-			$posts = get_posts( $args );
+			$args['posts_per_page'] = 20;
+			$posts                  = get_posts( $args );
+			if ( count( $posts ) > 1 && ! $this->row_names_language( $item ) ) {
+				// Several items share the slug (translations, or pages under different parents).
+				// Updating the first one silently overwrote another item: skip the row instead.
+				$this->ambiguous_slug_ids = array_map( 'intval', $posts );
+				return null;
+			}
 			if ( ! empty( $posts ) ) {
 				return get_post( $posts[0] );
 			}
@@ -1636,7 +1670,10 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		if ( $found && current_user_can( 'edit_post', $found->ID ) ) {
 			return (int) $found->ID;
 		}
-		$this->log_warning( sprintf( /* translators: %s: mb substr. */ __( 'Parent "%s" was not found; the item was imported without a parent.', 'import-export-by-rockstarlab' ), mb_substr( $reference, 0, 80 ) ) );
+		$message = sprintf( /* translators: %s: mb substr. */ __( 'Parent "%s" was not found; the item was imported without a parent.', 'import-export-by-rockstarlab' ), mb_substr( $reference, 0, 80 ) );
+		// Name the row, so the warning says which item lost its parent.
+		/* translators: 1: row number in the import file, 2: warning message. */
+		$this->log_warning( $this->current_row > 0 ? sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $this->current_row, $message ) : $message );
 		return 0;
 	}
 
@@ -1659,6 +1696,23 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 			return $check_field;
 		}
 		return '';
+	}
+
+	/**
+	 * Whether a row names its language (Polylang or WPML column), so a slug shared by translations
+	 * can be resolved by the language add-on.
+	 *
+	 * @param array $item Import row.
+	 * @return bool
+	 */
+	private function row_names_language( array $item ) {
+		$taxonomies = is_array( $item['taxonomies'] ?? null ) ? $item['taxonomies'] : [];
+		foreach ( [ $taxonomies['language'] ?? null, $item['_rsl_pll']['lang'] ?? null, $item['taxonomy_language'] ?? null, $item['language'] ?? null, $item['pll_language'] ?? null, $item['wpml_language'] ?? null ] as $value ) {
+			if ( is_array( $value ) ? ! empty( array_filter( $value ) ) : '' !== trim( (string) $value ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -2179,6 +2233,16 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		if ( ! empty( $item['featured_image'] ) ) {
 			$this->import_featured_image( $post_id, $item['featured_image'] );
 			$this->maybe_update_featured_image_metadata( $post_id, $item );
+		} elseif ( array_key_exists( 'featured_image_alt', $item ) || array_key_exists( 'featured_image_title', $item ) || array_key_exists( 'featured_image_caption', $item ) ) {
+			// A file with only ID and featured_image_alt (or title, caption) fixes the
+			// texts of the image the post already has. Empty cells are left alone here:
+			// the image may be shared with other posts.
+			foreach ( [ 'featured_image_alt', 'featured_image_title', 'featured_image_caption' ] as $meta_key ) {
+				if ( array_key_exists( $meta_key, $item ) && '' === trim( (string) $item[ $meta_key ] ) ) {
+					unset( $item[ $meta_key ] );
+				}
+			}
+			$this->maybe_update_featured_image_metadata( $post_id, $item );
 		}
 
 		if ( $this->is_job_cancelled() ) {
@@ -2453,6 +2517,17 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 		}
 		if ( isset( $post_data['post_parent'] ) && is_scalar( $post_data['post_parent'] ) && ! is_numeric( trim( (string) $post_data['post_parent'] ) ) ) {
 			$post_data['post_parent'] = $this->resolve_parent_reference( trim( (string) $post_data['post_parent'] ), (string) ( $post_data['post_type'] ?? $this->get_option( 'post_type', 'post' ) ) );
+		} elseif ( isset( $post_data['post_parent'] ) && is_numeric( trim( (string) $post_data['post_parent'] ) ) && (int) $post_data['post_parent'] > 0 && empty( $item['_rsl_ie_source_id'] ) ) {
+			// A row without its own ID is never re-linked after the import, so its parent number can
+			// only be an item of this site. A number that is not one left the page pointing at nothing.
+			$parent_type = strtolower( (string) ( $post_data['post_type'] ?? $this->get_option( 'post_type', 'post' ) ) );
+			$parent      = get_post( (int) $post_data['post_parent'] );
+			if ( ! $parent || ( '' !== $parent_type && $parent->post_type !== $parent_type ) ) {
+				$message = sprintf( /* translators: %s: mb substr. */ __( 'Parent "%s" was not found; the item was imported without a parent.', 'import-export-by-rockstarlab' ), (string) (int) $post_data['post_parent'] );
+				/* translators: 1: row number in the import file, 2: warning message. */
+				$this->log_warning( $this->current_row > 0 ? sprintf( __( 'Row %1$d: %2$s', 'import-export-by-rockstarlab' ), $this->current_row, $message ) : $message );
+				$post_data['post_parent'] = 0;
+			}
 		}
 		if ( isset( $post_data['post_type'] ) ) {
 			// "Post" or " page " in a spreadsheet is the registered post type, not a new one.
@@ -6827,7 +6902,8 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	 */
 	private function add_media_issue( $url, $message ) {
 		$this->media_issues[] = [
-			'url'     => esc_url_raw( (string) $url ),
+			// A value that is not an address at all ("See photo") is shown as typed, not turned into http://See%20photo.
+			'url'     => preg_match( '#^(?:[a-z][a-z0-9+.-]*:|//|/)#i', trim( (string) $url ) ) ? esc_url_raw( (string) $url ) : sanitize_text_field( (string) $url ),
 			'message' => sanitize_text_field( (string) $message ),
 		];
 	}

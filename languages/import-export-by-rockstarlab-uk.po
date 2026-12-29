@@ -132,7 +132,7 @@ msgstr "Цей ресурс недоступний у контексті пот�
 
 #: app/Abilities/Access_Policy.php:156
 msgid "You do not have permission to access this object."
-msgstr "У вас немає прав на доступ до цього об'єкта."
+msgstr "У вас немає прав на доступ до цього обʼєкта."
 
 #: app/Abilities/Execution_Context.php:67 app/Service/Export_Service.php:157
 #: app/Service/Import_Service.php:579
@@ -350,7 +350,7 @@ msgstr "Неприпустимий контекст AJAX-запиту"
 #: app/Controller/Base_Controller.php:331
 #, php-format
 msgid "Missing required parameters: %s"
-msgstr "Бракує обов'язкових параметрів: %s"
+msgstr "Бракує обовʼязкових параметрів: %s"
 
 #: app/Controller/Base_Controller.php:348
 msgid "No file uploaded"
@@ -780,7 +780,7 @@ msgid ""
 "Hidden field (its name starts with \"_\"). Not added by \"Add all\"; add it "
 "on its own if you need it."
 msgstr ""
-"Приховане поле (ім'я починається з «_»). «Add all» його не додає; додайте "
+"Приховане поле (імʼя починається з «_»). «Add all» його не додає; додайте "
 "його окремо, якщо воно потрібне."
 
 #: app/Controller/Files_Controller.php:38
@@ -965,7 +965,7 @@ msgid ""
 "with %3$s variations. Import it as WooCommerce Products and Auto Map will "
 "match every column."
 msgstr ""
-"Виявлено експорт товарів Ecwid: %1$s рядків об'єднано в %2$s товарів з %3$s "
+"Виявлено експорт товарів Ecwid: %1$s рядків обʼєднано в %2$s товарів з %3$s "
 "варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення "
 "підбере всі стовпці."
 
@@ -976,7 +976,7 @@ msgid ""
 "products with %3$s variations. Import it as WooCommerce Products and Auto "
 "Map will match every column."
 msgstr ""
-"Виявлено експорт товарів Squarespace: %1$s рядків об'єднано в %2$s товарів з "
+"Виявлено експорт товарів Squarespace: %1$s рядків обʼєднано в %2$s товарів з "
 "%3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення "
 "підбере всі стовпці."
 
@@ -995,7 +995,7 @@ msgid ""
 "products with %3$s variations. Import it as WooCommerce Products and Auto "
 "Map will match every column."
 msgstr ""
-"Виявлено експорт товарів Wix Stores: %1$s рядків об'єднано в %2$s товарів з "
+"Виявлено експорт товарів Wix Stores: %1$s рядків обʼєднано в %2$s товарів з "
 "%3$s варіаціями. Імпортуйте його як «Товари WooCommerce», і автозіставлення "
 "підбере всі стовпці."
 
@@ -1824,7 +1824,7 @@ msgid ""
 msgstr ""
 "Ви дійсно хочете створити новий API-ключ для цього сайту?\n"
 "\n"
-"З'єднання з віддаленим сайтом перерветься, доки ви не оновите ключ там."
+"Зʼєднання з віддаленим сайтом перерветься, доки ви не оновите ключ там."
 
 #: app/Controller/Init.php:643
 msgid "New API Key: "
@@ -2289,7 +2289,7 @@ msgstr "Введіть назву стовпця:"
 
 #: app/Controller/Init.php:774 src/js/modules/export-step-3.js:469
 msgid "Value for every row (optional):"
-msgstr "Значення для кожного рядка (необов'язково):"
+msgstr "Значення для кожного рядка (необовʼязково):"
 
 #: app/Controller/Init.php:775 src/js/modules/export-step-3.js:330
 msgid "Rename column"
@@ -2636,7 +2636,7 @@ msgstr "Статистика"
 
 #: app/Controller/Init.php:862 src/js/modules/import.js:3822
 msgid "Related Post"
-msgstr "Пов'язаний запис"
+msgstr "Повʼязаний запис"
 
 #: app/Controller/Init.php:863 src/js/modules/import.js:3892
 #: src/js/modules/import.js:5590
@@ -2717,7 +2717,7 @@ msgstr "Роль"
 
 #: app/Controller/Init.php:878
 msgid "Linked Products"
-msgstr "Пов'язані товари"
+msgstr "Повʼязані товари"
 
 #: app/Controller/Init.php:879
 msgid "Attributes"
@@ -2972,7 +2972,7 @@ msgstr "Шлях до файлу (відносний)"
 
 #: app/Controller/Init.php:938 src/js/modules/import.js:3099
 msgid "File Name"
-msgstr "Ім'я файлу"
+msgstr "Імʼя файлу"
 
 #: app/Controller/Init.php:939 src/js/modules/import.js:3108
 msgid "File Extension"
@@ -3020,7 +3020,7 @@ msgstr "ID автора"
 #: src/js/modules/import.js:3183 src/js/modules/import.js:3766
 #: src/js/modules/import.js:5846
 msgid "Author Name"
-msgstr "Ім'я автора"
+msgstr "Імʼя автора"
 
 #: app/Controller/Init.php:950 src/js/modules/export.js:6316
 #: src/js/modules/import.js:2862 src/js/modules/import.js:3192
@@ -3057,7 +3057,7 @@ msgstr "Області теми"
 #: src/js/modules/export.js:6732 src/js/modules/import.js:3376
 #: src/js/modules/import.js:6657
 msgid "Username"
-msgstr "Ім'я користувача"
+msgstr "Імʼя користувача"
 
 #: app/Controller/Init.php:958 app/Service/Store_Locator_Fields.php:43
 #: app/View/settings/notifications.php:71 src/js/modules/export.js:117
@@ -3069,7 +3069,7 @@ msgstr "Email"
 #: app/Controller/Init.php:959 src/js/modules/export.js:6756
 #: src/js/modules/import.js:3403 src/js/modules/import.js:6684
 msgid "Display Name"
-msgstr "Відображуване ім'я"
+msgstr "Відображуване імʼя"
 
 #: app/Controller/Init.php:960
 msgid "Nice Name"
@@ -3080,7 +3080,7 @@ msgstr "Нікнейм (слаг)"
 #: src/js/modules/import.js:3427 src/js/modules/import.js:5095
 #: src/js/modules/import.js:5180 src/js/modules/import.js:6666
 msgid "First Name"
-msgstr "Ім'я"
+msgstr "Імʼя"
 
 #: app/Controller/Init.php:962 src/js/modules/export.js:115
 #: src/js/modules/export.js:6748 src/js/modules/import.js:24
@@ -3626,7 +3626,7 @@ msgstr "ID атрибута"
 
 #: app/Controller/Init.php:1093
 msgid "Attribute Name"
-msgstr "Ім'я атрибута"
+msgstr "Імʼя атрибута"
 
 #: app/Controller/Init.php:1094
 msgid "Attribute Label"
@@ -3937,7 +3937,7 @@ msgstr "Помилка мережі"
 #: app/Controller/Init.php:1171 src/js/modules/content-sync.js:656
 msgid "Unable to connect to the server. Please check your internet connection."
 msgstr ""
-"Не вдається зв'язатися із сервером. Перевірте підключення до інтернету."
+"Не вдається звʼязатися із сервером. Перевірте підключення до інтернету."
 
 #: app/Controller/Init.php:1172 src/js/modules/content-sync.js:663
 msgid "Server Error"
@@ -4688,7 +4688,7 @@ msgid ""
 "content on a staging site before using these operations on your live site."
 msgstr ""
 "Активний %s. Синхронізація контенту, імпорт і експорт можуть неправильно "
-"зберегти мови та зв'язки перекладів. Перевірте багатомовний контент на "
+"зберегти мови та звʼязки перекладів. Перевірте багатомовний контент на "
 "тестовому сайті, перш ніж виконувати ці операції на робочому."
 
 #: app/Controller/Notices_Controller.php:125
@@ -4698,9 +4698,9 @@ msgid ""
 "version: languages, translation links, ACF fields and images are kept in "
 "Content Sync, import and export."
 msgstr ""
-"Polylang активний. Безкоштовна версія не зберігає мови та зв’язки "
+"Polylang активний. Безкоштовна версія не зберігає мови та звʼязки "
 "перекладів. Polylang і Polylang for WooCommerce підтримуються в PRO-версії: "
-"мови, зв’язки перекладів, поля ACF і зображення зберігаються під час "
+"мови, звʼязки перекладів, поля ACF і зображення зберігаються під час "
 "синхронізації контенту, імпорту та експорту."
 
 #: app/Controller/Notices_Controller.php:126
@@ -4710,8 +4710,8 @@ msgid ""
 "languages, translation links, ACF fields and images are kept in Content "
 "Sync, import and export."
 msgstr ""
-"Активний WPML. Безкоштовна версія не зберігає мови та зв’язки перекладів. "
-"WPML і WooCommerce Multilingual підтримуються у версії PRO: мови, зв’язки "
+"Активний WPML. Безкоштовна версія не зберігає мови та звʼязки перекладів. "
+"WPML і WooCommerce Multilingual підтримуються у версії PRO: мови, звʼязки "
 "перекладів, поля ACF і зображення зберігаються під час Content Sync, імпорту "
 "та експорту."
 
@@ -4997,7 +4997,7 @@ msgstr "Обліковий запис"
 
 #: app/Helper/Admin_Menu_Settings.php:40 import-export-by-rockstarlab.php:122
 msgid "Contact Us"
-msgstr "Зв'язатися з нами"
+msgstr "Звʼязатися з нами"
 
 #: app/Helper/Admin_Menu_Settings.php:41 app/View/settings/welcome.php:294
 #: import-export-by-rockstarlab.php:123
@@ -5143,7 +5143,7 @@ msgstr "Недостатньо прав"
 #: app/Helper/Data_Transformer.php:83
 #, php-format
 msgid "Field \"%s\" is required"
-msgstr "Поле «%s» обов'язкове"
+msgstr "Поле «%s» обовʼязкове"
 
 #: app/Helper/Elementor_Fields.php:64
 msgid "Elementor Document Data"
@@ -5246,7 +5246,7 @@ msgstr ""
 
 #: app/Helper/Fs.php:317
 msgid "The import file inside the ZIP archive has an invalid filename."
-msgstr "Файл для імпорту всередині ZIP-архіву має неприпустиме ім'я."
+msgstr "Файл для імпорту всередині ZIP-архіву має неприпустиме імʼя."
 
 #: app/Helper/Fs.php:330
 msgid "Could not read the import file inside the ZIP archive."
@@ -5387,7 +5387,7 @@ msgid ""
 "or use a template file name of this theme."
 msgstr ""
 "Такого шаблону сторінки немає в активній темі. Залиште клітинку порожньою "
-"або вкажіть ім'я файлу шаблону цієї теми."
+"або вкажіть імʼя файлу шаблону цієї теми."
 
 #: app/Helper/Import_Row_Error.php:143
 msgid ""
@@ -5476,7 +5476,7 @@ msgid ""
 "WordPress does not accept this type of file. Check that the URL ends with "
 "the file name and returns the file itself, not a page."
 msgstr ""
-"WordPress не приймає файли такого типу. Перевірте, що URL закінчується ім'ям "
+"WordPress не приймає файли такого типу. Перевірте, що URL закінчується імʼям "
 "файлу і віддає сам файл, а не сторінку."
 
 #: app/Helper/Import_Row_Error.php:164
@@ -5807,7 +5807,7 @@ msgid ""
 "Renew the certificate, or use the http:// address for local and test sites. "
 "Details: %s"
 msgstr ""
-"Не вдалося встановити захищене з’єднання з іншим сайтом: його SSL-сертифікат "
+"Не вдалося встановити захищене зʼєднання з іншим сайтом: його SSL-сертифікат "
 "прострочений, самопідписаний або не вважається довіреним, або сервер "
 "використовує застарілу версію TLS. Оновіть сертифікат або вкажіть адресу з "
 "http:// для локальних і тестових сайтів. Подробиці: %s"
@@ -5825,7 +5825,7 @@ msgid ""
 "The other site could not be reached. It may be offline, or the site address "
 "is wrong."
 msgstr ""
-"Не вдалося зв'язатися з іншим сайтом. Можливо, він не працює або адресу "
+"Не вдалося звʼязатися з іншим сайтом. Можливо, він не працює або адресу "
 "сайту вказано неправильно."
 
 #. translators: 1: explanation, 2: technical error.
@@ -6248,7 +6248,7 @@ msgstr "Тип коментаря"
 
 #: app/Model/Export/Comment_Exporter.php:46
 msgid "Author name or email"
-msgstr "Ім'я або email автора"
+msgstr "Імʼя або email автора"
 
 #: app/Model/Export/Comment_Exporter.php:47
 #: app/Model/Export/Media_Exporter.php:46 app/Model/Export/Post_Exporter.php:94
@@ -6323,7 +6323,7 @@ msgid ""
 "(required; see form-entry-forms)"
 msgstr ""
 "ID форми Gravity Forms або ID каналу Flamingo для форми Contact Form 7 "
-"(обов'язково; див. form-entry-forms)"
+"(обовʼязково; див. form-entry-forms)"
 
 #: app/Model/Export/Form_Entry_Exporter.php:51
 msgid "Filter field \"status\" equals active (default), spam or trash"
@@ -6547,7 +6547,7 @@ msgstr "Не вдається прочитати JSON-файл."
 
 #: app/Model/Format/JSON_Format.php:343 app/Model/Format/JSON_Format.php:558
 msgid "JSON items must be objects/arrays"
-msgstr "Елементи JSON мають бути об'єктами або масивами"
+msgstr "Елементи JSON мають бути обʼєктами або масивами"
 
 #: app/Model/Format/JSON_Format.php:387 app/Model/Format/JSON_Format.php:401
 #: app/Model/Format/JSON_Format.php:407 app/Model/Format/JSON_Format.php:430
@@ -6903,7 +6903,7 @@ msgstr "Неприпустима книга таблиці."
 
 #: app/Model/Format/XLSX_Part_Map.php:61
 msgid "Missing spreadsheet sheet relationship."
-msgstr "Відсутній зв'язок аркуша таблиці."
+msgstr "Відсутній звʼязок аркуша таблиці."
 
 #: app/Model/Format/XLSX_Part_Map.php:65
 msgid "Missing spreadsheet sheet."
@@ -6915,11 +6915,11 @@ msgstr "Непідтримуваний тип аркуша таблиці."
 
 #: app/Model/Format/XLSX_Part_Map.php:86
 msgid "Ambiguous spreadsheet relationship."
-msgstr "Неоднозначний зв'язок таблиці."
+msgstr "Неоднозначний звʼязок таблиці."
 
 #: app/Model/Format/XLSX_Part_Map.php:90
 msgid "Missing spreadsheet worksheet relationship."
-msgstr "Відсутній зв'язок робочого аркуша таблиці."
+msgstr "Відсутній звʼязок робочого аркуша таблиці."
 
 #. translators: 1: requested sheet, 2: comma-separated sheet names.
 #: app/Model/Format/XLSX_Part_Map.php:163
@@ -6929,11 +6929,11 @@ msgstr "Аркуш «%1$s» не знайдено. Аркуші в цьому ф
 
 #: app/Model/Format/XLSX_Part_Map.php:293
 msgid "Invalid spreadsheet relationships."
-msgstr "Неприпустимі зв'язки таблиці."
+msgstr "Неприпустимі звʼязки таблиці."
 
 #: app/Model/Format/XLSX_Part_Map.php:305
 msgid "Missing spreadsheet relationships."
-msgstr "Відсутні зв'язки таблиці."
+msgstr "Відсутні звʼязки таблиці."
 
 #: app/Model/Format/XLSX_Part_Map.php:319
 msgid "Invalid spreadsheet part target."
@@ -7108,7 +7108,7 @@ msgstr "Немає даних для імпорту"
 #: app/Model/Import/Post_Importer.php:402
 #, php-format
 msgid "Missing required fields: %s"
-msgstr "Бракує обов'язкових полів: %s"
+msgstr "Бракує обовʼязкових полів: %s"
 
 #: app/Model/Import/Abstract_Importer.php:623
 msgid "The dry run stopped: its write protection is not active."
@@ -7145,7 +7145,7 @@ msgid ""
 "Could not match the comment to a post. Map Post Slug, Post Permalink, Source "
 "Post ID, Post Title, or a valid local Post ID."
 msgstr ""
-"Не вдалося пов'язати коментар із записом. Зіставте слаг запису, постійне "
+"Не вдалося повʼязати коментар із записом. Зіставте слаг запису, постійне "
 "посилання, початковий ID запису, заголовок або наявний локальний ID запису."
 
 #. translators: %d is a dynamic value.
@@ -7703,7 +7703,7 @@ msgstr "Неправильний формат: %s"
 #: app/Model/Validator/Required_Rule.php:31
 #, php-format
 msgid "%s is required"
-msgstr "%s обов'язкове"
+msgstr "%s обовʼязкове"
 
 #. translators: %s: rule name
 #: app/Model/Validator/Validator_Factory.php:39
@@ -7982,7 +7982,7 @@ msgstr ""
 msgid ""
 "Invalid API key. Copy the key again from Content Sync, Import, Export > "
 "Content Sync on the remote site."
-msgstr ""
+msgstr "Неправильний ключ API. Скопіюйте ключ знову на віддаленому сайті в Content Sync, Import, Export > Синхронізація контенту."
 "Неправильний API-ключ. Скопіюйте ключ заново на віддаленому сайті в Content "
 "Sync, Import, Export > Синхронізація контенту."
 
@@ -8418,7 +8418,7 @@ msgstr "Запустіть батьківську міграцію."
 
 #: app/Service/Export_Service.php:84
 msgid "Custom export file name is required."
-msgstr "Потрібне власне ім'я файлу експорту."
+msgstr "Потрібне власне імʼя файлу експорту."
 
 #: app/Service/Export_Service.php:128 app/Service/Export_Service.php:143
 msgid "Export job not found."
@@ -8649,7 +8649,7 @@ msgstr "Тема"
 
 #: app/Service/Form_Entries_Service.php:353
 msgid "From name"
-msgstr "Ім'я відправника"
+msgstr "Імʼя відправника"
 
 #: app/Service/Form_Entries_Service.php:354
 msgid "From email"
@@ -8711,15 +8711,15 @@ msgstr ""
 
 #: app/Service/Import_Object_Store.php:338
 msgid "Invalid object cursor."
-msgstr "Неприпустимий курсор об'єкта."
+msgstr "Неприпустимий курсор обʼєкта."
 
 #: app/Service/Import_Object_Store.php:343
 msgid "Missing indexed object member."
-msgstr "Відсутній елемент індексованого об'єкта."
+msgstr "Відсутній елемент індексованого обʼєкта."
 
 #: app/Service/Import_Object_Store.php:347
 msgid "Changed indexed object member."
-msgstr "Змінився елемент індексованого об'єкта."
+msgstr "Змінився елемент індексованого обʼєкта."
 
 #: app/Service/Import_Object_Store.php:359
 msgid "Import preparation index is unavailable or changed."
@@ -9025,7 +9025,7 @@ msgstr ""
 msgid ""
 "[{site_name}] {job_type} #{job_id} {status}: {success} done, {failed} failed"
 msgstr ""
-"[{site_name}] {job_type} #{job_id} {status}: виконано {success}, помилок "
+"[{site_name}] {job_type} #{job_id}: {status}, виконано {success}, помилок "
 "{failed}"
 
 #: app/Service/Job_Notification_Service.php:1234
@@ -9037,7 +9037,7 @@ msgid ""
 "\n"
 "Jobs Log: {job_url}"
 msgstr ""
-"{job_type} #{job_id} {job_name} ({content_type}) {status} за {duration}.\n"
+"{job_type} #{job_id} {job_name} ({content_type}): {status} за {duration}.\n"
 "Рядки: усього {total}, виконано {success}, помилок {failed}, пропущено "
 "{skipped}.\n"
 "\n"
@@ -9376,7 +9376,7 @@ msgstr ""
 
 #: app/Service/Migration_Package_Service.php:481
 msgid "Cannot stage object."
-msgstr "Не вдається підготувати об'єкт."
+msgstr "Не вдається підготувати обʼєкт."
 
 #: app/Service/Migration_Package_Service.php:497
 msgid "Invalid list key."
@@ -9441,7 +9441,7 @@ msgstr ""
 
 #: app/Service/Migration_Snapshot_Store.php:70
 msgid "Migration reference snapshot is unavailable or changed."
-msgstr "Знімок зв'язків міграції недоступний або змінився."
+msgstr "Знімок звʼязків міграції недоступний або змінився."
 
 #: app/Service/Migration_Step_Sort.php:34
 msgid "Cannot write step sort."
@@ -9546,15 +9546,15 @@ msgstr "Виберіть FTP, FTPS або SFTP."
 msgid ""
 "Enter only the server name, without http:// or a path, e.g. ftp.example.com."
 msgstr ""
-"Введіть лише ім'я сервера, без http:// і шляху, наприклад ftp.example.com."
+"Введіть лише імʼя сервера, без http:// і шляху, наприклад ftp.example.com."
 
 #: app/Service/Remote_File_Service.php:126
 msgid "Enter the server name, e.g. ftp.example.com."
-msgstr "Введіть ім'я сервера, наприклад ftp.example.com."
+msgstr "Введіть імʼя сервера, наприклад ftp.example.com."
 
 #: app/Service/Remote_File_Service.php:132
 msgid "Enter the user name."
-msgstr "Введіть ім'я користувача."
+msgstr "Введіть імʼя користувача."
 
 #: app/Service/Remote_File_Service.php:144
 msgid "Enter the password."
@@ -9624,7 +9624,7 @@ msgstr "Не вдалося підключитися до %1$s на порт %2$
 #: app/Service/Remote_FTP_Connection.php:36
 #: app/Service/Remote_SFTP_Connection.php:39
 msgid "The server refused the user name or password."
-msgstr "Сервер не прийняв ім'я користувача або пароль."
+msgstr "Сервер не прийняв імʼя користувача або пароль."
 
 #. translators: %s: path on the server.
 #: app/Service/Remote_FTP_Connection.php:116
@@ -9889,7 +9889,7 @@ msgid ""
 "%s values left unchanged (unreadable serialized data, custom-serialized "
 "objects or encrypted secrets)."
 msgstr ""
-"Значень залишено без змін: %s (нечитабельні серіалізовані дані, об’єкти з "
+"Значень залишено без змін: %s (нечитабельні серіалізовані дані, обʼєкти з "
 "власною серіалізацією або зашифровані секрети)."
 
 #: app/Service/Search_Replace_Service.php:999
@@ -10267,7 +10267,7 @@ msgstr ""
 #: app/Service/Settings_Transfer_Service.php:1354
 msgid ""
 "the file address contains a user name, password or token before the host"
-msgstr "адреса файлу містить ім’я користувача, пароль або токен перед хостом"
+msgstr "адреса файлу містить імʼя користувача, пароль або токен перед хостом"
 
 #: app/Service/Settings_Transfer_Service.php:1355
 msgid ""
@@ -10999,7 +10999,7 @@ msgstr ""
 #: app/Service/Standalone_Sync_Workflow.php:53
 msgid "Some selected objects failed. Inspect the destination before repeating."
 msgstr ""
-"Частину вибраних об'єктів не синхронізовано. Перевірте місце призначення, "
+"Частину вибраних обʼєктів не синхронізовано. Перевірте місце призначення, "
 "перш ніж повторювати."
 
 #: app/Service/Standalone_Sync_Workflow.php:71
@@ -11007,7 +11007,7 @@ msgid ""
 "The peer did not confirm all selected objects. Inspect the destination "
 "before repeating."
 msgstr ""
-"Інший сайт підтвердив не всі вибрані об'єкти. Перевірте місце призначення, "
+"Інший сайт підтвердив не всі вибрані обʼєкти. Перевірте місце призначення, "
 "перш ніж повторювати."
 
 #: app/Service/Standalone_Sync_Workflow.php:85
@@ -11052,7 +11052,7 @@ msgid ""
 "existing key to their account. The key does not need to change."
 msgstr ""
 "Адміністратор має один раз відкрити API-ключ синхронізації контенту цього "
-"сайту, щоб прив'язати наявний ключ до свого облікового запису. Змінювати "
+"сайту, щоб привʼязати наявний ключ до свого облікового запису. Змінювати "
 "ключ не потрібно."
 
 #: app/Service/Sync_Hierarchy.php:430
@@ -11696,7 +11696,7 @@ msgstr "Його налаштування нечитабельні."
 
 #: app/Service/Wpai_Template_Import.php:194
 msgid "Its settings contain PHP objects, so they were not read."
-msgstr "Його налаштування містять об'єкти PHP, тому їх не було прочитано."
+msgstr "Його налаштування містять обʼєкти PHP, тому їх не було прочитано."
 
 #: app/Service/Wpai_Template_Import.php:247
 msgid "A random date between two dates is not supported."
@@ -11811,7 +11811,7 @@ msgid ""
 "Several columns in one field: combine them in the file or with a PRO field "
 "transformation."
 msgstr ""
-"Кілька стовпців в одному полі: об'єднайте їх у файлі або перетворенням поля "
+"Кілька стовпців в одному полі: обʼєднайте їх у файлі або перетворенням поля "
 "в PRO."
 
 #: app/Service/Wpai_Template_Import.php:452
@@ -12156,7 +12156,7 @@ msgid ""
 msgstr ""
 "Встановлення й активацію заблоковано, доки ця перевірка не пройде. Невдалий "
 "локальний запит може означати й проблему із сертифікатом або loopback-"
-"запитами, а не обов'язково вимкнений REST."
+"запитами, а не обовʼязково вимкнений REST."
 
 #: app/View/settings/agent-connection.php:79
 msgid "Check again"
@@ -12164,7 +12164,7 @@ msgstr "Перевірити знову"
 
 #: app/View/settings/agent-connection.php:80
 msgid "Open Site Health"
-msgstr "Відкрити «Здоров'я сайту»"
+msgstr "Відкрити «Здоровʼя сайту»"
 
 #: app/View/settings/agent-connection.php:86
 msgid "Check your WordPress site"
@@ -12992,7 +12992,7 @@ msgstr "Ви дійсно хочете видалити це завдання? �
 
 #: app/View/settings/jobs-log.php:142
 msgid "Associated files will also be deleted."
-msgstr "Пов'язані файли теж буде видалено."
+msgstr "Повʼязані файли теж буде видалено."
 
 #: app/View/settings/media_sync.php:15
 msgid "Step 2: Media Sync"
@@ -13253,7 +13253,7 @@ msgstr "MCP-сервер"
 
 #: app/View/settings/partials/agent-client-settings.php:22
 msgid "WordPress username"
-msgstr "Ім'я користувача WordPress"
+msgstr "Імʼя користувача WordPress"
 
 #: app/View/settings/partials/agent-client-settings.php:23
 msgid "Application Password"
@@ -13351,7 +13351,7 @@ msgstr "Очистити пароль і результат"
 msgid ""
 "Enter your WordPress username (without a colon) and Application Password."
 msgstr ""
-"Введіть ім'я користувача WordPress (без двокрапки) і пароль застосунку."
+"Введіть імʼя користувача WordPress (без двокрапки) і пароль застосунку."
 
 #: app/View/settings/partials/agent-client-settings.php:37
 msgid ""
@@ -13439,7 +13439,7 @@ msgid ""
 "separating entries with a comma. Do not overwrite other servers."
 msgstr ""
 "Для нового файлу вставте налаштування повністю. Якщо у вас є інші MCP-"
-"сервери, додайте лише запис WordPress усередину наявного об'єкта mcpServers, "
+"сервери, додайте лише запис WordPress усередину наявного обʼєкта mcpServers, "
 "розділяючи записи комою. Не перезаписуйте інші сервери."
 
 #: app/View/settings/partials/agent-client-settings.php:54
@@ -13508,7 +13508,7 @@ msgid ""
 "with a comma. Do not overwrite other servers."
 msgstr ""
 "Для порожнього файлу вставте налаштування повністю. Інакше додайте лише "
-"запис wordpress усередину наявного об'єкта mcpServers, розділяючи записи "
+"запис wordpress усередину наявного обʼєкта mcpServers, розділяючи записи "
 "комою. Не перезаписуйте інші сервери."
 
 #: app/View/settings/partials/agent-client-settings.php:65
@@ -13566,8 +13566,8 @@ msgid ""
 "wordpress entry into the existing mcpServers object, preserving other "
 "settings. The generated httpUrl selects Streamable HTTP."
 msgstr ""
-"Для порожнього файлу вставте налаштування повністю. Інакше об'єднайте запис "
-"wordpress з наявним об'єктом mcpServers, зберігши інші налаштування. "
+"Для порожнього файлу вставте налаштування повністю. Інакше обʼєднайте запис "
+"wordpress з наявним обʼєктом mcpServers, зберігши інші налаштування. "
 "Створений httpUrl вибирає Streamable HTTP."
 
 #: app/View/settings/partials/agent-client-settings.php:75
@@ -14031,7 +14031,7 @@ msgstr "Параметри обробки"
 
 #: app/View/settings/partials/export-step-4.php:193
 msgid "Custom export file name"
-msgstr "Власне ім'я файлу експорту"
+msgstr "Власне імʼя файлу експорту"
 
 #: app/View/settings/partials/export-step-4.php:199
 msgid ""
@@ -14039,7 +14039,7 @@ msgid ""
 "from the selected file format. Use {job_id} to keep the current automatic "
 "export ID in the filename."
 msgstr ""
-"Введіть ім'я файлу без розширення. Розширення додасться автоматично за "
+"Введіть імʼя файлу без розширення. Розширення додасться автоматично за "
 "вибраним форматом. Використовуйте {job_id}, щоб залишити в імені поточний "
 "автоматичний ID експорту."
 
@@ -14099,7 +14099,7 @@ msgid ""
 "exports upload a new file on every run."
 msgstr ""
 "Готовий файл вивантажується в цю папку на FTP- або SFTP-сервері з указаним "
-"вище ім'ям. Файл із таким самим ім'ям замінюється. Експорт за розкладом "
+"вище імʼям. Файл із таким самим імʼям замінюється. Експорт за розкладом "
 "вивантажує новий файл під час кожного запуску."
 
 #: app/View/settings/partials/export-step-4.php:237
@@ -14145,7 +14145,7 @@ msgid ""
 msgstr ""
 "Скільки елементів записувати за один запит (1–500). Великі партії значно "
 "пришвидшують великі експорти; зменшуйте значення, лише якщо експорт "
-"зупиняється через помилку часу або пам'яті."
+"зупиняється через помилку часу або памʼяті."
 
 #: app/View/settings/partials/export-step-4.php:268
 msgid "Start Export"
@@ -15205,7 +15205,7 @@ msgstr "Збіг імені файлу"
 
 #: app/View/settings/partials/media-sync-step-2.php:34
 msgid "Filesize + Filename"
-msgstr "Розмір + ім'я файлу"
+msgstr "Розмір + імʼя файлу"
 
 #: app/View/settings/partials/media-sync-step-2.php:37
 msgid "How to detect if file already exists in media library"
@@ -15523,7 +15523,7 @@ msgid ""
 "descendants at every depth."
 msgstr ""
 "Якщо ввімкнено, під час наведення на рядок сторінки або ієрархічного "
-"довільного типу записів поруч зі «Змінити» з'являється «Показати дерево». "
+"довільного типу записів поруч зі «Змінити» зʼявляється «Показати дерево». "
 "Натискання фільтрує таблицю до цього елемента й усіх його нащадків на будь-"
 "якій глибині."
 
@@ -15554,7 +15554,7 @@ msgstr "Дія"
 
 #: app/View/settings/plugin_settings.php:113
 msgid "Server password (optional, not stored in the file)"
-msgstr "Пароль сервера (необов’язково, у файлі не зберігається)"
+msgstr "Пароль сервера (необовʼязково, у файлі не зберігається)"
 
 #: app/View/settings/plugin_settings.php:114
 msgid "Load these settings"
@@ -15671,7 +15671,7 @@ msgstr "Назва"
 
 #: app/View/settings/schedules.php:87
 msgid "Optional — defaults to \"Schedule for Job #ID\""
-msgstr "Необов'язково: «Розклад для завдання #ID»"
+msgstr "Необовʼязково: «Розклад для завдання #ID»"
 
 #: app/View/settings/schedules.php:90 app/View/settings/schedules.php:173
 msgid "Source Job"
@@ -15904,7 +15904,7 @@ msgstr "Порт"
 
 #: app/View/settings/servers.php:149
 msgid "User name"
-msgstr "Ім'я користувача"
+msgstr "Імʼя користувача"
 
 #: app/View/settings/servers.php:153 src/js/modules/import.js:3394
 msgid "Password"
@@ -16564,7 +16564,7 @@ msgstr "Для записів і замовлень: події за цей ча
 
 #: app/View/settings/triggers.php:261
 msgid "Optional — defaults to the job name"
-msgstr "Необов'язково — за замовчуванням назва завдання"
+msgstr "Необовʼязково — за замовчуванням назва завдання"
 
 #: app/View/settings/triggers.php:264
 msgid "Create Trigger"
@@ -17147,7 +17147,7 @@ msgstr "Отримати вибрані елементи меню"
 
 #: src/js/admin-object-quick-actions.js:1790
 msgid "Map menu item objects"
-msgstr "Зіставлення об'єктів елементів меню"
+msgstr "Зіставлення обʼєктів елементів меню"
 
 #: src/js/admin-object-quick-actions.js:1797
 msgid ""
@@ -17162,7 +17162,7 @@ msgstr ""
 msgid "Map post/page menu items to matching objects on the destination site."
 msgstr ""
 "Зіставте елементи меню, що ведуть на записи й сторінки, з відповідними "
-"об'єктами на цільовому сайті."
+"обʼєктами на цільовому сайті."
 
 #: src/js/admin-object-quick-actions.js:1816
 msgid "Select menu item"
@@ -17233,7 +17233,7 @@ msgid ""
 "Select at least one menu item and assign its destination object where "
 "required."
 msgstr ""
-"Виберіть щонайменше один елемент меню і, де потрібно, вкажіть його об'єкт "
+"Виберіть щонайменше один елемент меню і, де потрібно, вкажіть його обʼєкт "
 "призначення."
 
 #: src/js/admin-object-quick-actions.js:2876
@@ -17329,11 +17329,11 @@ msgstr "Головна, архіви, стрічки, пошук і адреси
 
 #: src/js/modules/export.js:1280
 msgid "Single URLs, archives, feeds, REST endpoint and related taxonomies"
-msgstr "Окремі URL, архіви, стрічки, ендпоінт REST і пов'язані таксономії"
+msgstr "Окремі URL, архіви, стрічки, ендпоінт REST і повʼязані таксономії"
 
 #: src/js/modules/export.js:1291
 msgid "Related URL sources"
-msgstr "Пов'язані джерела URL"
+msgstr "Повʼязані джерела URL"
 
 #: src/js/modules/export.js:1326
 msgid "Other URL sources"
@@ -17409,7 +17409,7 @@ msgstr "Виберіть щонайменше один публічний тип
 
 #: src/js/modules/export.js:2291
 msgid "Please enter a custom export file name."
-msgstr "Введіть власне ім'я файлу експорту."
+msgstr "Введіть власне імʼя файлу експорту."
 
 #: src/js/modules/export.js:2407
 msgid "Please choose a form."
@@ -17540,7 +17540,7 @@ msgstr "(включно з полями ACF)"
 
 #: src/js/modules/export.js:4307
 msgid "Display name"
-msgstr "Відображуване ім'я"
+msgstr "Відображуване імʼя"
 
 #: src/js/modules/export.js:4360 src/js/modules/import.js:3479
 msgid "Social Media"
@@ -17580,7 +17580,7 @@ msgstr "Сторінка про вас у Вікіпедії"
 
 #: src/js/modules/export.js:4446
 msgid "X username"
-msgstr "Ім'я користувача в X"
+msgstr "Імʼя користувача в X"
 
 #: src/js/modules/export.js:4456
 msgid "YouTube profile URL"
@@ -18130,7 +18130,7 @@ msgstr "Підключення..."
 
 #: src/js/modules/import.js:1647
 msgid "Showing first object from JSON file"
-msgstr "Показано перший об'єкт із JSON-файлу"
+msgstr "Показано перший обʼєкт із JSON-файлу"
 
 #: src/js/modules/import.js:2197
 msgid "Upload a file first to create table columns from its headers."
@@ -18191,7 +18191,7 @@ msgstr "Області меню"
 #: src/js/modules/import.js:3319
 msgid "Menu Items Portable JSON (includes source IDs and object hints)"
 msgstr ""
-"Переносний JSON елементів меню (з початковими ID і підказками об'єктів)"
+"Переносний JSON елементів меню (з початковими ID і підказками обʼєктів)"
 
 #: src/js/modules/import.js:3412
 msgid "Nice Name (Slug)"
@@ -18587,7 +18587,7 @@ msgstr "Слаг або назва батьківського елемента"
 
 #: src/js/modules/import.js:5613
 msgid "Merge Into (Slug or Name)"
-msgstr "Об'єднати з (slug або назва)"
+msgstr "Обʼєднати з (slug або назва)"
 
 #: src/js/modules/import.js:5622
 msgid "Move to Taxonomy (for example category)"
@@ -18599,7 +18599,7 @@ msgstr "Кількість"
 
 #: src/js/modules/import.js:5995
 msgid "Attribute Name / Slug (e.g. color)"
-msgstr "Ім'я / слаг атрибута (наприклад, color)"
+msgstr "Імʼя / слаг атрибута (наприклад, color)"
 
 #: src/js/modules/import.js:6004
 msgid "Attribute Label (e.g. Color)"
@@ -18651,7 +18651,7 @@ msgstr "Мета відгуку (JSON)"
 
 #: src/js/modules/import.js:6647
 msgid "Email (required, matches existing customers)"
-msgstr "Email (обов'язково, за ним зіставляються наявні клієнти)"
+msgstr "Email (обовʼязково, за ним зіставляються наявні клієнти)"
 
 #: src/js/modules/import.js:6711
 msgid "Is Paying Customer"
@@ -19224,13 +19224,13 @@ msgid_plural ""
 "%s values left unchanged (unreadable serialized data, custom-serialized "
 "objects or encrypted secrets)."
 msgstr[0] ""
-"%s значення залишено без змін (нечитабельні серіалізовані дані, об’єкт із "
+"%s значення залишено без змін (нечитабельні серіалізовані дані, обʼєкт із "
 "власною серіалізацією або зашифрований секрет)."
 msgstr[1] ""
-"%s значення залишено без змін (нечитабельні серіалізовані дані, об’єкти з "
+"%s значення залишено без змін (нечитабельні серіалізовані дані, обʼєкти з "
 "власною серіалізацією або зашифровані секрети)."
 msgstr[2] ""
-"%s значень залишено без змін (нечитабельні серіалізовані дані, об’єкти з "
+"%s значень залишено без змін (нечитабельні серіалізовані дані, обʼєкти з "
 "власною серіалізацією або зашифровані секрети)."
 
 #. translators: %s: number of examples.
@@ -19408,7 +19408,7 @@ msgstr "Підготовка імпорту…"
 
 #: src/js/modules/site-migration.js:1128
 msgid "Connection interrupted"
-msgstr "З'єднання перервано"
+msgstr "Зʼєднання перервано"
 
 #: src/js/modules/site-migration.js:1154
 msgid ""
@@ -19636,7 +19636,7 @@ msgid ""
 "The translations of the selected terms are synced too and stay linked on the "
 "other site."
 msgstr ""
-"Переклади вибраних термінів теж синхронізуються й лишаються пов’язаними на "
+"Переклади вибраних термінів теж синхронізуються й лишаються повʼязаними на "
 "іншому сайті."
 
 #: src/js/taxonomy-quick-actions.js:535
@@ -20012,7 +20012,7 @@ msgstr "Налаштування сайту: надсилання на %s"
 
 #: Site_Settings_Sync_Service.php:920
 msgid "Syncing site settings needs an administrator who can manage options and change the theme options (manage_options and edit_theme_options). On the receiving site, the user bound to the site key needs these rights. Nothing was changed."
-msgstr "Для синхронізації налаштувань сайту потрібен адміністратор, який може керувати налаштуваннями та змінювати налаштування теми (manage_options і edit_theme_options). На сайті, що приймає, ці права потрібні користувачу, до якого прив’язано ключ сайту. Нічого не змінено."
+msgstr "Для синхронізації налаштувань сайту потрібен адміністратор, який може керувати налаштуваннями та змінювати налаштування теми (manage_options і edit_theme_options). На сайті, що приймає, ці права потрібні користувачу, до якого привʼязано ключ сайту. Нічого не змінено."
 
 #: Site_Settings_Sync_Service.php:480
 #, php-format
@@ -20659,3 +20659,49 @@ msgstr[2] "У %1$d рядках інша кількість клітинок, н
 #: src/js/modules/import.js
 msgid "Usually a quotation mark is missing in the file. A cell with line breaks, commas or quotes must start and end with a quotation mark, and quotes inside it are doubled. Imported as it is, the file may create posts from pieces of other cells. Open it in a spreadsheet app and save it again, or export it again."
 msgstr "Зазвичай це означає, що у файлі загубилася лапка. Клітинка з перенесеннями рядків, комами чи лапками має починатися й закінчуватися лапкою, а лапки всередині неї подвоюються. Якщо імпортувати файл як є, записи можуть зібратися зі шматків інших клітинок. Відкрийте його в Excel або Google Таблицях і збережіть знову або вивантажте ще раз."
+
+#: app/Service/Trigger_Service.php:1001
+msgid "Not started: the file is missing columns the import uses"
+msgstr "Не запущено: у файлі немає стовпців, які використовує імпорт"
+
+#: app/Service/Trigger_Service.php:1001
+msgid "Not started: the column names of the source import are no longer available"
+msgstr "Не запущено: назви стовпців вихідного імпорту більше недоступні"
+
+#: app/Model/Import/Comment_Importer.php
+#, php-format
+msgid "Unknown comment status \"%s\". Use 1 or approved, 0 or pending, spam or trash."
+msgstr "Невідомий статус коментаря «%s». Використовуйте 1 або approved, 0 або pending, spam або trash."
+
+#: app/Model/Import/Comment_Importer.php
+#, php-format
+msgid "Comment %d was not found on this site, and the row has no comment text to create it from."
+msgstr "Коментар %d на цьому сайті не знайдено, а тексту коментаря в рядку немає, тому створити його не можна."
+
+#: app/Model/Import/Comment_Importer.php
+#, php-format
+msgid "Comment %d was not found on this site; the row was skipped."
+msgstr "Коментар %d на цьому сайті не знайдено, рядок пропущено."
+
+#: app/Model/Import/Post_Importer.php
+#, php-format
+msgid "Ghost items of type \"%1$s\" are skipped (first: row %2$d): this import creates \"%3$s\" items. Import the same file again with the matching content type to bring them."
+msgstr "Елементи Ghost з типом «%1$s» пропущено (перший у рядку %2$d): цей імпорт створює «%3$s». Щоб перенести їх, імпортуйте той самий файл ще раз із відповідним типом контенту."
+
+#: app/Controller/Init.php
+#, php-format
+msgid "Ghost export found. Posts: %1$s, pages: %2$s. Tags, authors and image alt texts are joined in. Import posts and pages one at a time with this file."
+msgstr "Це експорт Ghost. Записів: %1$s, сторінок: %2$s. Мітки, автори й alt картинок уже підставлено. Записи та сторінки імпортуйте по черзі з цього самого файлу."
+
+#: app/Controller/Init.php
+#, php-format
+msgid "Email-only newsletters (%s) are left out: they were never on the site."
+msgstr "Розсилки, що пішли лише поштою (%s), пропущено: на сайті їх не було."
+
+#: app/Controller/Init.php
+msgid "Images keep the Ghost placeholder __GHOST_URL__: enter your Ghost site's address in Replace links on the options step and they will be downloaded."
+msgstr "Адреси картинок починаються з мітки Ghost __GHOST_URL__: впишіть адресу свого сайту на Ghost у «Заміні посилань» на кроці налаштувань, і картинки завантажаться."
+
+#: app/Controller/Init.php
+msgid "https://your-ghost-site.com"
+msgstr "https://ваш-сайт-на-ghost.com"
