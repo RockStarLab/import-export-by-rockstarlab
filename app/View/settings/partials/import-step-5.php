@@ -134,7 +134,7 @@ $rsl_ie_current_site_url = \RockStarLab\ImportExport\Helper\Site_URL::current_re
 						<option value="mdy"><?php esc_html_e( 'Month first (MM/DD/YYYY)', 'import-export-by-rockstarlab' ); ?></option>
 					</select>
 					<p class="description">
-						<?php esc_html_e( 'How to read numeric dates such as 03/04/2024 in date columns. Detect automatically treats 15/03/2024 as 15 March, but reads 03/04/2024 as 4 March; choose Day first for European files.', 'import-export-by-rockstarlab' ); ?>
+						<?php esc_html_e( 'How to read numeric dates such as 03/04/2024 in date columns. Detect automatically looks at the whole file: if some dates can only be day first, such as 15/03/2024, every date is read day first, and the same for month first. When all dates fit both ways, 03/04/2024 becomes 4 March, so choose Day first for European files.', 'import-export-by-rockstarlab' ); ?>
 					</p>
 				</td>
 			</tr>

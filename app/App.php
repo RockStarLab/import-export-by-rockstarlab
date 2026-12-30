@@ -123,6 +123,8 @@ class App {
 		\RockStarLab\ImportExport\Helper\Seo_Plugin_Fields::register();
 		// Events Manager events and locations (dates, location, tickets) as a field plugin.
 		\RockStarLab\ImportExport\Service\Events_Manager_Fields::register();
+		// WP Job Manager job listings (location, application, expiry date, job type) as a field plugin.
+		\RockStarLab\ImportExport\Service\WP_Job_Manager_Fields::register();
 		\RockStarLab\ImportExport\Service\Sync_LearnPress::register();
 		// Events Manager rows (dates, location, tickets) of synced events.
 		\RockStarLab\ImportExport\Service\Sync_Events_Manager::register();

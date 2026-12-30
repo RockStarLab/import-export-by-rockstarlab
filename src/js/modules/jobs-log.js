@@ -941,8 +941,12 @@ const JobsLogModule = {
 					);
 				}
 			},
-			error: () => {
-				alert( window.rslIeData.i18n.failedGenerateDownloadUrl );
+			// The server says why (file deleted, folder changed); the generic text hid it.
+			error: ( xhr ) => {
+				alert(
+					xhr?.responseJSON?.message ||
+						window.rslIeData.i18n.failedGenerateDownloadUrl
+				);
 			},
 		} );
 	},

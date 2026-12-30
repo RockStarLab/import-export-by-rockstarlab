@@ -314,9 +314,14 @@ class Workflow_Service {
 			if ( in_array( $columns[ $index ], $rest_skip, true ) ) {
 				continue;
 			}
-			$target = $field_by_name[ $columns[ $index ] ] ?? $this->relation_target( $input['import_type'], $header );
+			$target = $field_by_name[ $columns[ $index ] ] ?? '';
+			// The ACF name is checked before the plain custom field lookup: posts that already have a value
+			// store it under the same meta key, and as meta_<name> the ACF rules (numbers, choices) were skipped.
 			if ( '' === $target && isset( $acf_by_name[ $columns[ $index ] ] ) && ! in_array( $acf_by_name[ $columns[ $index ] ], $headers, true ) ) {
 				$target = $acf_by_name[ $columns[ $index ] ];
+			}
+			if ( '' === $target ) {
+				$target = $this->relation_target( $input['import_type'], $header );
 			}
 			// WordPress exports: "Meta: key" custom fields, "category"/"tag" and "category:<taxonomy>"
 			// term lists (the same targets Auto Map creates in the admin).
@@ -380,6 +385,28 @@ class Workflow_Service {
 		}
 		$suggested = Import_Header_Aliases::suggest( $headers, $fields, $input['import_type'], $mapped_targets, Import_Header_Aliases::sample_row( $file ), $fallback );
 		foreach ( $suggested as $index => $target ) {
+			$mapping[ $index ] = [
+				'source_index' => $index,
+				'target_field' => $target,
+			];
+		}
+		// A column named like an ACF field label ("Event date" for event_date), as Auto Map does in the
+		// admin. Checked after the synonyms, so "Title" still goes to the post title; a label that two
+		// fields share maps to neither.
+		$acf_by_label = [];
+		foreach ( (array) ( $schema['integrations']['acf'] ?? $schema['acf'] ?? [] ) as $field ) {
+			if ( is_array( $field ) && '' !== (string) ( $field['name'] ?? '' ) && '' !== trim( (string) ( $field['label'] ?? '' ) ) ) {
+				$label                  = Import_Header_Aliases::normalize( (string) $field['label'] );
+				$acf_by_label[ $label ] = isset( $acf_by_label[ $label ] ) ? '' : 'acf_' . $field['name'];
+			}
+		}
+		$taken = array_column( $mapping, 'target_field' );
+		foreach ( $headers as $index => $header ) {
+			$target = $acf_by_label[ $columns[ $index ] ] ?? '';
+			if ( isset( $mapping[ $index ] ) || '' === $target || in_array( $columns[ $index ], $rest_skip, true ) || in_array( $target, $taken, true ) || in_array( $target, $headers, true ) ) {
+				continue;
+			}
+			$taken[]           = $target;
 			$mapping[ $index ] = [
 				'source_index' => $index,
 				'target_field' => $target,

@@ -9612,7 +9612,7 @@ msgstr ""
 #: app/Service/Remote_SFTP_Connection.php:36
 #, php-format
 msgid "Could not connect to %1$s on port %2$d."
-msgstr "Не удалось подключиться к %1$s на порт %2$d."
+msgstr "Не удалось подключиться к %1$s через порт %2$d."
 
 #: app/Service/Remote_FTP_Connection.php:36
 #: app/Service/Remote_SFTP_Connection.php:39
@@ -9660,7 +9660,7 @@ msgstr "В этой копии плагина нет поддержки SFTP. П
 #: app/Service/Remote_SFTP_Connection.php:43
 #, php-format
 msgid "Could not connect to %1$s on port %2$d (%3$s)."
-msgstr "Не удалось подключиться к %1$s на порт %2$d (%3$s)."
+msgstr "Не удалось подключиться к %1$s через порт %2$d (%3$s)."
 
 #. translators: %d: job ID.
 #: app/Service/Schedule_Service.php:177
@@ -20706,3 +20706,108 @@ msgstr "Адреса картинок начинаются с метки Ghost _
 #: app/Controller/Init.php
 msgid "https://your-ghost-site.com"
 msgstr "https://ваш-сайт-на-ghost.com"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Remote position"
+msgstr "Удалённая работа"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Application email or URL"
+msgstr "Почта или ссылка для отклика"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Company name"
+msgstr "Название компании"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Company website"
+msgstr "Сайт компании"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Company tagline"
+msgstr "Слоган компании"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Salary"
+msgstr "Зарплата"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Salary currency"
+msgstr "Валюта зарплаты"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Salary unit (hour, day, week, month, year)"
+msgstr "Период оплаты (час, день, неделя, месяц, год)"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Listing expiry date"
+msgstr "Вакансия действует до"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Position filled"
+msgstr "Вакансия закрыта"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Featured listing"
+msgstr "Выделенная вакансия"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Job type"
+msgstr "Тип занятости"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Job categories"
+msgstr "Категории вакансий"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Job listing"
+msgstr "Вакансия"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "Yes"
+msgstr "Да"
+
+#: app/Service/WP_Job_Manager_Fields.php
+msgid "No"
+msgstr "Нет"
+
+#: app/Service/WP_Job_Manager_Fields.php
+#, php-format
+msgid "WP Job Manager has no field \"%s\""
+msgstr "В WP Job Manager нет поля «%s»"
+
+#: app/Service/WP_Job_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a date"
+msgstr "«%s» не похоже на дату"
+
+#: app/Service/WP_Job_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is not a salary unit (hour, day, week, month or year)"
+msgstr "«%s» не период оплаты (час, день, неделя, месяц или год)"
+
+#: app/Service/WP_Job_Manager_Fields.php
+#, php-format
+msgid "\"%s\" is neither an email address nor a URL, so candidates could not apply"
+msgstr "«%s» не почта и не ссылка, откликнуться на вакансию будет нельзя"
+
+#: app/Service/WP_Job_Manager_Fields.php
+#, php-format
+msgid "no job type \"%1$s\" on this site (types: %2$s); add it in Job Listings > Job Types or use one of these"
+msgstr "на сайте нет типа занятости «%1$s» (есть: %2$s); добавьте его в «Вакансии → Типы вакансий» или выберите один из этих"
+
+#: app/Service/File_Store.php
+msgid "The folder for import and export files does not exist. Create it, or fix the path in RSL_IE_PRIVATE_DIR in wp-config.php."
+msgstr "Папки для файлов импорта и экспорта нет. Создайте её или исправьте путь в RSL_IE_PRIVATE_DIR в wp-config.php."
+
+#: app/Service/File_Store.php
+msgid "The folder for import and export files is inside the website, where a browser could open the files. Set RSL_IE_PRIVATE_DIR in wp-config.php to a folder outside the website."
+msgstr "Папка для файлов импорта и экспорта лежит внутри сайта, и браузер смог бы их открыть. Укажите в RSL_IE_PRIVATE_DIR в wp-config.php папку за пределами сайта."
+
+#: app/Service/File_Service.php
+msgid "The export file is no longer on the server: it was deleted, or the folder for these files was changed. Run the export again with the Restart button."
+msgstr "Файла экспорта уже нет на сервере: его удалили или папку для таких файлов поменяли. Запустите экспорт ещё раз кнопкой «Перезапустить»."
+
+#: app/View/settings/partials/import-step-5.php
+msgid "How to read numeric dates such as 03/04/2024 in date columns. Detect automatically looks at the whole file: if some dates can only be day first, such as 15/03/2024, every date is read day first, and the same for month first. When all dates fit both ways, 03/04/2024 becomes 4 March, so choose Day first for European files."
+msgstr "Как читать даты из цифр вроде 03/04/2024 в колонках с датами. «Определить автоматически» смотрит на весь файл: если часть дат возможна только с днём впереди, например 15/03/2024, все даты читаются так же, и с месяцем впереди точно так же. Если все даты подходят под оба варианта, 03/04/2024 станет 4 марта, поэтому для европейских файлов выберите «Сначала день»."

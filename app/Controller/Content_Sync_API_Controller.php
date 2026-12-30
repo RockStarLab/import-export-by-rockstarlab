@@ -24,6 +24,13 @@ class Content_Sync_API_Controller {
 	 */
 	private $batch_source_ids = array();
 
+	/**
+	 * Address of the site that sent the current batch ('' when it did not say).
+	 *
+	 * @var string
+	 */
+	private $batch_source_site = '';
+
 	/** Parent-only source serialization supported by this core bridge. */
 	public const DEFERRED_VARIATION_PULL_VERSION = 1;
 
@@ -262,6 +269,7 @@ class Content_Sync_API_Controller {
 		}
 
 		$this->batch_source_ids = array_values( array_filter( array_map( static function ( $p ) { return is_array( $p ) ? (int) ( $p['ID'] ?? 0 ) : 0; }, $posts_data ) ) );
+		$this->batch_source_site = (string) $request->get_param( 'source_site' );
 		$deferred = \RockStarLab\ImportExport\Service\Sync_Product_Links::validate_deferred( $posts_data );
 		if ( is_wp_error( $deferred ) ) {
 			return $deferred; }
@@ -1054,6 +1062,7 @@ class Content_Sync_API_Controller {
 			return $access;
 		}
 		$this->batch_source_ids = array_values( array_filter( array_map( static function ( $p ) { return is_array( $p ) ? (int) ( $p['ID'] ?? 0 ) : 0; }, $posts_data ) ) );
+		$this->batch_source_site = (string) $request->get_param( 'source_site' );
 		return new \WP_REST_Response(
 			array(
 				'success' => true,
@@ -1268,6 +1277,13 @@ class Content_Sync_API_Controller {
 			return null;
 		}
 
+		// The copy this site received earlier from the same sender comes first: a different local post
+		// that took the slug (the copy then got "slug-2") is not the post the sender updates.
+		$found = $this->find_copy_from_sender( (array) $post_data );
+		if ( $found ) {
+			return (int) $found;
+		}
+
 		$found = $this->find_existing_post_by_slug( (array) $post_data );
 		if ( $found ) {
 			return (int) $found;
@@ -1280,6 +1296,45 @@ class Content_Sync_API_Controller {
 
 		$found = $this->find_existing_product_by_sku( (array) $post_data );
 		return $found ? (int) $found : null;
+	}
+
+	/**
+	 * Local post that is a copy of this post received from the site sending this batch (its original ID
+	 * and the sender's address are remembered on it). Only one such copy counts; none or several: 0.
+	 *
+	 * @param array $post_data Received post (ID, post_type).
+	 * @return int
+	 */
+	private function find_copy_from_sender( array $post_data ) {
+		$source_id = absint( $post_data['ID'] ?? 0 );
+		$type      = isset( $post_data['post_type'] ) ? sanitize_key( (string) $post_data['post_type'] ) : '';
+		if ( ! $source_id || '' === $type || '' === $this->batch_source_site ) {
+			return 0;
+		}
+		$posts = get_posts(
+			array(
+				'post_type'                    => $type,
+				'tribe_suppress_query_filters' => true,
+				'post_status'                  => 'any',
+				'posts_per_page'               => 5,
+				'fields'                       => 'ids',
+				'no_found_rows'                => true,
+				'meta_query'                   => array( // phpcs:ignore WordPress.DB.SlowDBQuery -- Exact source-id lookup is required for sync mapping.
+					array(
+						'key'   => '_rsl_ie_original_post_id',
+						'value' => $source_id,
+					),
+				),
+			)
+		);
+		$copies = array();
+		foreach ( $posts as $id ) {
+			$site = (string) get_post_meta( (int) $id, \RockStarLab\ImportExport\Helper\Sync_Origin::SITE_META, true );
+			if ( '' !== $site && \RockStarLab\ImportExport\Helper\Sync_Origin::same_site( $site, $this->batch_source_site ) && ! in_array( get_post_status( (int) $id ), array( 'trash', 'inherit', 'auto-draft' ), true ) ) {
+				$copies[] = (int) $id;
+			}
+		}
+		return 1 === count( $copies ) ? $copies[0] : 0;
 	}
 
 	/**

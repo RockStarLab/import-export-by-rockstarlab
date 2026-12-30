@@ -2857,8 +2857,13 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	 * @return string
 	 */
 	public static function normalize_numeric_date( $value, $order = 'auto' ) {
-		if ( ! preg_match( '#^(\d{1,2})([/.\-])(\d{1,2})\2(\d{4})(\s.*)?$#', (string) $value, $m ) ) {
+		// Two-digit years too (Excel "short date" CSVs write 03/04/25): strtotime() reads those
+		// month first whatever the date order option says.
+		if ( ! preg_match( '#^(\d{1,2})([/.\-])(\d{1,2})\2(\d{4}|\d{2})(\s.*)?$#', (string) $value, $m ) ) {
 			return $value;
+		}
+		if ( 2 === strlen( $m[4] ) ) {
+			$m[4] = (string) ( (int) $m[4] + ( (int) $m[4] < 70 ? 2000 : 1900 ) ); // PHP's own rule for two-digit years.
 		}
 		$a = (int) $m[1];
 		$b = (int) $m[3];
@@ -3786,6 +3791,15 @@ class Post_Importer extends Abstract_Importer implements Dry_Run_Importer {
 	 */
 	public function target_post_type() {
 		return sanitize_key( (string) $this->get_option( 'post_type', 'post' ) );
+	}
+
+	/**
+	 * "Dates in the File" option of this import: auto, dmy or mdy (for field plugins with dates).
+	 *
+	 * @return string
+	 */
+	public function date_order() {
+		return (string) $this->get_option( 'date_order', 'auto' );
 	}
 
 	/**
