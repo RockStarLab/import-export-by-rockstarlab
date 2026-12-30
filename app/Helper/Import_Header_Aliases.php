@@ -155,8 +155,8 @@ class Import_Header_Aliases {
 			'move_to_taxonomy'       => [ 'move to taxonomy', 'move to', 'new taxonomy', 'change taxonomy' ],
 			'parent_slug'            => [ 'parent slug', 'parent category', 'parent name' ],
 			'image_url'              => [ 'image', 'thumbnail', 'category image', 'image url', 'image src' ],
-		] + self::seo_plugin_headers() + self::events_manager_headers();
-		return self::merge_names( $headers, self::local_headers() );
+		] + self::seo_plugin_headers() + self::events_manager_headers() + self::wp_job_manager_headers();
+		return self::merge_names( self::merge_names( $headers, self::local_headers() ), self::job_title_headers() );
 	}
 
 	/**
@@ -296,6 +296,43 @@ class Import_Header_Aliases {
 			'events_manager_organizer_email'    => [ 'event_organizer_email', '_OrganizerEmail', 'event organizer email' ],
 			'events_manager_organizer_phone'    => [ 'event_organizer_phone', '_OrganizerPhone', 'event organizer phone' ],
 			'events_manager_organizer_website'  => [ 'event_organizer_website', '_OrganizerWebsite', 'event organizer website' ],
+		];
+	}
+
+	/**
+	 * Columns of a job list from HR or another job board, for WP Job Manager listings (see
+	 * WP_Job_Manager_Fields). A column takes the field only when WP Job Manager is active and the
+	 * import is of job listings (the field exists on the import screen).
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function wp_job_manager_headers() {
+		return [
+			'wp_job_manager_location'        => [ 'location', 'job location', 'city', 'town', 'place', 'office', '_job_location', 'город', 'место работы', 'локация', 'місто', 'місце роботи', 'локація' ],
+			'wp_job_manager_remote'          => [ 'remote', 'remote position', 'remote job', 'remote work', 'work from home', '_remote_position', 'удалённо', 'удаленно', 'удалённая работа', 'удаленная работа', 'віддалено', 'віддалена робота' ],
+			'wp_job_manager_application'     => [ 'apply', 'application', 'application email', 'application url', 'apply email', 'apply url', 'apply to', 'how to apply', 'contact email', '_application', 'отклик', 'куда откликаться', 'почта для откликов', 'відгук', 'куди відгукуватися', 'пошта для відгуків' ],
+			'wp_job_manager_company_name'    => [ 'company', 'company name', 'employer', 'organization', 'organisation', '_company_name', 'компания', 'работодатель', 'компанія', 'роботодавець' ],
+			'wp_job_manager_company_website' => [ 'company website', 'company url', 'website', '_company_website', 'сайт компании', 'сайт компанії' ],
+			'wp_job_manager_company_tagline' => [ 'company tagline', 'tagline', '_company_tagline' ],
+			'wp_job_manager_salary'          => [ 'salary', 'pay', 'wage', 'compensation', 'pay rate', '_job_salary', 'зарплата', 'оплата', 'заработная плата', 'заробітна плата' ],
+			'wp_job_manager_salary_currency' => [ 'currency', 'salary currency', '_job_salary_currency', 'валюта' ],
+			'wp_job_manager_salary_unit'     => [ 'salary unit', 'pay period', 'per', '_job_salary_unit', 'период оплаты', 'період оплати' ],
+			'wp_job_manager_expires'         => [ 'expires', 'expiry', 'expiry date', 'expiration', 'expiration date', 'closing date', 'deadline', 'valid until', 'apply by', '_job_expires', 'действует до', 'срок', 'актуально до', 'діє до', 'термін', 'актуально до' ],
+			'wp_job_manager_filled'          => [ 'filled', 'position filled', 'closed', '_filled', 'закрыта', 'вакансия закрыта', 'закрита', 'вакансія закрита' ],
+			'wp_job_manager_featured'        => [ 'featured', 'featured listing', '_featured', 'в топе', 'закреплена', 'у топі', 'закріплена' ],
+			'wp_job_manager_job_type'        => [ 'job type', 'type', 'employment type', 'contract type', 'тип занятости', 'тип работы', 'занятость', 'тип зайнятості', 'тип роботи', 'зайнятість' ],
+			'wp_job_manager_categories'      => [ 'job category', 'job categories', 'category', 'categories', 'department', 'категория', 'категории', 'отдел', 'категорія', 'категорії', 'відділ' ],
+		];
+	}
+
+	/**
+	 * Names of the job title column in job lists: the title of a job listing (and of any post).
+	 *
+	 * @return array<string, string[]>
+	 */
+	private static function job_title_headers() {
+		return [
+			'post_title' => [ 'job title', 'vacancy', 'вакансия', 'должность', 'вакансія', 'посада' ],
 		];
 	}
 

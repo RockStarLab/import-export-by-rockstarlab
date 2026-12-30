@@ -928,6 +928,39 @@ const getActionNonce = ( action ) =>
 		},
 
 		/**
+		 * Remote copy that an earlier push from this post created.
+		 *
+		 * The receiving site updates the post whose remembered source ID is this post,
+		 * even after the title changed or the slug got a suffix there (another post had
+		 * it), so the dialog shows that copy instead of "Create New Post". Two copies
+		 * with this source ID (one from another site) are told apart by slug or title.
+		 *
+		 * @param {number} postId      Local post ID.
+		 * @param {Object} info        Local post info (post_type, post_name, post_title).
+		 * @param {Array}  remotePosts Posts listed on the remote site.
+		 * @return {number} Remote post ID, or 0.
+		 */
+		findPushedCopyId( postId, info, remotePosts ) {
+			const copies = ( remotePosts || [] ).filter(
+				( post ) =>
+					parseInt( post?.original_id ?? 0, 10 ) ===
+						parseInt( postId, 10 ) &&
+					post.post_type === info.post_type
+			);
+			if ( 1 === copies.length ) {
+				return parseInt( copies[ 0 ].ID, 10 );
+			}
+			const same = copies.filter(
+				( post ) =>
+					( !! post.post_name &&
+						post.post_name === info.post_name ) ||
+					( !! post.post_title &&
+						post.post_title === info.post_title )
+			);
+			return 1 === same.length ? parseInt( same[ 0 ].ID, 10 ) : 0;
+		},
+
+		/**
 		 * Create mapping table row
 		 */
 		createMappingRow( postId, remotePosts ) {
@@ -970,21 +1003,12 @@ const getActionNonce = ( action ) =>
 					originalRemoteId = 0;
 				}
 				// A post pushed from here earlier: the remote copy remembers this post's ID.
-				// Same type and the same slug (or title) keep IDs from another site out.
 				if ( ! originalRemoteId ) {
-					const copies = ( remotePosts || [] ).filter(
-						( post ) =>
-							parseInt( post?.original_id ?? 0, 10 ) ===
-								parseInt( postId, 10 ) &&
-							post.post_type === info.post_type &&
-							( ( !! post.post_name &&
-								post.post_name === info.post_name ) ||
-								( !! post.post_title &&
-									post.post_title === info.post_title ) )
+					originalRemoteId = this.findPushedCopyId(
+						postId,
+						info,
+						remotePosts
 					);
-					if ( 1 === copies.length ) {
-						originalRemoteId = parseInt( copies[ 0 ].ID, 10 );
-					}
 				}
 			} else {
 				// Fallback: Try multiple selectors for different editor contexts

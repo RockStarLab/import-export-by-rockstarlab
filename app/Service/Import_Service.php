@@ -2332,7 +2332,7 @@ class Import_Service {
 				// ACF columns (acf_...) count too: the file may have no other dates.
 				$names = ! is_array( $row ) ? [] : ( $any_field ? array_keys( $row ) : array_merge( $fields, array_filter( array_keys( $row ), static fn( $name ) => 0 === strpos( (string) $name, 'acf_' ) ) ) );
 				foreach ( $names as $field ) {
-					if ( ! is_array( $row ) || ! isset( $row[ $field ] ) || ! is_scalar( $row[ $field ] ) || ! preg_match( '#^(\d{1,2})([/.\-])(\d{1,2})\2\d{4}#', (string) $row[ $field ], $m ) ) {
+					if ( ! is_array( $row ) || ! isset( $row[ $field ] ) || ! is_scalar( $row[ $field ] ) || ! preg_match( '#^(\d{1,2})([/.\-])(\d{1,2})\2(?:\d{4}|\d{2}(?!\d))#', (string) $row[ $field ], $m ) ) {
 						continue;
 					}
 					if ( (int) $m[1] > 12 ) {

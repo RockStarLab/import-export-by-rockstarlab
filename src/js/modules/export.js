@@ -2841,7 +2841,17 @@ const ExportModule = {
 			);
 			jQuery( '.rsl-ie-cancel-export' ).hide();
 			jQuery( '.rsl-ie-new-export' ).show();
+			return;
 		}
+		// No file: step 5 used to stay at "Export in Progress 0%" with Cancel once the
+		// 5-second notice faded, so the export looked stuck. Say why it stopped, on the page.
+		jQuery( '.rsl-ie-step-5 h2' ).text(
+			window.rslIeData.i18n.exportFailed
+		);
+		jQuery( '.rsl-ie-step-5 .description' ).text( errorMessage ).show();
+		jQuery( '.rsl-ie-progress-container' ).hide();
+		jQuery( '.rsl-ie-cancel-export' ).hide();
+		jQuery( '.rsl-ie-new-export' ).show();
 	},
 
 	/**

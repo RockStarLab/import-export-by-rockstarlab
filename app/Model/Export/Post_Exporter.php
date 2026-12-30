@@ -3082,8 +3082,7 @@ class Post_Exporter extends Abstract_Exporter {
 			$data['parent_title'] = $post->post_parent ? (string) get_post_field( 'post_title', (int) $post->post_parent, 'raw' ) : '';
 		}
 		if ( in_array( 'word_count', $fields, true ) ) {
-			$text               = trim( html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ), ENT_QUOTES, 'UTF-8' ) );
-			$data['word_count'] = '' === $text ? 0 : count( preg_split( '/[\s\x{00A0}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY ) );
+			$data['word_count'] = self::count_words( (string) $post->post_content );
 		}
 		if ( 'product' === $post->post_type && ( in_array( 'last_sale_date', $fields, true ) || in_array( 'days_without_sale', $fields, true ) ) ) {
 			$last = self::last_sale_date( (int) $post->ID );
@@ -5813,5 +5812,27 @@ class Post_Exporter extends Abstract_Exporter {
 			default:
 				return true;
 		}
+	}
+
+	/**
+	 * Words of the visible text: tags, block comments and shortcodes (registered or not) are left out,
+	 * neighbouring tags separate words (<li>a</li><li>b</li> is two), and a token without letters or digits,
+	 * such as a dash, is not a word.
+	 *
+	 * @param string $content Post content.
+	 * @return int
+	 */
+	public static function count_words( $content ) {
+		$content = strip_shortcodes( (string) $content );
+		$content = preg_replace( '#\[/?[a-z][a-z0-9_-]*(?:\s[^\[\]]*)?/?\]#i', ' ', $content );
+		$content = preg_replace( '#<[^>]*>#', ' ', (string) $content );
+		$text    = html_entity_decode( wp_strip_all_tags( (string) $content ), ENT_QUOTES, 'UTF-8' );
+		$count   = 0;
+		foreach ( preg_split( '/[\s\x{00A0}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY ) as $token ) {
+			if ( preg_match( '/[\p{L}\p{N}]/u', $token ) ) {
+				++$count;
+			}
+		}
+		return $count;
 	}
 }

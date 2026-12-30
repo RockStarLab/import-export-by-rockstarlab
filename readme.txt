@@ -3,7 +3,7 @@ Contributors: RockstarLab
 Tags: content sync, staging, migration, csv import, import export
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.3.39
+Stable tag: 2.3.40
 Requires PHP: 7.4
 License: GPL v2 or later
 
@@ -208,6 +208,19 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 
 == Changelog ==
 
+= 2.3.40 =
+* New: WP Job Manager fields in job listing import and export (location, remote, application email or URL, company, salary, expiry date, filled, featured, job type, categories), with Auto Map for English, Russian and Ukrainian column names.
+* Fix: Content Sync now updates the copy received earlier from the same site, even when the other site has a different post with the same slug.
+* Fix: the Content Sync dialog shows "Update" instead of "Create New Post" on a repeat push when the copy got a suffixed slug or a new title.
+* Fix: WP-CLI and AI agent imports map a column named like an ACF field to that field even when posts already have values, so ACF number and choice checks apply.
+* Fix: an export that stops before writing its file now shows why on the last step, instead of staying at "Export in Progress 0%".
+* Fix: downloading an export whose file is gone now says to run the export again with Restart, instead of "Failed to generate download URL".
+* Fix: dates with a two-digit year, such as 03/04/25 from Excel, now follow the "Dates in the File" setting.
+* Improved: WP-CLI and AI agent imports map a column named like an ACF field label, such as "Event date", as the Import screen does.
+* Fix: the Word Count export column now counts words in lists, tables and lines split by <br> correctly, and no longer counts dashes or shortcodes of deactivated plugins.
+* Improved: a wrong RSL_IE_PRIVATE_DIR folder (missing, or inside the website) now gets a clear message instead of "File operation failed: private_storage".
+* Improved: Russian and Ukrainian wording of the connection error message.
+
 = 2.3.39 =
 * Fix: Import by slug no longer updates a random one of several items that share the slug; the row is skipped with a warning.
 * Fix: WP-CLI import lists each image that could not be downloaded once, with its row.
@@ -272,19 +285,5 @@ Open a topic on the [support forum](https://wordpress.org/support/plugin/import-
 * Improved: Auto Map matches FAQ columns (Question, Answer) and the Email Address column of Mailchimp, MailerLite and Brevo exports.
 * Fix: Relative export dates such as "first day of last month" now cover the whole day, so a monthly report run in the evening keeps the records of the first and last day.
 * Fix: Jobs Log Download no longer serves an older file when a job reuses the ID of a deleted job.
-
-= 2.3.35 =
-* New: Content Sync carries Contact Form 7 forms with the pages that show them, so the shortcode keeps working on the other site.
-* New: Pulling comments or reviews with Map to post empty sends each one to the post or product with the same title, several products at once.
-* New: Shop replies to WooCommerce reviews are listed, pulled and pushed with the reviews and land under their review.
-* New: Import > WooCommerce Orders can import Note to Customer, for example tracking numbers.
-* Improved: GitHub Copilot in AI Agent Connection writes the config used by current VS Code Copilot.
-* Improved: Reviews pull and push report "Reviews pulled" and "Reviews pushed" in the admin's language.
-* Fix: Content Sync no longer fails on pages with a Fluent Forms form.
-* Fix: Popup Maker popups keep their theme after a push.
-* Fix: Modula 3 galleries show the local copies of their images after a push.
-* Fix: Spectra image blocks keep the right image class after a push.
-* Fix: Daily cleanup removes private upload folders that lost their database record.
-* Fix: ru and uk translations for order export fields and the Connectors screen name.
 
 Older versions: see changelog.txt in the plugin folder.

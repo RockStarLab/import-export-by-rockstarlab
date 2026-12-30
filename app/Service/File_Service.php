@@ -1578,8 +1578,8 @@ class File_Service {
 		if ( is_wp_error( $job ) ) {
 			return $job;
 		}
-		$id = 'file_' . md5( 'export:' . get_current_blog_id() . ':' . $job_id );
-		return $this->locked(
+		$id     = 'file_' . md5( 'export:' . get_current_blog_id() . ':' . $job_id );
+		$result = $this->locked(
 			$id,
 			function () use ( $id, $job ) {
 				$record = File_Store::get( $id );
@@ -1627,6 +1627,11 @@ class File_Service {
 				return is_wp_error( $saved ) ? $saved : $this->describe( $record );
 			}
 		);
+		// "Upload it again" is advice for import uploads; an export file is made again by the export.
+		if ( is_wp_error( $result ) && 'rsl_ie_file_not_found' === $result->get_error_code() ) {
+			return new \WP_Error( 'rsl_ie_file_not_found', __( 'The export file is no longer on the server: it was deleted, or the folder for these files was changed. Run the export again with the Restart button.', 'import-export-by-rockstarlab' ), [ 'status' => 404 ] );
+		}
+		return $result;
 	}
 
 	/**

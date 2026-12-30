@@ -41,7 +41,8 @@ class File_Store {
 		$base = defined( 'RSL_IE_PRIVATE_DIR' ) ? RSL_IE_PRIVATE_DIR : get_option( 'rsl_ie_private_storage_base' );
 		$base = is_string( $base ) ? realpath( $base ) : false;
 		if ( ! $base || ! is_dir( $base ) ) {
-			return self::error( 'private_storage', 503 );
+			// A wrong path in wp-config.php said only "File operation failed: private_storage.".
+			return self::error( 'private_storage', 503, __( 'The folder for import and export files does not exist. Create it, or fix the path in RSL_IE_PRIVATE_DIR in wp-config.php.', 'import-export-by-rockstarlab' ) );
 		}
 		$roots = [ ABSPATH, WP_CONTENT_DIR ];
 		if ( ! empty( $_SERVER['DOCUMENT_ROOT'] ) ) {
@@ -50,7 +51,7 @@ class File_Store {
 		foreach ( $roots as $root ) {
 			$root = realpath( $root );
 			if ( $root && ( $base === $root || 0 === strpos( $base, trailingslashit( $root ) ) ) ) {
-				return self::error( 'private_storage', 503 );
+				return self::error( 'private_storage', 503, __( 'The folder for import and export files is inside the website, where a browser could open the files. Set RSL_IE_PRIVATE_DIR in wp-config.php to a folder outside the website.', 'import-export-by-rockstarlab' ) );
 			}
 		}
 		$path = trailingslashit( $base ) . 'rsl-ie-' . hash( 'sha256', ABSPATH . DB_NAME . $wpdb->prefix );

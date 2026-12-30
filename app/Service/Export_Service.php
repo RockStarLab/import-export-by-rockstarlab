@@ -21,6 +21,13 @@ defined( 'ABSPATH' ) || exit;
 class Export_Service {
 
 	/**
+	 * Why private storage could not be used in this batch, if that stopped it.
+	 *
+	 * @var \WP_Error|null
+	 */
+	private $storage_error = null;
+
+	/**
 	 * Count using the same normalized selection as preview and execution.
 	 *
 	 * @param array $input Export request.
@@ -175,6 +182,9 @@ class Export_Service {
 		} catch ( \Throwable $error ) {
 			// Keep the cause in the server log; the job shows only the safe message.
 			error_log( sprintf( 'Content Sync, Media Sync, Import, Export: export job %d stopped: %s in %s:%d', (int) $job->id, $error->getMessage(), wp_basename( $error->getFile() ), $error->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Diagnostic for an unexpected failure.
+			if ( $this->storage_error instanceof \WP_Error && 'rsl_ie_private_storage' === $this->storage_error->get_error_code() ) {
+				return $this->fail( $job->id, $this->storage_error );
+			}
 			return $this->fail( $job->id, new \WP_Error( 'rsl_ie_export_exception', __( 'Export stopped unexpectedly. Review the job before retrying.', 'import-export-by-rockstarlab' ) ) );
 		} finally {
 			Job_Lock::release( $lock );
@@ -417,6 +427,8 @@ class Export_Service {
 			return $legacy; }
 		$info = File_Service::export_target( $job_id, 'spool.jsonl' );
 		if ( is_wp_error( $info ) ) {
+			// Kept so the job shows what to fix (a wrong RSL_IE_PRIVATE_DIR) instead of "stopped unexpectedly".
+			$this->storage_error = $info;
 			throw new \RuntimeException( __( 'Private export storage is unavailable.', 'import-export-by-rockstarlab' ) ); }
 		return $info['path'];
 	}
